@@ -1,0 +1,24 @@
+{
+  "name": "ibdmar-website",
+  "version": "0.1.0",
+  "description": "Site institucional e painel administrativo do Instituto Brasileiro de Direito do Mar (IBDMar | BILOS), preparado para integração com banco de dados via Node.js.",
+  "type": "module",
+  "scripts": {
+    "start": "echo \"Back-end ainda não implementado. Veja o roadmap no README.\" && exit 0",
+    "serve": "npx serve public",
+    "check:js": "node --check public/js/api.js && node --check public/js/data.js && node --check public/js/script.js && node --check public/admin/admin.js && echo \"Todos os arquivos JS estão OK.\""
+  },
+  "keywords": [
+    "ibdmar",
+    "direito-do-mar",
+    "site-institucional",
+    "multilingue",
+    "cms",
+    "nodejs"
+  ],
+  "author": "Ranyer",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

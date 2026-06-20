@@ -1,0 +1,47 @@
+# ============================================================
+#  .gitignore — diz ao Git o que NÃO versionar
+#  Regra de ouro: nunca suba segredos, dependências ou lixo de build.
+# ============================================================
+
+# --- Dependências (reinstaláveis com "npm install") ---
+node_modules/
+package-lock.json.bak
+
+# --- Variáveis de ambiente e SEGREDOS ---
+# NUNCA suba senhas de banco, chaves de API, tokens.
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# --- Banco de dados local (ex: SQLite de desenvolvimento) ---
+*.sqlite
+*.sqlite3
+*.db
+
+# --- Uploads de usuários (ficam no servidor, não no repositório) ---
+public/uploads/
+uploads/
+
+# --- Logs ---
+logs/
+*.log
+npm-debug.log*
+
+# --- Arquivos do sistema operacional ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Editores / IDEs ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Build / cache ---
+dist/
+build/
+.cache/
+.tmp/

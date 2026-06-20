@@ -1,0 +1,322 @@
+/* ============================================================
+   PAINEL ADMINISTRATIVO IBDMar — estilos
+   Reaproveita a paleta do site institucional.
+   ============================================================ */
+
+:root{
+    --azul-profundo:#1a2942;
+    --azul-institucional:#2C3E5D;
+    --azul-medio:#4a6088;
+    --areia-clara:#f5ede0;
+    --areia-quente:#c9a876;
+    --branco:#ffffff;
+    --cinza-claro:#f4f6f9;
+    --cinza-borda:#e3e8ef;
+    --cinza-texto:#5b6573;
+    --verde:#2e7d5b;
+    --amarelo:#b8860b;
+    --vermelho:#c0392b;
+    --sombra:0 1px 3px rgba(26,41,66,.08), 0 4px 16px rgba(26,41,66,.06);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+    font-family:'Montserrat',sans-serif;
+    background:var(--cinza-claro);
+    color:var(--azul-profundo);
+    font-size:14px;
+    line-height:1.5;
+}
+
+/* Acessibilidade: foco visível */
+a:focus-visible, button:focus-visible, input:focus-visible,
+textarea:focus-visible, select:focus-visible{
+    outline:3px solid var(--areia-quente);
+    outline-offset:2px;
+}
+
+.anchor{font-size:22px;}
+
+/* ============================================================
+   BOTÕES
+   ============================================================ */
+.btn-primary, .btn-outline{
+    font-family:inherit;
+    font-size:13px;
+    font-weight:600;
+    padding:11px 22px;
+    border:none;
+    cursor:pointer;
+    transition:background .2s, color .2s, border-color .2s;
+    border-radius:6px;
+}
+.btn-primary{background:var(--azul-institucional);color:var(--branco);}
+.btn-primary:hover{background:var(--azul-profundo);}
+.btn-outline{background:transparent;color:var(--azul-institucional);border:1.5px solid var(--cinza-borda);}
+.btn-outline:hover{border-color:var(--azul-institucional);}
+
+.btn-icon{
+    background:transparent;border:none;cursor:pointer;
+    font-size:15px;padding:6px 8px;border-radius:5px;
+    transition:background .15s;line-height:1;
+}
+.btn-icon:hover{background:var(--cinza-borda);}
+.btn-icon.danger:hover{background:#fde8e6;}
+
+/* ============================================================
+   TELA DE LOGIN
+   ============================================================ */
+.login-screen{
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--azul-profundo),var(--azul-institucional));
+    padding:24px;
+}
+.login-box{
+    background:var(--branco);
+    width:100%;max-width:380px;
+    padding:44px 40px;
+    border-radius:12px;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+.login-brand{
+    display:flex;align-items:center;gap:14px;margin-bottom:8px;
+}
+.login-brand strong, .sidebar-brand strong{
+    display:block;font-family:'Cormorant Garamond',serif;
+    font-size:24px;font-weight:700;letter-spacing:.5px;
+}
+.login-brand span, .sidebar-brand span{
+    display:block;font-size:11px;letter-spacing:2px;
+    text-transform:uppercase;color:var(--cinza-texto);
+}
+.login-hint{color:var(--cinza-texto);font-size:13px;margin:14px 0 28px;}
+.login-demo{
+    margin-top:18px;font-size:12px;color:var(--cinza-texto);
+    text-align:center;padding-top:18px;border-top:1px solid var(--cinza-borda);
+}
+
+#login-form label{
+    display:block;font-size:12px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.5px;
+    color:var(--cinza-texto);margin-bottom:16px;
+}
+#login-form input{
+    display:block;width:100%;margin-top:7px;
+    padding:13px 15px;font-family:inherit;font-size:14px;
+    border:1.5px solid var(--cinza-borda);border-radius:7px;
+    outline:none;transition:border-color .2s;
+    text-transform:none;letter-spacing:normal;font-weight:400;
+}
+#login-form input:focus{border-color:var(--azul-institucional);}
+#login-form .btn-primary{width:100%;margin-top:6px;padding:14px;}
+
+/* ============================================================
+   LAYOUT ADMIN
+   ============================================================ */
+.admin-app{display:flex;min-height:100vh;}
+
+/* ----- SIDEBAR ----- */
+.sidebar{
+    width:248px;flex-shrink:0;
+    background:var(--azul-profundo);
+    color:rgba(255,255,255,.85);
+    display:flex;flex-direction:column;
+    padding:24px 16px;
+    position:sticky;top:0;height:100vh;
+}
+.sidebar-brand{
+    display:flex;align-items:center;gap:12px;
+    padding:0 8px 22px;margin-bottom:14px;
+    border-bottom:1px solid rgba(255,255,255,.1);
+}
+.sidebar-brand strong{color:var(--branco);font-size:21px;}
+.sidebar-brand span{color:var(--areia-quente);}
+
+.sidebar-nav{flex:1;display:flex;flex-direction:column;gap:2px;}
+.nav-group{
+    font-size:10px;text-transform:uppercase;letter-spacing:1.5px;
+    color:rgba(255,255,255,.4);margin:18px 10px 8px;
+}
+.sidebar-nav a{
+    display:block;padding:11px 14px;border-radius:7px;
+    color:rgba(255,255,255,.8);text-decoration:none;
+    font-size:13.5px;font-weight:500;cursor:pointer;
+    transition:background .15s, color .15s;
+}
+.sidebar-nav a:hover{background:rgba(255,255,255,.07);color:var(--branco);}
+.sidebar-nav a.active{background:var(--areia-quente);color:var(--azul-profundo);font-weight:600;}
+
+.sidebar-logout{
+    margin-top:14px;padding:12px;
+    background:transparent;border:1px solid rgba(255,255,255,.15);
+    color:rgba(255,255,255,.7);border-radius:7px;
+    font-family:inherit;font-size:13px;cursor:pointer;
+    transition:background .15s,color .15s;
+}
+.sidebar-logout:hover{background:rgba(255,255,255,.08);color:var(--branco);}
+
+/* ----- CONTEÚDO ----- */
+.content{flex:1;padding:34px 40px;max-width:1100px;}
+
+.panel{display:none;animation:fade .25s ease-out;}
+.panel.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+.panel-head{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    margin-bottom:26px;gap:20px;
+}
+.panel-head h1{
+    font-family:'Cormorant Garamond',serif;
+    font-size:32px;font-weight:600;letter-spacing:-.5px;
+}
+.panel-head p{color:var(--cinza-texto);font-size:13.5px;margin-top:3px;}
+
+/* ----- TOOLBAR (busca + filtros) ----- */
+.toolbar{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+.search, .filter{
+    font-family:inherit;font-size:13px;
+    padding:10px 14px;border:1.5px solid var(--cinza-borda);
+    border-radius:7px;outline:none;background:var(--branco);
+    transition:border-color .2s;
+}
+.search{flex:1;min-width:200px;}
+.search:focus, .filter:focus{border-color:var(--azul-institucional);}
+.filter{cursor:pointer;}
+
+/* ----- TABELA ----- */
+.data-table{
+    width:100%;border-collapse:collapse;
+    background:var(--branco);border-radius:10px;overflow:hidden;
+    box-shadow:var(--sombra);
+}
+.data-table th{
+    text-align:left;font-size:11px;text-transform:uppercase;
+    letter-spacing:1px;color:var(--cinza-texto);font-weight:700;
+    padding:15px 18px;background:var(--cinza-claro);
+    border-bottom:1px solid var(--cinza-borda);
+}
+.data-table td{
+    padding:15px 18px;border-bottom:1px solid var(--cinza-borda);
+    font-size:13.5px;vertical-align:middle;
+}
+.data-table tbody tr:last-child td{border-bottom:none;}
+.data-table tbody tr{transition:background .12s;}
+.data-table tbody tr:hover{background:var(--cinza-claro);}
+.data-table tr.unread td:first-child{font-weight:700;}
+.data-table tr.unread td:first-child::before{
+    content:"●";color:var(--azul-institucional);margin-right:7px;font-size:10px;
+}
+.actions{display:flex;gap:4px;}
+
+/* ----- TAGS E STATUS ----- */
+.tag{
+    display:inline-block;font-size:11px;font-weight:600;
+    padding:4px 11px;border-radius:20px;
+    background:var(--areia-clara);color:var(--azul-institucional);
+}
+.status{
+    display:inline-block;font-size:11px;font-weight:700;
+    padding:4px 12px;border-radius:20px;
+}
+.status.published{background:#e3f3ec;color:var(--verde);}
+.status.draft{background:#f0f0f0;color:var(--cinza-texto);}
+.status.pending{background:#fbf2dd;color:var(--amarelo);}
+
+/* ============================================================
+   MODAL DE FORMULÁRIO
+   ============================================================ */
+.modal-overlay{
+    position:fixed;inset:0;z-index:500;
+    background:rgba(26,41,66,.55);
+    display:flex;align-items:flex-start;justify-content:center;
+    padding:48px 24px;overflow-y:auto;
+    animation:fade .2s;
+}
+.modal{
+    background:var(--branco);width:100%;max-width:560px;
+    border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,.35);
+    animation:pop .25s ease-out;
+}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(10px);}to{opacity:1;transform:none;}}
+.modal-head{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:22px 26px;border-bottom:1px solid var(--cinza-borda);
+}
+.modal-head h2{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;}
+.modal-form{padding:24px 26px;}
+
+/* Campos do formulário */
+.field{margin-bottom:18px;}
+.field label{
+    display:block;font-size:12px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.5px;
+    color:var(--cinza-texto);margin-bottom:7px;
+}
+.field .req{color:var(--vermelho);margin-left:2px;}
+.field input, .field textarea, .field select{
+    width:100%;font-family:inherit;font-size:14px;
+    padding:12px 14px;border:1.5px solid var(--cinza-borda);
+    border-radius:7px;outline:none;transition:border-color .2s;
+    background:var(--branco);color:var(--azul-profundo);
+}
+.field input:focus, .field textarea:focus, .field select:focus{
+    border-color:var(--azul-institucional);
+}
+.field textarea{resize:vertical;min-height:100px;}
+.field .hint{font-size:11.5px;color:var(--cinza-texto);margin-top:5px;font-weight:400;text-transform:none;letter-spacing:normal;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+
+/* Upload de arquivo estilizado */
+.file-drop{
+    border:1.5px dashed var(--cinza-borda);border-radius:8px;
+    padding:22px;text-align:center;color:var(--cinza-texto);
+    font-size:13px;cursor:pointer;transition:border-color .2s,background .2s;
+}
+.file-drop:hover{border-color:var(--azul-medio);background:var(--cinza-claro);}
+
+.modal-foot{
+    display:flex;justify-content:flex-end;gap:10px;
+    padding-top:8px;margin-top:4px;
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast{
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--azul-profundo);color:var(--branco);
+    padding:14px 26px;border-radius:8px;font-size:13.5px;font-weight:500;
+    box-shadow:0 8px 30px rgba(0,0,0,.3);z-index:600;
+    opacity:0;transition:opacity .3s, transform .3s;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{background:var(--verde);}
+.toast.danger{background:var(--vermelho);}
+
+/* ============================================================
+   RESPONSIVO
+   ============================================================ */
+@media (max-width:860px){
+    .admin-app{flex-direction:column;}
+    .sidebar{
+        width:100%;height:auto;position:static;
+        flex-direction:row;flex-wrap:wrap;align-items:center;
+        padding:14px 16px;gap:6px;
+    }
+    .sidebar-brand{border:none;padding:0;margin:0 auto 0 0;}
+    .sidebar-nav{flex-direction:row;flex-wrap:wrap;flex:1 0 100%;gap:4px;}
+    .nav-group{display:none;}
+    .sidebar-nav a{font-size:12px;padding:8px 11px;}
+    .sidebar-logout{margin:0;}
+    .content{padding:24px 18px;}
+    .panel-head{flex-direction:column;}
+    .field-row{grid-template-columns:1fr;}
+    .data-table{display:block;overflow-x:auto;white-space:nowrap;}
+}
+
+@media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}

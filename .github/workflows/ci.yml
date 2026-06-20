@@ -1,0 +1,32 @@
+# ============================================================
+#  Integração Contínua (CI)
+#  Roda automaticamente no GitHub a cada push ou pull request.
+#  Verifica se todos os arquivos JavaScript têm sintaxe válida.
+# ============================================================
+name: Validar código
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validar-js:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verificar sintaxe dos arquivos JavaScript
+        run: |
+          node --check public/js/api.js
+          node --check public/js/data.js
+          node --check public/js/script.js
+          node --check public/admin/admin.js
+          echo "✓ Todos os arquivos JavaScript estão com sintaxe válida."
