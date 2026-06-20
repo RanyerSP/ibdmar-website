@@ -125,5 +125,6 @@ Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE) para mais informaçõ
 ## 👤 Autor
 
 **Ranyer** — desenvolvimento
+**Marcelo Pena Guerra** - desenvolvimento
 
 Projeto desenvolvido para o Instituto Brasileiro de Direito do Mar (IBDMar | BILOS).
