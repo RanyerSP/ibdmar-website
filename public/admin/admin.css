@@ -4,11 +4,24 @@
    ============================================================ */
 
 :root{
-    --azul-profundo:#1a2942;
-    --azul-institucional:#2C3E5D;
-    --azul-medio:#4a6088;
-    --areia-clara:#f5ede0;
-    --areia-quente:#c9a876;
+    /* Paleta institucional — documento de estética v1.1 */
+    --navy-logo:#112e46;   /* paleta da logo */
+    --navy-deep:#1b2f40;
+    --navy:#1c4960;
+    --navy-2:#2c415d;
+    --teal:#3ab2b2;        /* accent (substitui o antigo dourado) */
+    --teal-deep:#187892;
+    --sky:#569cbd;
+    --slate:#4d6170;
+    --gray-cool:#7d8699;
+    --lavender:#c7d9ff;
+
+    /* Aliases legados (mantêm o CSS existente funcionando) */
+    --azul-profundo:var(--navy-logo);
+    --azul-institucional:var(--navy);
+    --azul-medio:var(--slate);
+    --areia-clara:#eef4f8;
+    --areia-quente:var(--teal);
     --branco:#ffffff;
     --cinza-claro:#f4f6f9;
     --cinza-borda:#e3e8ef;
@@ -16,10 +29,17 @@
     --verde:#2e7d5b;
     --amarelo:#b8860b;
     --vermelho:#c0392b;
-    --sombra:0 1px 3px rgba(26,41,66,.08), 0 4px 16px rgba(26,41,66,.06);
+    --sombra:0 1px 3px rgba(17,46,70,.08), 0 4px 16px rgba(17,46,70,.06);
 }
 
 *{margin:0;padding:0;box-sizing:border-box;}
+
+/* O painel alterna telas (login / app / modal / toast) pelo atributo [hidden]
+   via JS (el.hidden = true/false). Sem esta regra, o display:flex de
+   .login-screen, .admin-app e .modal-overlay venceria o [hidden] e os
+   elementos apareceriam todos juntos ao carregar — inclusive o modal
+   "Novo registro" travando a tela. Por isso o [hidden] precisa ser soberano. */
+[hidden]{display:none!important;}
 
 body{
     font-family:'Montserrat',sans-serif;
@@ -295,6 +315,33 @@ textarea:focus-visible, select:focus-visible{
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 .toast.success{background:var(--verde);}
 .toast.danger{background:var(--vermelho);}
+
+/* ============================================================
+   MENSAGENS DE TABELA  (carregando / vazio)
+   ============================================================ */
+.table-msg{
+    text-align:center;
+    padding:28px 16px;
+    color:var(--cinza-texto);
+    font-style:italic;
+}
+
+/* ============================================================
+   BANNER DE MODO DEMONSTRAÇÃO
+   Some assim que o back-end Node/MySQL passar a responder.
+   ============================================================ */
+.demo-banner{
+    position:fixed;
+    bottom:0;left:0;right:0;
+    background:var(--azul-profundo);
+    color:var(--branco);
+    text-align:center;
+    padding:11px 16px;
+    font-size:13px;
+    letter-spacing:.3px;
+    z-index:500;
+    box-shadow:0 -4px 16px rgba(0,0,0,.2);
+}
 
 /* ============================================================
    RESPONSIVO

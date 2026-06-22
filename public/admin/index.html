@@ -89,16 +89,7 @@
 
             <!-- READ: a listagem. No back-end, cada linha vem de um
                  SELECT * FROM noticias ORDER BY data DESC -->
-            <div class="toolbar">
-                <input type="search" class="search" placeholder="Buscar por título..." oninput="filterTable(this, 'tbl-noticias')">
-                <select class="filter" onchange="filterCategoria(this, 'tbl-noticias')">
-                    <option value="">Todas as categorias</option>
-                    <option>Radar Acadêmico</option>
-                    <option>Panorama Internacional</option>
-                    <option>Panorama Nacional</option>
-                    <option>Institucional</option>
-                </select>
-            </div>
+            <div class="toolbar"><!-- busca + filtro montados por admin.js → montarToolbar('noticias') --></div>
 
             <table class="data-table" id="tbl-noticias">
                 <thead>
@@ -110,40 +101,7 @@
                         <th>Ações</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <!-- Estas linhas são EXEMPLO. No back-end seriam geradas
-                         por um laço (foreach em PHP) sobre o resultado do banco. -->
-                    <tr data-categoria="Institucional">
-                        <td>Prêmio IBDMAR de Tese e Dissertação 2026</td>
-                        <td><span class="tag">Institucional</span></td>
-                        <td>20/05/2026</td>
-                        <td><span class="status published">Publicado</span></td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('noticias', this)" title="Editar">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)" title="Excluir">🗑</button>
-                        </td>
-                    </tr>
-                    <tr data-categoria="Panorama Internacional">
-                        <td>O futuro do Tratado BBNJ na América Latina</td>
-                        <td><span class="tag">Panorama Internacional</span></td>
-                        <td>18/05/2026</td>
-                        <td><span class="status published">Publicado</span></td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('noticias', this)" title="Editar">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)" title="Excluir">🗑</button>
-                        </td>
-                    </tr>
-                    <tr data-categoria="Radar Acadêmico">
-                        <td>Grupo de Pesquisa em Direito do Mar CEDIN/IBDMAR</td>
-                        <td><span class="tag">Radar Acadêmico</span></td>
-                        <td>15/05/2026</td>
-                        <td><span class="status draft">Rascunho</span></td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('noticias', this)" title="Editar">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)" title="Excluir">🗑</button>
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody><!-- preenchido por admin.js → carregarTabela('noticias') --></tbody>
             </table>
         </section>
 
@@ -160,22 +118,7 @@
                 <thead>
                     <tr><th>Nome</th><th>Cargo</th><th>Ordem</th><th>Ações</th></tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td>Prof. Dr. Wagner Menezes</td><td>Presidência</td><td>1</td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('membros', this)">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Prof.ª Dr.ª Carina Costa de Oliveira</td><td>Vice-Presidência</td><td>2</td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('membros', this)">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody><!-- preenchido por admin.js → carregarTabela('membros') --></tbody>
             </table>
         </section>
 
@@ -192,15 +135,7 @@
                 <thead>
                     <tr><th>Episódio</th><th>Título</th><th>Data</th><th>Ações</th></tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td>Ep. 23</td><td>Soberania marítima e a Amazônia Azul</td><td>Mai/2026</td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('episodios', this)">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody><!-- preenchido por admin.js → carregarTabela('episodios') --></tbody>
             </table>
         </section>
 
@@ -217,15 +152,7 @@
                 <thead>
                     <tr><th>Nome</th><th>Ano</th><th>Local</th><th>Ações</th></tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td>IX Congresso IBDMar</td><td>2025</td><td>Fortaleza, CE</td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('eventos', this)">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody><!-- preenchido por admin.js → carregarTabela('eventos') --></tbody>
             </table>
         </section>
 
@@ -242,15 +169,7 @@
                 <thead>
                     <tr><th>Nome</th><th>Tipo</th><th>Ações</th></tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td>IbraChina</td><td><span class="tag">Permanente</span></td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('parceiros', this)">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody><!-- preenchido por admin.js → carregarTabela('parceiros') --></tbody>
             </table>
         </section>
 
@@ -267,24 +186,7 @@
                 <thead>
                     <tr><th>Nome</th><th>E-mail</th><th>Status</th><th>Validade</th><th>Ações</th></tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td>Maria Santos</td><td>maria@email.com</td>
-                        <td><span class="status published">Ativa</span></td><td>12/2026</td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('associados', this)">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>João Pereira</td><td>joao@email.com</td>
-                        <td><span class="status pending">Pendente</span></td><td>—</td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="openForm('associados', this)">✎</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody><!-- preenchido por admin.js → carregarTabela('associados') --></tbody>
             </table>
         </section>
 
@@ -301,14 +203,7 @@
                 <thead>
                     <tr><th>E-mail</th><th>Inscrito em</th><th>Ações</th></tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td>contato@exemplo.com</td><td>10/06/2026</td>
-                        <td class="actions">
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody><!-- preenchido por admin.js → carregarTabela('inscritos') --></tbody>
             </table>
         </section>
 
@@ -324,15 +219,7 @@
                 <thead>
                     <tr><th>De</th><th>Assunto</th><th>Recebida</th><th>Ações</th></tr>
                 </thead>
-                <tbody>
-                    <tr class="unread">
-                        <td>Ana Lima</td><td>Associação</td><td>19/06/2026</td>
-                        <td class="actions">
-                            <button class="btn-icon" onclick="alert('Abre a mensagem completa.')">👁</button>
-                            <button class="btn-icon danger" onclick="confirmDelete(this)">🗑</button>
-                        </td>
-                    </tr>
-                </tbody>
+                <tbody><!-- preenchido por admin.js → carregarTabela('mensagens') --></tbody>
             </table>
         </section>
 
