@@ -73,9 +73,10 @@ O frontend é estático e funciona sem instalação. Para visualizar localmente:
 public/index.html
 ```
 
-**Opção 2 — servidor Hostinger **
+**Opção 2 — servidor local (recomendado)**
 
-Usar o servidor Hostinger Se você tiver o Node.js instalado:
+Um servidor local evita problemas com caminhos e simula melhor o ambiente real.
+Se você tiver o Node.js instalado:
 
 ```bash
 npx serve public
