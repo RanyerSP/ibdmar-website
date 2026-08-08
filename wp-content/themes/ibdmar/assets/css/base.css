@@ -1,0 +1,87 @@
+/* Reset mínimo + aplicação dos tokens à base tipográfica/de cor do site. */
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	font: var(--text-body-default);
+	color: var(--color-text-primary);
+	background-color: var(--color-background-default);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	margin: 0 0 var(--sp-16);
+	color: var(--color-text-heading);
+	font-family: var(--font-heading);
+	font-weight: 700;
+}
+
+h1 { font: var(--text-h1); }
+h2 { font: var(--text-h2); }
+h3 { font: var(--text-h3); }
+h4 { font: var(--text-h4); }
+h5 { font: var(--text-h5); }
+
+p {
+	margin: 0 0 var(--sp-16);
+}
+
+a {
+	color: var(--color-interactive-link);
+}
+
+a:hover {
+	color: var(--color-interactive-link-hover);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+	outline: 2px solid var(--color-interactive-focus);
+	outline-offset: 2px;
+}
+
+img,
+svg {
+	max-width: 100%;
+	height: auto;
+	display: block;
+}
+
+.ibdmar-container {
+	width: 100%;
+	max-width: var(--bp-desktop);
+	margin-inline: auto;
+	padding-inline: var(--sp-24);
+}
+
+.screen-reader-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(1px, 1px, 1px, 1px);
+	white-space: nowrap;
+}
+
+.screen-reader-text:focus {
+	position: static;
+	width: auto;
+	height: auto;
+	clip: auto;
+}

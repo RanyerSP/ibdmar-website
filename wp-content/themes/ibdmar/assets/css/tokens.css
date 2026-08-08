@@ -1,0 +1,87 @@
+/*
+ * Design tokens extracted from Figma "IBDMAR" file (sI2XI9rIPZIHU8XyJrcQRg),
+ * page "Design System" (node 24:2), section [IDM-12] Cores / [IDM-13] Tipografia /
+ * [IDM-15] Grid, Espaçamentos & Breakpoints.
+ *
+ * Color values were pixel-sampled from Figma's rendered screenshot of each
+ * swatch (node 28:2), not eyeballed — treat them as source of truth until the
+ * Figma file itself changes.
+ */
+
+:root {
+	/* Brand */
+	--color-brand-primary: #10283d;
+	--color-brand-primary-hover: #17334b;
+	--color-brand-primary-active: #1d4157;
+	--color-brand-primary-light: #c7d9ff;
+	--color-brand-primary-dark: #0a1c2b;
+
+	/* Secondary */
+	--color-secondary: #145e6e;
+	--color-secondary-hover: #0f4a58;
+	--color-secondary-active: #0a2f38;
+
+	/* Surface */
+	--color-surface-primary: #ffffff;
+	--color-surface-secondary: #f5f1ea;
+	--color-surface-tertiary: #f4f7f9;
+	--color-surface-inverse: #10283d;
+
+	/* Background */
+	--color-background-default: #ffffff;
+	--color-background-subtle: #f4f7f9;
+	--color-background-accent: #48808c;
+
+	/* Text */
+	--color-text-primary: #2b2f37;
+	--color-text-secondary: #4c5f74;
+	--color-text-tertiary: #7d8699;
+	--color-text-inverse: #ffffff;
+	--color-text-heading: #10283d;
+
+	/* Border */
+	--color-border-default: #d9dee5;
+	--color-border-strong: #7d8699;
+	--color-border-subtle: #f4f7f9;
+
+	/* Feedback */
+	--color-feedback-success: #1e7a3f;
+	--color-feedback-warning: #b26a00;
+	--color-feedback-error: #b3261e;
+	--color-feedback-information: #145e6e;
+
+	/* Interactive */
+	--color-interactive-link: #1d4157;
+	--color-interactive-link-hover: #145e6e;
+	--color-interactive-focus: #3d8a8a;
+	--color-interactive-disabled: #7d8699;
+
+	/* Typography — família */
+	--font-heading: 'Montserrat', Arial, sans-serif;
+	--font-body: 'Open Sans', Arial, sans-serif;
+
+	/* Typography — escala (Figma TypeRamp, [IDM-13]) */
+	--text-section-title: italic 600 30px/1.2 var(--font-heading);   /* Título/Seção — SemiBold Italic, centralizado */
+	--text-h1: 700 40px/1.2 var(--font-heading);                     /* H1 · Display — Bold */
+	--text-h2: 700 32px/1.25 var(--font-heading);                    /* H2 — Bold */
+	--text-h3: 600 26px/1.3 var(--font-heading);                     /* H3 — SemiBold */
+	--text-h4: 600 24px/1.3 var(--font-heading);                     /* H4 — SemiBold */
+	--text-h5: 500 20px/1.3 var(--font-heading);                     /* H5 — Medium */
+	--text-body-large: 400 18px/1.5 var(--font-body);                /* Corpo/Grande */
+	--text-body-default: 400 16px/1.5 var(--font-body);              /* Corpo/Padrão */
+	--text-body-emphasis: 600 16px/1.5 var(--font-body);             /* Corpo/Destaque — SemiBold */
+	--text-caption: 400 13px/1.4 var(--font-body);                   /* Corpo/Legenda */
+
+	/* Espaçamento (escala [IDM-15]) */
+	--sp-4: 4px;
+	--sp-8: 8px;
+	--sp-16: 16px;
+	--sp-24: 24px;
+	--sp-32: 32px;
+	--sp-48: 48px;
+
+	/* Breakpoints (referência — use como valor literal em @media, CSS não permite var() em media queries) */
+	--bp-mobile: 360px;  /* 4 colunas */
+	--bp-tablet: 768px;  /* 8 colunas */
+	--bp-desktop: 1280px; /* 12 colunas */
+}

@@ -1,0 +1,31 @@
+<?php
+/**
+ * Configuração básica do tema: theme supports, menus e tamanhos de imagem.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function ibdmar_setup() {
+	load_theme_textdomain( 'ibdmar', get_template_directory() . '/languages' );
+
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'post-thumbnails' );
+	add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' ) );
+	add_theme_support( 'automatic-feed-links' );
+	add_theme_support( 'align-wide' );
+	add_theme_support( 'responsive-embeds' );
+
+	register_nav_menus(
+		array(
+			'primary' => __( 'Menu Principal', 'ibdmar' ),
+			'footer'  => __( 'Menu do Rodapé', 'ibdmar' ),
+		)
+	);
+
+	// Tamanhos de imagem usados pelos cards do Figma (Notícias, Eventos, Publicações).
+	add_image_size( 'ibdmar-card', 464, 180, true );
+	add_image_size( 'ibdmar-card-wide', 728, 360, true );
+}
+add_action( 'after_setup_theme', 'ibdmar_setup' );
