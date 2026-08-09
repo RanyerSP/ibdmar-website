@@ -33,7 +33,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php if ( function_exists( 'pll_the_languages' ) ) : ?>
 					<nav class="ibdmar-lang-switcher" aria-label="<?php esc_attr_e( 'Seletor de idioma', 'ibdmar' ); ?>">
 						<?php
-						$ibdmar_languages = pll_the_languages( array( 'raw' => 1 ) );
+						$ibdmar_languages = pll_the_languages(
+							array(
+								'raw'           => 1,
+								'hide_if_empty' => false, // mostra os 4 idiomas mesmo antes de haver conteúdo traduzido
+							)
+						);
 						if ( $ibdmar_languages ) :
 							foreach ( $ibdmar_languages as $ibdmar_lang ) :
 								$ibdmar_lang_class = 'ibdmar-lang-switcher__link';

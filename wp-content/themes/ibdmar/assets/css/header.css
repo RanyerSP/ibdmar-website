@@ -100,9 +100,10 @@
 .ibdmar-header__logo-inner {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	justify-content: space-between;
 	gap: var(--sp-24);
-	padding-block: 18px; /* (138px de altura da faixa - 102px de altura da logo) / 2, node 284:3 */
+	padding-block: var(--sp-16);
 }
 
 .ibdmar-header__logo {
@@ -111,9 +112,10 @@
 }
 
 .ibdmar-header__logo img {
-	/* Altura real da logo no Figma (node 0:21): 102px. Estava com 56px por
-	   engano, quase a metade do tamanho — deixava o header desproporcional. */
-	height: 102px;
+	/* Pedido do Ranyer (2026-08-09): maior que os 102px medidos no Figma
+	   (node 0:21), pra ficar mais legível — fidelidade cede pra legibilidade
+	   aqui de propósito. */
+	height: 130px;
 	width: auto;
 }
 
@@ -141,9 +143,21 @@
 	display: block;
 }
 
-/* Nav — mobile-first: painel recolhido, expande abaixo do logo-band */
+/* Nav — mobile-first: painel recolhido, expande abaixo do logo-band.
+   Corrigido 2026-08-09: "width: 100%" incondicional fazia o <nav> ocupar a
+   faixa inteira mesmo no desktop, e como a lista não é centralizada dentro
+   dele, os itens ficavam colados perto da logo em vez de na borda direita do
+   container (o space-between só empurra o <nav> como um todo, não o
+   conteúdo dele). Agora só força 100% abaixo do desktop, onde o <nav> quebra
+   linha para virar o painel do menu mobile. */
 .ibdmar-nav {
-	width: 100%;
+	flex: 0 1 auto;
+}
+
+@media (max-width: 1279px) {
+	.ibdmar-nav {
+		flex-basis: 100%;
+	}
 }
 
 .ibdmar-nav__list {
