@@ -26,7 +26,7 @@ function ibdmar_register_post_types() {
 			),
 			'public'       => true,
 			'menu_icon'    => 'dashicons-calendar-alt',
-			'has_archive'  => false,
+			'has_archive'  => true,
 			'rewrite'      => array( 'slug' => 'eventos' ),
 			'supports'     => array( 'title', 'editor', 'thumbnail' ),
 			'show_in_rest' => true,

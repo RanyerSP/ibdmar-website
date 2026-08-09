@@ -28,10 +28,10 @@ function ibdmar_enqueue_assets() {
 	}
 
 	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-memorial.php', 'page-noticias.php' );
-	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( array( 'livro', 'episodio' ) ) ) {
+	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( array( 'livro', 'episodio', 'evento' ) ) || is_singular( 'evento' ) ) {
 		// subpage-hero.php (breadcrumb + título sobre foto) é usado pelas
-		// páginas de listagem, mas não pelas telas de artigo/livro/episódio
-		// individuais (essas têm seu próprio breadcrumb simples, sem foto).
+		// páginas de listagem e pela Galeria do Evento — mas não pelas telas
+		// de artigo/livro/episódio individuais (breadcrumb simples, sem foto).
 		$css_files['ibdmar-subpage'] = '/assets/css/subpage.css';
 	}
 
@@ -41,6 +41,10 @@ function ibdmar_enqueue_assets() {
 
 	if ( is_post_type_archive( array( 'livro', 'episodio' ) ) || is_singular( array( 'livro', 'episodio' ) ) ) {
 		$css_files['ibdmar-publicacoes'] = '/assets/css/publicacoes.css';
+	}
+
+	if ( is_post_type_archive( 'evento' ) || is_singular( 'evento' ) ) {
+		$css_files['ibdmar-eventos'] = '/assets/css/eventos.css';
 	}
 
 	$last_handle = null;

@@ -251,3 +251,91 @@ function ibdmar_acf_episodio_fields() {
 		)
 	);
 }
+
+add_action( 'acf/init', 'ibdmar_acf_evento_fields' );
+
+function ibdmar_acf_evento_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_evento',
+			'title'    => __( 'Evento — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'   => 'field_ibdmar_evento_local',
+					'label' => __( 'Local', 'ibdmar' ),
+					'name'  => 'local',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_evento_ano',
+					'label' => __( 'Ano', 'ibdmar' ),
+					'name'  => 'ano',
+					'type'  => 'text',
+				),
+				array(
+					'key'          => 'field_ibdmar_evento_galeria',
+					'label'        => __( 'Galeria de fotos', 'ibdmar' ),
+					'name'         => 'galeria_fotos',
+					'type'         => 'gallery',
+					'return_format' => 'id',
+				),
+				array(
+					'key'          => 'field_ibdmar_evento_docs',
+					'label'        => __( 'Documentos do evento', 'ibdmar' ),
+					'name'         => 'documentos',
+					'type'         => 'repeater',
+					'layout'       => 'table',
+					'button_label' => __( 'Adicionar documento', 'ibdmar' ),
+					'sub_fields'   => array(
+						array(
+							'key'   => 'field_ibdmar_doc_titulo',
+							'label' => __( 'Título', 'ibdmar' ),
+							'name'  => 'titulo',
+							'type'  => 'text',
+						),
+						array(
+							'key'           => 'field_ibdmar_doc_arquivo',
+							'label'         => __( 'Arquivo (PDF)', 'ibdmar' ),
+							'name'          => 'arquivo',
+							'type'          => 'file',
+							'return_format' => 'array',
+						),
+					),
+				),
+				array(
+					'key'          => 'field_ibdmar_evento_colab',
+					'label'        => __( 'Colaborações Temporárias', 'ibdmar' ),
+					'name'         => 'colaboracoes',
+					'type'         => 'repeater',
+					'layout'       => 'table',
+					'button_label' => __( 'Adicionar colaboração', 'ibdmar' ),
+					'sub_fields'   => array(
+						array(
+							'key'           => 'field_ibdmar_colab_logo',
+							'label'         => __( 'Logo', 'ibdmar' ),
+							'name'          => 'logo',
+							'type'          => 'image',
+							'return_format' => 'id',
+							'preview_size'  => 'medium',
+						),
+						array(
+							'key'   => 'field_ibdmar_colab_nome',
+							'label' => __( 'Nome', 'ibdmar' ),
+							'name'  => 'nome',
+							'type'  => 'text',
+						),
+					),
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'evento',
+					),
+				),
+			),
+		)
+	);
+}

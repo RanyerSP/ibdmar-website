@@ -62,10 +62,13 @@ function ibdmar_nav_fallback_items() {
 		),
 		array(
 			'label'    => __( 'Eventos', 'ibdmar' ),
-			'url'      => '#',
+			'url'      => get_post_type_archive_link( 'evento' ) ? get_post_type_archive_link( 'evento' ) : '#',
 			'children' => array(
-				array( 'label' => __( 'Congressos', 'ibdmar' ), 'url' => '#' ),
-				array( 'label' => __( 'Galeria', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Congressos', 'ibdmar' ), 'url' => get_post_type_archive_link( 'evento' ) ? get_post_type_archive_link( 'evento' ) : '#' ),
+				// O Figma (305:705) lista "Galeria" como item separado, mas só
+				// desenhou a galeria DE UM evento específico (129:2), não uma
+				// página de galerias gerais — aponta pro mesmo arquivo por ora.
+				array( 'label' => __( 'Galeria', 'ibdmar' ), 'url' => get_post_type_archive_link( 'evento' ) ? get_post_type_archive_link( 'evento' ) : '#' ),
 			),
 		),
 		array(

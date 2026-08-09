@@ -32,6 +32,8 @@ function ibdmar_icon( $name, $args = array() ) {
 		'spotify'      => '<circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M6 8.7c2.5-.7 5.4-.5 7.6.8M6.4 11c2-.5 4.4-.4 6.1.7M6.8 13.1c1.6-.4 3.5-.3 4.8.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" fill="none"/>',
 		'arrow-right'  => '<path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
 		'play'         => '<path d="M7 5.5v9l8-4.5z" fill="currentColor"/>',
+		'file'         => '<path d="M6 2.5h6l4 4v11a1 1 0 01-1 1H6a1 1 0 01-1-1v-14a1 1 0 011-1z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><path d="M12 2.5v4h4" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/>',
+		'download'     => '<path d="M10 3v10M6 9l4 4 4-4M4 16.5h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
 	);
 
 	if ( ! isset( $paths[ $name ] ) ) {

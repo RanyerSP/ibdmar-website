@@ -1,0 +1,140 @@
+/*
+ * Eventos — Congressos (node 128:3) + Galeria do Evento (node 129:2).
+ * Cores já validadas em telas anteriores, nenhuma nova.
+ */
+
+.ibdmar-chip-filters--center {
+	justify-content: center;
+}
+
+/* Congressos */
+
+.ibdmar-congress-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-16);
+	margin-top: var(--sp-24);
+}
+
+.ibdmar-congress-row {
+	display: flex;
+	gap: var(--sp-24);
+	padding: var(--sp-16);
+	border-radius: 12px;
+	background: var(--color-background-subtle);
+}
+
+.ibdmar-congress-row__media {
+	flex-shrink: 0;
+	width: 260px;
+	height: 160px;
+	border-radius: 8px;
+	overflow: hidden;
+	background: var(--color-brand-primary-light);
+}
+
+.ibdmar-congress-row__media img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.ibdmar-congress-row__meta {
+	margin: 0 0 var(--sp-4);
+	font: var(--text-caption);
+	font-weight: 700;
+	color: var(--color-secondary);
+}
+
+.ibdmar-congress-row__title {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-h4);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-congress-row__desc {
+	margin: 0 0 var(--sp-16);
+	color: var(--color-text-secondary);
+}
+
+/* Galeria de fotos */
+
+.ibdmar-photo-grid {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: var(--sp-16);
+	margin-top: var(--sp-24);
+}
+
+.ibdmar-photo-grid__img {
+	width: 100%;
+	height: 180px;
+	object-fit: cover;
+	border-radius: 8px;
+}
+
+/* Documentos */
+
+.ibdmar-doc-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-8);
+	margin-top: var(--sp-24);
+}
+
+.ibdmar-doc-row {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+	padding: var(--sp-16);
+	border-radius: 8px;
+	background: var(--color-surface-primary);
+	border: 1px solid var(--color-border-default);
+	text-decoration: none;
+}
+
+.ibdmar-doc-row svg:first-child {
+	flex-shrink: 0;
+	color: var(--color-secondary);
+}
+
+.ibdmar-doc-row__body {
+	flex: 1;
+}
+
+.ibdmar-doc-row__title {
+	margin: 0;
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-doc-row__meta {
+	margin: 0;
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-doc-row svg:last-child {
+	flex-shrink: 0;
+	color: var(--color-text-tertiary);
+}
+
+@media (max-width: 1279px) {
+	.ibdmar-photo-grid {
+		grid-template-columns: repeat(3, 1fr);
+	}
+}
+
+@media (max-width: 767px) {
+	.ibdmar-congress-row {
+		flex-direction: column;
+	}
+
+	.ibdmar-congress-row__media {
+		width: 100%;
+	}
+
+	.ibdmar-photo-grid {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
