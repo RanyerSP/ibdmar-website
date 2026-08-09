@@ -21,6 +21,10 @@ function ibdmar_enqueue_assets() {
 		'ibdmar-footer' => '/assets/css/footer.css',
 	);
 
+	if ( is_front_page() ) {
+		$css_files['ibdmar-home'] = '/assets/css/home.css';
+	}
+
 	$last_handle = null;
 	foreach ( $css_files as $handle => $path ) {
 		wp_enqueue_style(

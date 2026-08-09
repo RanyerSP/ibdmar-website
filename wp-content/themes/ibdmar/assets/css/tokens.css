@@ -26,6 +26,11 @@
 	   fazia parte dos 30 tokens originais do Design System (node 24:2). */
 	--color-accent-teal: #3ab2b2;
 
+	/* Encontrado no Sprint 4 (Home · Sec Galerias, node 78:81) — fundo dos
+	   tiles de galeria, plateau sólido #2c415d, também não fazia parte dos
+	   30 tokens originais. */
+	--color-tile-dark: #2c415d;
+
 	/* Surface */
 	--color-surface-primary: #ffffff;
 	--color-surface-secondary: #f5f1ea;
