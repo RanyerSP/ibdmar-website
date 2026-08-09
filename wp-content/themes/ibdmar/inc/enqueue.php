@@ -27,12 +27,20 @@ function ibdmar_enqueue_assets() {
 		$css_files['ibdmar-home'] = '/assets/css/home.css';
 	}
 
-	if ( is_page_template( array( 'page-instituto.php', 'page-estatuto.php', 'page-memorial.php', 'page-noticias.php' ) ) ) {
+	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-memorial.php', 'page-noticias.php' );
+	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( array( 'livro', 'episodio' ) ) ) {
+		// subpage-hero.php (breadcrumb + título sobre foto) é usado pelas
+		// páginas de listagem, mas não pelas telas de artigo/livro/episódio
+		// individuais (essas têm seu próprio breadcrumb simples, sem foto).
 		$css_files['ibdmar-subpage'] = '/assets/css/subpage.css';
 	}
 
 	if ( is_page_template( 'page-noticias.php' ) || is_singular( 'post' ) ) {
 		$css_files['ibdmar-noticias'] = '/assets/css/noticias.css';
+	}
+
+	if ( is_post_type_archive( array( 'livro', 'episodio' ) ) || is_singular( array( 'livro', 'episodio' ) ) ) {
+		$css_files['ibdmar-publicacoes'] = '/assets/css/publicacoes.css';
 	}
 
 	$last_handle = null;

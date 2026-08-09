@@ -54,10 +54,10 @@ function ibdmar_nav_fallback_items() {
 		),
 		array(
 			'label'    => __( 'Publicações', 'ibdmar' ),
-			'url'      => '#',
+			'url'      => get_post_type_archive_link( 'livro' ) ? get_post_type_archive_link( 'livro' ) : '#',
 			'children' => array(
-				array( 'label' => __( 'Livros', 'ibdmar' ), 'url' => '#' ),
-				array( 'label' => __( 'Podcast Ao Mar!', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Livros', 'ibdmar' ), 'url' => get_post_type_archive_link( 'livro' ) ? get_post_type_archive_link( 'livro' ) : '#' ),
+				array( 'label' => __( 'Podcast Ao Mar!', 'ibdmar' ), 'url' => get_post_type_archive_link( 'episodio' ) ? get_post_type_archive_link( 'episodio' ) : '#' ),
 			),
 		),
 		array(
