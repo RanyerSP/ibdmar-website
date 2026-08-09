@@ -13,9 +13,9 @@
 /* Hero */
 
 .ibdmar-hero {
-	background-size: cover;
-	background-position: center;
-	background-repeat: no-repeat;
+	/* Fundo temporário: ver comentário em hero-home.php sobre o bug de
+	   renderização com a foto real. */
+	background: var(--color-brand-primary);
 }
 
 .ibdmar-hero__inner {
