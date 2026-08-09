@@ -13,3 +13,6 @@ define( 'IBDMAR_THEME_URI', get_template_directory_uri() );
 
 require IBDMAR_THEME_DIR . '/inc/setup.php';
 require IBDMAR_THEME_DIR . '/inc/enqueue.php';
+require IBDMAR_THEME_DIR . '/inc/icons.php';
+require IBDMAR_THEME_DIR . '/inc/class-ibdmar-nav-walker.php';
+require IBDMAR_THEME_DIR . '/inc/nav-fallback.php';

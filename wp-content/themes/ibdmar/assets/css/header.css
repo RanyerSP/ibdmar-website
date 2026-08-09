@@ -1,0 +1,261 @@
+/*
+ * Header — Figma node 284:3 "Header / Global" (desktop, 1920 canvas).
+ * Cores validadas por pixel-sampling no screenshot do node (2026-08-09):
+ *   Band1 Utility bg = #f4f7f9 (--color-background-subtle)
+ *   Band2 Logo bg    = #ffffff (--color-surface-primary)
+ *   Botão Associado  = #10283d (--color-brand-primary)
+ *
+ * Fidelidade responsiva completa (breakpoints tablet/mobile próprios, menu
+ * mobile em acordeão) é escopo do Sprint 7 — aqui o header colapsa de forma
+ * funcional abaixo do desktop, mas sem replicar pixel a pixel os frames
+ * "Responsivo & Handoff" (node 159:2) ainda.
+ */
+
+.ibdmar-header__utility {
+	background: var(--color-background-subtle);
+	border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ibdmar-header__utility-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-16);
+	padding-block: var(--sp-8);
+}
+
+.ibdmar-header__tag {
+	margin: 0;
+	font: var(--text-caption);
+	color: var(--color-text-secondary);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.ibdmar-header__utility-right {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-24);
+	flex-shrink: 0;
+}
+
+.ibdmar-lang-switcher {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+}
+
+.ibdmar-lang-switcher__link {
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+	text-decoration: none;
+}
+
+.ibdmar-lang-switcher__link:hover {
+	color: var(--color-text-heading);
+}
+
+.ibdmar-lang-switcher__link.is-active {
+	color: var(--color-text-heading);
+	font-weight: 700;
+}
+
+.ibdmar-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 6px;
+	border: none;
+	font: var(--text-body-emphasis);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.ibdmar-btn--primary {
+	background: var(--color-brand-primary);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-btn--primary:hover {
+	background: var(--color-brand-primary-hover);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-header__logo-band {
+	background: var(--color-surface-primary);
+}
+
+.ibdmar-header__logo-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-24);
+	padding-block: var(--sp-16);
+}
+
+.ibdmar-header__logo {
+	display: block;
+	flex-shrink: 0;
+}
+
+.ibdmar-header__logo img {
+	height: 56px;
+	width: auto;
+}
+
+/* Toggle mobile (hambúrguer) */
+.ibdmar-header__toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: none;
+	border: none;
+	padding: var(--sp-8);
+	color: var(--color-brand-primary);
+	cursor: pointer;
+}
+
+.ibdmar-header__toggle-icon-close {
+	display: none;
+}
+
+.ibdmar-header__toggle[aria-expanded="true"] .ibdmar-header__toggle-icon-open {
+	display: none;
+}
+
+.ibdmar-header__toggle[aria-expanded="true"] .ibdmar-header__toggle-icon-close {
+	display: block;
+}
+
+/* Nav — mobile-first: painel recolhido, expande abaixo do logo-band */
+.ibdmar-nav {
+	width: 100%;
+}
+
+.ibdmar-nav__list {
+	display: none;
+	flex-direction: column;
+	list-style: none;
+	margin: 0;
+	padding: var(--sp-8) 0 var(--sp-16);
+}
+
+.ibdmar-nav.is-open .ibdmar-nav__list {
+	display: flex;
+}
+
+.ibdmar-nav__item {
+	position: relative;
+}
+
+.ibdmar-nav__link,
+.ibdmar-nav__sublink {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-8);
+	color: var(--color-text-heading);
+	text-decoration: none;
+	font: var(--text-body-emphasis);
+	padding: var(--sp-8) 0;
+}
+
+.ibdmar-nav__subitem .ibdmar-nav__sublink {
+	padding-left: var(--sp-16);
+	font: var(--text-body-default);
+	color: var(--color-text-secondary);
+}
+
+.ibdmar-nav__link:hover,
+.ibdmar-nav__sublink:hover {
+	color: var(--color-brand-primary-hover);
+}
+
+.ibdmar-nav__chevron {
+	flex-shrink: 0;
+	transition: transform 0.15s ease;
+}
+
+.ibdmar-nav__item--has-children.is-open > .ibdmar-nav__link .ibdmar-nav__chevron {
+	transform: rotate(180deg);
+}
+
+.ibdmar-nav__submenu {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+/* Desktop (>= breakpoint desktop do grid Figma) */
+@media (min-width: 1280px) {
+	.ibdmar-header__toggle {
+		display: none;
+	}
+
+	.ibdmar-nav__list {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: var(--sp-32);
+		padding: 0;
+	}
+
+	.ibdmar-nav__link {
+		padding-block: var(--sp-8);
+	}
+
+	.ibdmar-nav__item--has-children:hover .ibdmar-nav__chevron,
+	.ibdmar-nav__item--has-children.is-open .ibdmar-nav__chevron {
+		transform: rotate(180deg);
+	}
+
+	.ibdmar-nav__submenu {
+		position: absolute;
+		top: 100%;
+		left: 0;
+		min-width: 240px;
+		margin: 0;
+		padding: var(--sp-8) 0;
+		background: var(--color-surface-primary);
+		border: 1px solid var(--color-border-default);
+		border-radius: 8px;
+		box-shadow: 0 12px 24px rgba(16, 40, 61, 0.12);
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(4px);
+		transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+		z-index: 20;
+	}
+
+	.ibdmar-nav__item--has-children:hover > .ibdmar-nav__submenu,
+	.ibdmar-nav__item--has-children.is-open > .ibdmar-nav__submenu {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+	}
+
+	.ibdmar-nav__subitem .ibdmar-nav__sublink {
+		padding: var(--sp-8) var(--sp-16);
+	}
+
+	.ibdmar-nav__subitem .ibdmar-nav__sublink:hover {
+		background: var(--color-background-subtle);
+	}
+}
+
+/* Abaixo do desktop: aproxima o tablet do Figma escondendo o botão Associado
+   da barra utilitária (no node 160:x ele só existe como "Associe-se" na nav). */
+@media (max-width: 1279px) {
+	.ibdmar-header__associado {
+		display: none;
+	}
+}
+
+/* Abaixo do tablet: a barra utilitária inteira não existe no Mobile Home (159:4) */
+@media (max-width: 767px) {
+	.ibdmar-header__utility {
+		display: none;
+	}
+}

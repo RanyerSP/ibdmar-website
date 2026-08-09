@@ -17,6 +17,7 @@ function ibdmar_enqueue_assets() {
 	$css_files = array(
 		'ibdmar-tokens' => '/assets/css/tokens.css',
 		'ibdmar-base'   => '/assets/css/base.css',
+		'ibdmar-header' => '/assets/css/header.css',
 	);
 
 	$last_handle = null;

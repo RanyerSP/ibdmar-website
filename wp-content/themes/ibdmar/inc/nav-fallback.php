@@ -1,0 +1,101 @@
+<?php
+/**
+ * Fallback do menu principal — usado só enquanto não existe um menu WP
+ * atribuído ao local 'primary' (Aparência > Menus). Estrutura extraída do
+ * Figma (node 284:3 Header/Global + dropdowns documentados nas páginas
+ * Instituto/Publicações/Eventos). Os links apontam para "#" porque as
+ * páginas/CPTs reais ainda não existem (entram no Sprint 5) — não inventar URL.
+ *
+ * Notícias, Associados e Rede aparecem como link direto aqui: o Figma mostra
+ * chevron de dropdown em Notícias e Associados, mas nenhuma página fornece o
+ * conteúdo desses submenus (Associados·Minha Área foi adiado para fase
+ * futura). Pendência a confirmar com o Ranyer antes do Sprint 5.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function ibdmar_nav_fallback_items() {
+	return array(
+		array(
+			'label'    => __( 'Instituto', 'ibdmar' ),
+			'url'      => '#',
+			'children' => array(
+				array( 'label' => __( 'Quem Somos', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'História e Missão', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Diretoria e Membros', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Fale Conosco', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Estatuto, Portarias e Comunicados', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Marotta Rangel Memorial', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Fábio Hazin Memorial', 'ibdmar' ), 'url' => '#' ),
+			),
+		),
+		array(
+			'label'    => __( 'Notícias', 'ibdmar' ),
+			'url'      => '#',
+			'children' => array(),
+		),
+		array(
+			'label'    => __( 'Publicações', 'ibdmar' ),
+			'url'      => '#',
+			'children' => array(
+				array( 'label' => __( 'Livros', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Podcast Ao Mar!', 'ibdmar' ), 'url' => '#' ),
+			),
+		),
+		array(
+			'label'    => __( 'Eventos', 'ibdmar' ),
+			'url'      => '#',
+			'children' => array(
+				array( 'label' => __( 'Congressos', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Galeria', 'ibdmar' ), 'url' => '#' ),
+			),
+		),
+		array(
+			'label'    => __( 'Associados', 'ibdmar' ),
+			'url'      => '#',
+			'children' => array(),
+		),
+		array(
+			'label'    => __( 'Rede', 'ibdmar' ),
+			'url'      => '#',
+			'children' => array(),
+		),
+	);
+}
+
+function ibdmar_nav_fallback_render_items( $items ) {
+	foreach ( $items as $item ) {
+		$has_children = ! empty( $item['children'] );
+		$li_classes   = 'ibdmar-nav__item' . ( $has_children ? ' ibdmar-nav__item--has-children' : '' );
+		$link_atts    = $has_children ? ' aria-haspopup="true" aria-expanded="false"' : '';
+
+		echo '<li class="' . esc_attr( $li_classes ) . '">';
+		echo '<a href="' . esc_url( $item['url'] ) . '" class="ibdmar-nav__link"' . $link_atts . '>';
+		echo '<span class="ibdmar-nav__label">' . esc_html( $item['label'] ) . '</span>';
+		if ( $has_children ) {
+			echo ibdmar_icon( 'chevron-down', array( 'class' => 'ibdmar-nav__chevron', 'size' => 13 ) );
+		}
+		echo '</a>';
+
+		if ( $has_children ) {
+			echo '<ul class="ibdmar-nav__submenu">';
+			foreach ( $item['children'] as $child ) {
+				echo '<li class="ibdmar-nav__item ibdmar-nav__subitem">';
+				echo '<a href="' . esc_url( $child['url'] ) . '" class="ibdmar-nav__sublink">';
+				echo '<span class="ibdmar-nav__label">' . esc_html( $child['label'] ) . '</span>';
+				echo '</a>';
+				echo '</li>';
+			}
+			echo '</ul>';
+		}
+		echo '</li>';
+	}
+}
+
+function ibdmar_nav_fallback() {
+	echo '<ul id="ibdmar-primary-menu" class="ibdmar-nav__list">';
+	ibdmar_nav_fallback_render_items( ibdmar_nav_fallback_items() );
+	echo '</ul>';
+}
