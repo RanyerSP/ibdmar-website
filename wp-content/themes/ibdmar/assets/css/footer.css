@@ -1,0 +1,222 @@
+/*
+ * Footer — Figma node 288:717 "Footer/Global" (desktop, 1920 canvas).
+ * Cores pixel-sampled em 2026-08-09:
+ *   fundo                = #10283d (--color-surface-inverse)
+ *   "à Proa" (destaque)  = #3ab2b2 (novo --color-accent-teal, ver tokens.css)
+ *   botão Assinar        = #145e6e (--color-secondary, mesmo tom do link de e-mail)
+ *   placeholder do input = #7d8699 (--color-text-tertiary) — match exato
+ *   borda do input       = #d9dee5 (--color-border-default) — match exato
+ *   linha divisória       = #c3c9ce — sem token equivalente, ~75% branco sobre o fundo
+ * Texto secundário sobre o fundo escuro (descrição, endereço, copyright, links
+ * LGPD) não tem token dedicado no Design System; o sampling mostrou blends de
+ * anti-aliasing consistentes com branco em opacidade reduzida, então uso
+ * rgba(255,255,255,.72) em vez de inventar um hex novo.
+ */
+
+.ibdmar-footer {
+	background: var(--color-surface-inverse);
+	--ibdmar-footer-divider: #c3c9ce;
+	--ibdmar-footer-muted: rgba(255, 255, 255, 0.72);
+}
+
+.ibdmar-footer__main-inner {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: var(--sp-48);
+	padding-block: var(--sp-48);
+	border-bottom: 1px solid var(--ibdmar-footer-divider);
+}
+
+.ibdmar-footer__muted {
+	color: var(--ibdmar-footer-muted);
+	margin: 0;
+}
+
+/* Newsletter */
+
+.ibdmar-footer__newsletter {
+	flex: 1 1 360px;
+	max-width: 420px;
+}
+
+.ibdmar-footer__newsletter-heading {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+	margin-bottom: var(--sp-24);
+}
+
+.ibdmar-footer__newsletter-icon {
+	width: 40px;
+	height: auto;
+	flex-shrink: 0;
+}
+
+.ibdmar-footer__newsletter-title {
+	margin: 0;
+	font: var(--text-h5);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-footer__accent {
+	color: var(--color-accent-teal);
+}
+
+.ibdmar-footer__form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-16);
+}
+
+.ibdmar-footer__field label {
+	display: block;
+	margin-bottom: var(--sp-8);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-footer__field input {
+	width: 100%;
+	padding: var(--sp-16);
+	border-radius: 6px;
+	border: 1px solid var(--color-border-default);
+	background: var(--color-surface-primary);
+	color: var(--color-text-primary);
+	font: var(--text-body-default);
+}
+
+.ibdmar-footer__field input::placeholder {
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-footer__consent {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--sp-8);
+	font: var(--text-caption);
+	color: var(--ibdmar-footer-muted);
+}
+
+.ibdmar-footer__consent input {
+	margin-top: 2px;
+	accent-color: var(--color-secondary);
+}
+
+.ibdmar-btn--secondary {
+	background: var(--color-secondary);
+	color: var(--color-text-inverse);
+	align-self: flex-start;
+}
+
+.ibdmar-btn--secondary:hover {
+	background: var(--color-secondary-hover);
+}
+
+/* Marca */
+
+.ibdmar-footer__brand {
+	flex: 1 1 280px;
+	max-width: 360px;
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-16);
+}
+
+.ibdmar-footer__brand-lockup {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+}
+
+.ibdmar-footer__brand-lockup img {
+	border-radius: 50%;
+}
+
+.ibdmar-footer__brand-name {
+	margin: 0;
+	font: var(--text-h5);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-social {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.ibdmar-social__link {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	border: 1px solid var(--ibdmar-footer-divider);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-social__link:hover {
+	background: var(--color-brand-primary-hover);
+	color: var(--color-text-inverse);
+	border-color: var(--color-accent-teal);
+}
+
+.ibdmar-footer__contact-line {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--sp-8);
+	margin: 0;
+	color: var(--ibdmar-footer-muted);
+}
+
+.ibdmar-footer__contact-line svg {
+	flex-shrink: 0;
+	margin-top: 2px;
+	color: var(--color-accent-teal);
+}
+
+.ibdmar-footer__contact-line a {
+	color: var(--color-secondary);
+	text-decoration: none;
+}
+
+.ibdmar-footer__contact-line a:hover {
+	color: var(--color-accent-teal);
+}
+
+/* Barra inferior */
+
+.ibdmar-footer__bottom-inner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-16);
+	padding-block: var(--sp-16);
+}
+
+.ibdmar-footer__copy {
+	margin: 0;
+	font: var(--text-caption);
+	color: var(--ibdmar-footer-muted);
+}
+
+.ibdmar-footer__lgpd {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-24);
+}
+
+.ibdmar-footer__lgpd a {
+	font: var(--text-caption);
+	color: var(--ibdmar-footer-muted);
+	text-decoration: none;
+}
+
+.ibdmar-footer__lgpd a:hover {
+	color: var(--color-text-inverse);
+}

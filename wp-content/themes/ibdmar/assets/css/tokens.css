@@ -21,6 +21,11 @@
 	--color-secondary-hover: #0f4a58;
 	--color-secondary-active: #0a2f38;
 
+	/* Accent — encontrado no Sprint 3 (Footer, node 288:717), palavra "à Proa"
+	   do lockup "IBDMar à Proa"; pixel-sampled, plateau sólido #3ab2b2. Não
+	   fazia parte dos 30 tokens originais do Design System (node 24:2). */
+	--color-accent-teal: #3ab2b2;
+
 	/* Surface */
 	--color-surface-primary: #ffffff;
 	--color-surface-secondary: #f5f1ea;

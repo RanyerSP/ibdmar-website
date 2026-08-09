@@ -1,19 +1,135 @@
 <?php
 /**
- * Footer do tema.
- * Shell mínimo por enquanto — o footer fiel ao Figma (newsletter, marca,
- * redes sociais, barra LGPD) entra no Sprint 3.
+ * Footer do tema — fiel ao Figma node 288:717 "Footer/Global": newsletter
+ * "IBDMar à Proa" + bloco de marca (redes sociais, e-mail, endereço) + barra
+ * inferior (copyright, LGPD).
+ *
+ * Sem colunas de sitemap: o componente "Footer/Global" usado no desktop
+ * (Home, node 74:2) não tem essa seção — colunas de links por área só
+ * aparecem no frame responsivo de tablet (node 160:230), tratado como
+ * redesenho próprio do Sprint 7, não uma variação deste mesmo componente.
+ * Pelo mesmo motivo, o local de menu 'footer' registrado no Sprint 1 fica
+ * sem uso por enquanto.
+ *
+ * O formulário de newsletter ainda não tem backend definido (assinatura vs.
+ * pagamento — pendência aberta, ver memória do projeto): a tag <form> envia
+ * para "#" e não faz nada ainda, só reproduz a UI.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-</main>
+	</main>
 
-<footer class="ibdmar-footer ibdmar-container" role="contentinfo">
-	<p>&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?> — <?php esc_html_e( 'Todos os direitos reservados.', 'ibdmar' ); ?></p>
-</footer>
+	<footer class="ibdmar-footer" role="contentinfo">
+
+		<div class="ibdmar-footer__main">
+			<div class="ibdmar-container ibdmar-footer__main-inner">
+
+				<div class="ibdmar-footer__newsletter">
+					<div class="ibdmar-footer__newsletter-heading">
+						<img
+							class="ibdmar-footer__newsletter-icon"
+							src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/icon-proa.png' ); ?>"
+							alt="" width="54" height="70"
+						>
+						<div>
+							<p class="ibdmar-footer__newsletter-title">
+								IBDMar <span class="ibdmar-footer__accent"><?php esc_html_e( 'à Proa', 'ibdmar' ); ?></span>
+							</p>
+							<p class="ibdmar-footer__muted">
+								<?php esc_html_e( 'Newsletter do Instituto Brasileiro de Direito do Mar', 'ibdmar' ); ?>
+							</p>
+						</div>
+					</div>
+
+					<form class="ibdmar-footer__form" method="post" action="#">
+						<div class="ibdmar-footer__field">
+							<label for="ibdmar-newsletter-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
+							<input
+								type="text" id="ibdmar-newsletter-nome" name="nome"
+								placeholder="<?php esc_attr_e( 'Nome completo', 'ibdmar' ); ?>" required
+							>
+						</div>
+						<div class="ibdmar-footer__field">
+							<label for="ibdmar-newsletter-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
+							<input
+								type="email" id="ibdmar-newsletter-email" name="email"
+								placeholder="<?php esc_attr_e( 'E-mail', 'ibdmar' ); ?>" required
+							>
+						</div>
+						<label class="ibdmar-footer__consent">
+							<input type="checkbox" name="privacidade" required>
+							<?php esc_html_e( 'Li e aceito a Política de Privacidade', 'ibdmar' ); ?>
+						</label>
+						<button type="submit" class="ibdmar-btn ibdmar-btn--secondary">
+							<?php esc_html_e( 'Assinar', 'ibdmar' ); ?>
+						</button>
+					</form>
+				</div>
+
+				<div class="ibdmar-footer__brand">
+					<div class="ibdmar-footer__brand-lockup">
+						<img
+							src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-chip.png' ); ?>"
+							alt="" width="46" height="46"
+						>
+						<p class="ibdmar-footer__brand-name">IBDMar | BILOS</p>
+					</div>
+
+					<p class="ibdmar-footer__muted">
+						<?php esc_html_e( 'Instituto Brasileiro de Direito do Mar — associação técnico-científica fundada em 2015.', 'ibdmar' ); ?>
+					</p>
+
+					<ul class="ibdmar-social">
+						<?php
+						$ibdmar_social_links = array(
+							'instagram' => array( 'label' => 'Instagram', 'url' => '#' ),
+							'facebook'  => array( 'label' => 'Facebook', 'url' => '#' ),
+							'youtube'   => array( 'label' => 'YouTube', 'url' => '#' ),
+							'linkedin'  => array( 'label' => 'LinkedIn', 'url' => '#' ),
+							'spotify'   => array( 'label' => 'Spotify', 'url' => '#' ),
+						);
+						foreach ( $ibdmar_social_links as $ibdmar_icon_name => $ibdmar_social ) :
+							?>
+							<li>
+								<a href="<?php echo esc_url( $ibdmar_social['url'] ); ?>" class="ibdmar-social__link" aria-label="<?php echo esc_attr( $ibdmar_social['label'] ); ?>">
+									<?php echo ibdmar_icon( $ibdmar_icon_name, array( 'size' => 20 ) ); ?>
+								</a>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+
+					<p class="ibdmar-footer__contact-line">
+						<?php echo ibdmar_icon( 'email', array( 'size' => 16 ) ); ?>
+						<a href="mailto:contato@ibdmar.org.br">contato@ibdmar.org.br</a>
+					</p>
+					<p class="ibdmar-footer__contact-line">
+						<?php echo ibdmar_icon( 'map-pin', array( 'size' => 16 ) ); ?>
+						<span class="ibdmar-footer__muted">
+							<?php esc_html_e( 'Instituto Brasileiro de Direito do Mar — (endereço institucional a confirmar).', 'ibdmar' ); ?>
+						</span>
+					</p>
+				</div>
+
+			</div>
+		</div>
+
+		<div class="ibdmar-footer__bottom">
+			<div class="ibdmar-container ibdmar-footer__bottom-inner">
+				<p class="ibdmar-footer__copy">
+					&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> IBDMar | BILOS — <?php esc_html_e( 'Todos os direitos reservados.', 'ibdmar' ); ?>
+				</p>
+				<nav class="ibdmar-footer__lgpd" aria-label="<?php esc_attr_e( 'Links legais', 'ibdmar' ); ?>">
+					<a href="#"><?php esc_html_e( 'Política de Privacidade', 'ibdmar' ); ?></a>
+					<a href="#"><?php esc_html_e( 'Termos de Uso', 'ibdmar' ); ?></a>
+					<a href="#"><?php esc_html_e( 'Preferências de cookies (LGPD)', 'ibdmar' ); ?></a>
+				</nav>
+			</div>
+		</div>
+
+	</footer>
 
 <?php wp_footer(); ?>
 </body>
