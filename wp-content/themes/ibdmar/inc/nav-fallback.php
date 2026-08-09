@@ -36,8 +36,21 @@ function ibdmar_nav_fallback_items() {
 		),
 		array(
 			'label'    => __( 'Notícias', 'ibdmar' ),
-			'url'      => '#',
-			'children' => array(),
+			'url'      => home_url( '/noticias/' ),
+			// Estrutura real do dropdown "Ver por editoria" (node 287:716) —
+			// achada só agora ao puxar o node de Notícias a fundo; resolve a
+			// dúvida que ficava aberta desde o Sprint 2 sobre esse item.
+			'children' => array(
+				array( 'label' => __( 'Todas as notícias', 'ibdmar' ), 'url' => home_url( '/noticias/' ) ),
+				array( 'label' => __( 'Radar Acadêmico', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=radar-academico' ) ),
+				array( 'label' => __( 'Panorama Internacional', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=panorama-internacional' ) ),
+				array( 'label' => __( 'Panorama Nacional', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=panorama-nacional' ) ),
+				array( 'label' => __( 'Institucional', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=institucional' ) ),
+				array( 'label' => __( 'E o Mar com Isso?', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=e-o-mar-com-isso' ) ),
+				array( 'label' => __( 'Na Agenda', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=na-agenda' ) ),
+				array( 'label' => __( 'Entre Linhas e Ondas', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=entre-linhas-e-ondas' ) ),
+				array( 'label' => __( 'Oceano de Oportunidades', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=oceano-de-oportunidades' ) ),
+			),
 		),
 		array(
 			'label'    => __( 'Publicações', 'ibdmar' ),
