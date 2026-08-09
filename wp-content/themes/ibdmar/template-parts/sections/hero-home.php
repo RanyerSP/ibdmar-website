@@ -4,19 +4,21 @@
  * nesta versão: o frame desktop não tem nenhum dos dois — isso só aparece no
  * redesenho de tablet/mobile (node 160:58), que fica para o Sprint 7.
  *
- * A foto real (mar + barco) foi retirada temporariamente em 2026-08-09: texto
- * sobre essa imagem específica dispara um bug de renderização (texto
- * duplicado/embaralhado) confirmado no navegador real do Ranyer, isolado via
- * página de teste fora do WordPress — é bug de GPU/Chrome nessa máquina, não
- * do tema (ver memória do projeto). Fundo trocado para cor sólida da marca
- * até haver uma solução. Reverter para a foto assim que resolvido.
+ * A causa real do "texto duplicado" (2026-08-09): a primeira versão de
+ * hero-home.jpg era um screenshot do frame JÁ COM o texto do Figma
+ * renderizado dentro da própria imagem — então o texto real em HTML ficava
+ * sobreposto ao texto "assado" nos pixels, cada um com fonte/posição
+ * ligeiramente diferentes, parecendo duplicado. Corrigido extraindo a foto
+ * original (download_assets → rawImages, sem nenhuma camada de texto),
+ * recortando na mesma proporção do banner e reaplicando o escurecimento por
+ * cima via PIL — sem depender do render do Figma compor o texto.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<section class="ibdmar-hero">
+<section class="ibdmar-hero" style="background-image: url('<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/hero-home.jpg' ); ?>');">
 	<div class="ibdmar-container ibdmar-hero__inner">
 		<p class="ibdmar-hero__kicker"><?php esc_html_e( 'Direito do Mar · Pesquisa · Diplomacia', 'ibdmar' ); ?></p>
 		<p class="ibdmar-hero__subtitle"><?php esc_html_e( 'Pelos oceanos do Brasil e do mundo, conhecimento que navega.', 'ibdmar' ); ?></p>
