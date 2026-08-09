@@ -25,6 +25,10 @@ function ibdmar_enqueue_assets() {
 		$css_files['ibdmar-home'] = '/assets/css/home.css';
 	}
 
+	if ( is_page_template( array( 'page-instituto.php', 'page-estatuto.php', 'page-memorial.php' ) ) ) {
+		$css_files['ibdmar-subpage'] = '/assets/css/subpage.css';
+	}
+
 	$last_handle = null;
 	foreach ( $css_files as $handle => $path ) {
 		wp_enqueue_style(

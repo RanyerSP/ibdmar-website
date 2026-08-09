@@ -3,8 +3,10 @@
  * Fallback do menu principal — usado só enquanto não existe um menu WP
  * atribuído ao local 'primary' (Aparência > Menus). Estrutura extraída do
  * Figma (node 284:3 Header/Global + dropdowns documentados nas páginas
- * Instituto/Publicações/Eventos). Os links apontam para "#" porque as
- * páginas/CPTs reais ainda não existem (entram no Sprint 5) — não inventar URL.
+ * Instituto/Publicações/Eventos). Itens cuja página/CPT ainda não existe
+ * (Sprint 5 em andamento) continuam apontando para "#" — não inventar URL;
+ * trocar para a URL real assim que cada página for criada (Instituto já
+ * está linkado, 2026-08-09).
  *
  * Notícias, Associados e Rede aparecem como link direto aqui: o Figma mostra
  * chevron de dropdown em Notícias e Associados, mas nenhuma página fornece o
@@ -20,12 +22,13 @@ function ibdmar_nav_fallback_items() {
 	return array(
 		array(
 			'label'    => __( 'Instituto', 'ibdmar' ),
-			'url'      => '#',
+			'url'      => home_url( '/instituto/' ),
 			'children' => array(
-				array( 'label' => __( 'Quem Somos', 'ibdmar' ), 'url' => '#' ),
-				array( 'label' => __( 'História e Missão', 'ibdmar' ), 'url' => '#' ),
-				array( 'label' => __( 'Diretoria e Membros', 'ibdmar' ), 'url' => '#' ),
-				array( 'label' => __( 'Fale Conosco', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Quem Somos', 'ibdmar' ), 'url' => home_url( '/instituto/#quem-somos' ) ),
+				array( 'label' => __( 'História e Missão', 'ibdmar' ), 'url' => home_url( '/instituto/#historia-missao' ) ),
+				array( 'label' => __( 'Diretoria e Membros', 'ibdmar' ), 'url' => home_url( '/instituto/#diretoria' ) ),
+				array( 'label' => __( 'Fale Conosco', 'ibdmar' ), 'url' => home_url( '/instituto/#fale-conosco' ) ),
+				// Estatuto e os dois memoriais ainda não existem como páginas (próximo passo do Sprint 5).
 				array( 'label' => __( 'Estatuto, Portarias e Comunicados', 'ibdmar' ), 'url' => '#' ),
 				array( 'label' => __( 'Marotta Rangel Memorial', 'ibdmar' ), 'url' => '#' ),
 				array( 'label' => __( 'Fábio Hazin Memorial', 'ibdmar' ), 'url' => '#' ),
