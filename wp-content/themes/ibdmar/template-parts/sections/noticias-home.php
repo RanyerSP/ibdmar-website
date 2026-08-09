@@ -38,7 +38,7 @@ $ibdmar_noticias_query = new WP_Query(
 			</div>
 
 			<div class="ibdmar-section-noticias__cta">
-				<a href="<?php echo esc_url( home_url( '/notas/' ) ); ?>" class="ibdmar-btn ibdmar-btn--primary">
+				<a href="<?php echo esc_url( home_url( '/noticias/' ) ); ?>" class="ibdmar-btn ibdmar-btn--primary">
 					<?php esc_html_e( 'Ver todas as notícias', 'ibdmar' ); ?>
 					<?php echo ibdmar_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
 				</a>
