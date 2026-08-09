@@ -36,14 +36,14 @@
 .ibdmar-header__utility-right {
 	display: flex;
 	align-items: center;
-	gap: var(--sp-24);
+	gap: 20px; /* medido no Figma node 284:3 */
 	flex-shrink: 0;
 }
 
 .ibdmar-lang-switcher {
 	display: flex;
 	align-items: center;
-	gap: var(--sp-16);
+	gap: 14px; /* medido no Figma node 284:3 */
 }
 
 .ibdmar-lang-switcher__link {
@@ -83,6 +83,16 @@
 	color: var(--color-text-inverse);
 }
 
+/* O "Associado" da barra utilitária é bem mais compacto no Figma (~95×29px,
+   node 0:17) do que os outros botões do site (~44-46px de altura, ex.
+   Assinar/Inscreva-se/Ver todas) — não é o mesmo componente, então tem seu
+   próprio tamanho em vez de reusar o padding do .ibdmar-btn genérico. */
+.ibdmar-header__associado {
+	padding: 6px var(--sp-16);
+	font: var(--text-caption);
+	font-weight: 700;
+}
+
 .ibdmar-header__logo-band {
 	background: var(--color-surface-primary);
 }
@@ -92,7 +102,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--sp-24);
-	padding-block: var(--sp-16);
+	padding-block: 18px; /* (138px de altura da faixa - 102px de altura da logo) / 2, node 284:3 */
 }
 
 .ibdmar-header__logo {
@@ -101,7 +111,9 @@
 }
 
 .ibdmar-header__logo img {
-	height: 56px;
+	/* Altura real da logo no Figma (node 0:21): 102px. Estava com 56px por
+	   engano, quase a metade do tamanho — deixava o header desproporcional. */
+	height: 102px;
 	width: auto;
 }
 
@@ -198,7 +210,7 @@
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		gap: var(--sp-32);
+		gap: var(--sp-24); /* medido no Figma node 284:3: 24px entre itens, não 32 */
 		padding: 0;
 	}
 
