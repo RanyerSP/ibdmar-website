@@ -93,5 +93,16 @@
 	/* Breakpoints (referência — use como valor literal em @media, CSS não permite var() em media queries) */
 	--bp-mobile: 360px;  /* 4 colunas */
 	--bp-tablet: 768px;  /* 8 colunas */
-	--bp-desktop: 1280px; /* 12 colunas */
+	--bp-desktop: 1280px; /* 12 colunas — ponto em que a nav vira desktop, NÃO é a largura do conteúdo */
+
+	/* Largura do conteúdo (medida em 2026-08-09 direto no Figma: canvas de
+	   1920 com margens de 240px de cada lado = 1440px de área útil — conferido
+	   pixel a pixel na grade de cards da Home, node 78:6). Corrige o
+	   .ibdmar-container, que até aqui reusava --bp-desktop (1280px) por engano
+	   e deixava o site mais estreito que o Figma em telas largas.
+	   1440 + 2×24px (--sp-24, o padding-inline do .ibdmar-container) = 1488px:
+	   o padding do container é uma folga de segurança para telas mais
+	   estreitas que 1488px, mas em telas largas ele NÃO deve comer da área
+	   útil de 1440px — por isso o max-width é 1488, não 1440. */
+	--container-max-width: 1488px;
 }
