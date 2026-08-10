@@ -1,0 +1,84 @@
+/*
+ * Rede — Sobre + Instituições (node 459:68). Cores já validadas em telas
+ * anteriores, nenhuma nova.
+ */
+
+.ibdmar-page-section__eyebrow {
+	margin: 0 0 var(--sp-8);
+	color: var(--color-secondary);
+	font: var(--text-body-emphasis);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.ibdmar-rede-grid {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: var(--sp-24);
+	margin-top: var(--sp-32);
+}
+
+.ibdmar-rede-card {
+	padding: var(--sp-24);
+	border-radius: 12px;
+	background: var(--color-surface-primary);
+}
+
+.ibdmar-rede-card__top {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--sp-16);
+	margin-bottom: var(--sp-16);
+}
+
+.ibdmar-rede-card__avatar {
+	flex-shrink: 0;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--color-brand-primary-light);
+}
+
+.ibdmar-rede-card__name {
+	margin: 0 0 var(--sp-4);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-rede-card__country {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-4);
+	margin: 0;
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-rede-card__desc {
+	margin: 0 0 var(--sp-16);
+	color: var(--color-text-secondary);
+}
+
+.ibdmar-rede-card__link {
+	font: var(--text-caption);
+	font-weight: 700;
+	color: var(--color-secondary);
+	text-decoration: none;
+}
+
+.ibdmar-rede-card__link:hover {
+	text-decoration: underline;
+}
+
+@media (max-width: 1279px) {
+	.ibdmar-rede-grid {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
+@media (max-width: 767px) {
+	.ibdmar-rede-grid {
+		grid-template-columns: 1fr;
+	}
+}

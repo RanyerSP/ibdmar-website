@@ -339,3 +339,72 @@ function ibdmar_acf_evento_fields() {
 		)
 	);
 }
+
+add_action( 'acf/init', 'ibdmar_acf_rede_fields' );
+
+function ibdmar_acf_rede_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_rede',
+			'title'    => __( 'Rede — Conteúdo', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'   => 'field_ibdmar_rede_sobre',
+					'label' => __( 'Sobre a Rede', 'ibdmar' ),
+					'name'  => 'sobre_rede_texto',
+					'type'  => 'wysiwyg',
+					'tabs'  => 'visual',
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'page_template',
+						'operator' => '==',
+						'value'    => 'page-rede.php',
+					),
+				),
+			),
+		)
+	);
+}
+
+add_action( 'acf/init', 'ibdmar_acf_membro_rede_fields' );
+
+function ibdmar_acf_membro_rede_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_membro_rede',
+			'title'    => __( 'Membro da Rede — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'   => 'field_ibdmar_membro_pais',
+					'label' => __( 'País', 'ibdmar' ),
+					'name'  => 'pais',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_membro_descricao',
+					'label' => __( 'Descrição', 'ibdmar' ),
+					'name'  => 'descricao',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_membro_link',
+					'label' => __( 'Link do site', 'ibdmar' ),
+					'name'  => 'link_site',
+					'type'  => 'url',
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'membro_rede',
+					),
+				),
+			),
+		)
+	);
+}

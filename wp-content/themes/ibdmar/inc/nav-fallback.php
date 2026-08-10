@@ -5,8 +5,8 @@
  * Figma (node 284:3 Header/Global + dropdowns documentados nas páginas
  * Instituto/Publicações/Eventos). Itens cuja página/CPT ainda não existe
  * (Sprint 5 em andamento) continuam apontando para "#" — não inventar URL;
- * trocar para a URL real assim que cada página for criada (Instituto já
- * está linkado, 2026-08-09).
+ * trocar para a URL real assim que cada página for criada (Instituto,
+ * Notícias, Publicações, Eventos e Rede já estão linkados, 2026-08-09).
  *
  * Notícias, Associados e Rede aparecem como link direto aqui: o Figma mostra
  * chevron de dropdown em Notícias e Associados, mas nenhuma página fornece o
@@ -78,7 +78,7 @@ function ibdmar_nav_fallback_items() {
 		),
 		array(
 			'label'    => __( 'Rede', 'ibdmar' ),
-			'url'      => '#',
+			'url'      => home_url( '/rede/' ),
 			'children' => array(),
 		),
 	);
