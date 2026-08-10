@@ -72,8 +72,12 @@ function ibdmar_nav_fallback_items() {
 			),
 		),
 		array(
+			// O Figma mostra chevron de dropdown em "Associados" (284:489), mas o
+			// único submenu documentado ("Minha Área") foi adiado para fase futura
+			// (área logada/pagamento de anuidade) — sem chevron aqui até existir
+			// conteúdo real de submenu, pra não simular um dropdown vazio.
 			'label'    => __( 'Associados', 'ibdmar' ),
-			'url'      => '#',
+			'url'      => home_url( '/associados/' ),
 			'children' => array(),
 		),
 		array(

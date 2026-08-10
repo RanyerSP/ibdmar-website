@@ -408,3 +408,82 @@ function ibdmar_acf_membro_rede_fields() {
 		)
 	);
 }
+
+add_action( 'acf/init', 'ibdmar_acf_associados_fields' );
+
+function ibdmar_acf_associados_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_associados',
+			'title'    => __( 'Associados — Conteúdo', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'          => 'field_ibdmar_beneficios',
+					'label'        => __( 'Benefícios de ser associado', 'ibdmar' ),
+					'name'         => 'beneficios',
+					'type'         => 'repeater',
+					'layout'       => 'table',
+					'button_label' => __( 'Adicionar benefício', 'ibdmar' ),
+					'sub_fields'   => array(
+						array(
+							'key'           => 'field_ibdmar_beneficio_icone',
+							'label'         => __( 'Ícone', 'ibdmar' ),
+							'name'          => 'icone',
+							'type'          => 'select',
+							'choices'       => array(
+								'graduation-cap' => __( 'Formatura (Eventos)', 'ibdmar' ),
+								'document'       => __( 'Documento (Publicações)', 'ibdmar' ),
+								'people'         => __( 'Pessoas (Rede)', 'ibdmar' ),
+								'badge'          => __( 'Selo (Certificação)', 'ibdmar' ),
+							),
+							'default_value' => 'graduation-cap',
+						),
+						array(
+							'key'   => 'field_ibdmar_beneficio_titulo',
+							'label' => __( 'Título', 'ibdmar' ),
+							'name'  => 'titulo',
+							'type'  => 'text',
+						),
+						array(
+							'key'   => 'field_ibdmar_beneficio_descricao',
+							'label' => __( 'Descrição', 'ibdmar' ),
+							'name'  => 'descricao',
+							'type'  => 'text',
+						),
+					),
+				),
+				array(
+					'key'          => 'field_ibdmar_passos',
+					'label'        => __( 'Como se associar (passos)', 'ibdmar' ),
+					'name'         => 'passos',
+					'type'         => 'repeater',
+					'layout'       => 'table',
+					'button_label' => __( 'Adicionar passo', 'ibdmar' ),
+					'sub_fields'   => array(
+						array(
+							'key'   => 'field_ibdmar_passo_titulo',
+							'label' => __( 'Título', 'ibdmar' ),
+							'name'  => 'titulo',
+							'type'  => 'text',
+						),
+						array(
+							'key'   => 'field_ibdmar_passo_descricao',
+							'label' => __( 'Descrição', 'ibdmar' ),
+							'name'  => 'descricao',
+							'type'  => 'text',
+						),
+					),
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'page_template',
+						'operator' => '==',
+						'value'    => 'page-associados.php',
+					),
+				),
+			),
+		)
+	);
+}
