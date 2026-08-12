@@ -141,7 +141,7 @@ function ibdmar_nav_fallback_items() {
 			// (área logada/pagamento de anuidade) — sem chevron aqui até existir
 			// conteúdo real de submenu, pra não simular um dropdown vazio.
 			'label'    => __( 'Associados', 'ibdmar' ),
-			'url'      => home_url( '/associados/' ),
+			'url'      => ibdmar_nav_translated_url( 'associados', '/associados/' ),
 			'children' => array(),
 		),
 		array(
