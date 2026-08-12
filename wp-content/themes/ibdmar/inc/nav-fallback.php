@@ -19,16 +19,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Resolves a nav URL to the current language's translated page when one
+ * exists via Polylang, falling back to the PT page otherwise. $slug is the
+ * PT page's slug (translations aren't necessarily at the same slug, Polylang
+ * tracks that via the translation group, not the path). Content translation
+ * happens page by page (Sprint 6) — most pages don't have one yet, so the PT
+ * fallback is the common case for now, not an error state.
+ */
+function ibdmar_nav_translated_url( $slug, $fallback_path, $anchor = '' ) {
+	$url = home_url( $fallback_path );
+
+	if ( function_exists( 'pll_get_post' ) ) {
+		$default_lang_page = get_page_by_path( $slug );
+		if ( $default_lang_page ) {
+			$translated_id = pll_get_post( $default_lang_page->ID );
+			if ( $translated_id ) {
+				$url = get_permalink( $translated_id );
+			}
+		}
+	}
+
+	return $anchor ? $url . '#' . $anchor : $url;
+}
+
 function ibdmar_nav_fallback_items() {
 	return array(
 		array(
 			'label'    => __( 'Instituto', 'ibdmar' ),
-			'url'      => home_url( '/instituto/' ),
+			'url'      => ibdmar_nav_translated_url( 'instituto', '/instituto/' ),
 			'children' => array(
-				array( 'label' => __( 'Quem Somos', 'ibdmar' ), 'url' => home_url( '/instituto/#quem-somos' ) ),
-				array( 'label' => __( 'História e Missão', 'ibdmar' ), 'url' => home_url( '/instituto/#historia-missao' ) ),
-				array( 'label' => __( 'Diretoria e Membros', 'ibdmar' ), 'url' => home_url( '/instituto/#diretoria' ) ),
-				array( 'label' => __( 'Fale Conosco', 'ibdmar' ), 'url' => home_url( '/instituto/#fale-conosco' ) ),
+				array( 'label' => __( 'Quem Somos', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'instituto', '/instituto/', 'quem-somos' ) ),
+				array( 'label' => __( 'História e Missão', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'instituto', '/instituto/', 'historia-missao' ) ),
+				array( 'label' => __( 'Diretoria e Membros', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'instituto', '/instituto/', 'diretoria' ) ),
+				array( 'label' => __( 'Fale Conosco', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'instituto', '/instituto/', 'fale-conosco' ) ),
 				array( 'label' => __( 'Estatuto, Portarias e Comunicados', 'ibdmar' ), 'url' => home_url( '/estatuto/' ) ),
 				array( 'label' => __( 'Marotta Rangel Memorial', 'ibdmar' ), 'url' => home_url( '/memorial/marotta-rangel-memorial/' ) ),
 				array( 'label' => __( 'Fábio Hazin Memorial', 'ibdmar' ), 'url' => home_url( '/memorial/fabio-hazin-memorial/' ) ),
