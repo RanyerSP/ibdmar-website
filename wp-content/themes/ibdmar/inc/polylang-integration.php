@@ -1,0 +1,37 @@
+<?php
+/**
+ * Regista as taxonomias/CPTs do tema como traduzíveis no Polylang. Por
+ * padrão o Polylang só trata como traduzíveis 'post'/'page' e as taxonomias
+ * nativas 'category'/'post_tag' — qualquer CPT ou taxonomia customizada
+ * (registrados em post-types.php) fica de fora até ser adicionado aqui.
+ * Feito em código (não pela tela Configurações > Idiomas do wp-admin) pra
+ * ficar versionado com o tema, mesmo padrão já usado pros campos ACF.
+ *
+ * Precisa ser registado cedo (doc do próprio Polylang: "in a function hooked
+ * to 'plugins_loaded' or directly in functions.php") — por isso o require
+ * direto sem esperar nenhum hook.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+add_filter(
+	'pll_get_taxonomies',
+	function ( $taxonomies ) {
+		$taxonomies['categoria_noticia'] = 'categoria_noticia';
+		return $taxonomies;
+	}
+);
+
+add_filter(
+	'pll_get_post_types',
+	function ( $post_types ) {
+		$post_types['evento']      = 'evento';
+		$post_types['livro']       = 'livro';
+		$post_types['episodio']    = 'episodio';
+		$post_types['membro_rede'] = 'membro_rede';
+		$post_types['memorial']    = 'memorial';
+		return $post_types;
+	}
+);

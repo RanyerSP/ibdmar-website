@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'IBDMAR_THEME_DIR', get_template_directory() );
 define( 'IBDMAR_THEME_URI', get_template_directory_uri() );
 
+require IBDMAR_THEME_DIR . '/inc/polylang-integration.php';
 require IBDMAR_THEME_DIR . '/inc/setup.php';
 require IBDMAR_THEME_DIR . '/inc/enqueue.php';
 require IBDMAR_THEME_DIR . '/inc/icons.php';

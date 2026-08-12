@@ -32,12 +32,30 @@ $ibdmar_ordem_categorias = array(
 	'entre-linhas-e-ondas',
 	'oceano-de-oportunidades',
 );
+// Traduções da taxonomia têm slugs próprios (ex.: "academic-radar" em vez de
+// "radar-academico"), então a ordenação editorial precisa comparar sempre
+// pelo slug do termo PT original do grupo de tradução, não pelo slug exibido.
+function ibdmar_pt_slug_for_ordering( $term ) {
+	if ( function_exists( 'pll_get_term' ) ) {
+		$pt_term_id = pll_get_term( $term->term_id, 'pt-br' );
+		if ( $pt_term_id ) {
+			$pt_term = get_term( $pt_term_id, $term->taxonomy );
+			if ( $pt_term && ! is_wp_error( $pt_term ) ) {
+				return $pt_term->slug;
+			}
+		}
+	}
+	return $term->slug;
+}
+
 $ibdmar_categorias = get_terms( array( 'taxonomy' => 'categoria_noticia', 'hide_empty' => false, 'orderby' => 'slug' ) );
 if ( ! is_wp_error( $ibdmar_categorias ) ) {
 	usort(
 		$ibdmar_categorias,
 		function ( $a, $b ) use ( $ibdmar_ordem_categorias ) {
-			return array_search( $a->slug, $ibdmar_ordem_categorias, true ) <=> array_search( $b->slug, $ibdmar_ordem_categorias, true );
+			$a_slug = ibdmar_pt_slug_for_ordering( $a );
+			$b_slug = ibdmar_pt_slug_for_ordering( $b );
+			return array_search( $a_slug, $ibdmar_ordem_categorias, true ) <=> array_search( $b_slug, $ibdmar_ordem_categorias, true );
 		}
 	);
 }

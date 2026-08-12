@@ -43,6 +43,46 @@ function ibdmar_nav_translated_url( $slug, $fallback_path, $anchor = '' ) {
 	return $anchor ? $url . '#' . $anchor : $url;
 }
 
+/**
+ * Same idea as ibdmar_nav_translated_url(), but for a taxonomy filter link
+ * (?{taxonomy}={term slug}) — resolves both the listing page and the term
+ * to the current language's translation via Polylang, falling back to the
+ * PT page/term slug when either doesn't have one yet.
+ */
+function ibdmar_nav_translated_term_url( $taxonomy, $pt_term_slug, $page_slug, $page_fallback_path ) {
+	$base       = ibdmar_nav_translated_url( $page_slug, $page_fallback_path );
+	$term_slug  = $pt_term_slug;
+
+	if ( function_exists( 'pll_get_term' ) ) {
+		// Polylang auto-scopes any 'slug' term lookup to the current language
+		// (src/crud-terms.php adjust_query_lang()) — without 'lang' => '' this
+		// silently returns nothing for the PT slug while viewing a non-PT URL,
+		// since the PT term isn't "in" the current language. Confirmed by
+		// reading Polylang's own source after this returned the wrong (PT)
+		// slug in a real browser test.
+		$pt_terms = get_terms(
+			array(
+				'taxonomy'   => $taxonomy,
+				'slug'       => $pt_term_slug,
+				'hide_empty' => false,
+				'lang'       => '',
+			)
+		);
+		$pt_term = ! empty( $pt_terms ) && ! is_wp_error( $pt_terms ) ? $pt_terms[0] : null;
+		if ( $pt_term ) {
+			$translated_term_id = pll_get_term( $pt_term->term_id );
+			if ( $translated_term_id ) {
+				$translated_term = get_term( $translated_term_id, $taxonomy );
+				if ( $translated_term && ! is_wp_error( $translated_term ) ) {
+					$term_slug = $translated_term->slug;
+				}
+			}
+		}
+	}
+
+	return add_query_arg( $taxonomy, $term_slug, $base );
+}
+
 function ibdmar_nav_fallback_items() {
 	return array(
 		array(
@@ -60,20 +100,20 @@ function ibdmar_nav_fallback_items() {
 		),
 		array(
 			'label'    => __( 'Notícias', 'ibdmar' ),
-			'url'      => home_url( '/noticias/' ),
+			'url'      => ibdmar_nav_translated_url( 'noticias', '/noticias/' ),
 			// Estrutura real do dropdown "Ver por editoria" (node 287:716) —
 			// achada só agora ao puxar o node de Notícias a fundo; resolve a
 			// dúvida que ficava aberta desde o Sprint 2 sobre esse item.
 			'children' => array(
-				array( 'label' => __( 'Todas as notícias', 'ibdmar' ), 'url' => home_url( '/noticias/' ) ),
-				array( 'label' => __( 'Radar Acadêmico', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=radar-academico' ) ),
-				array( 'label' => __( 'Panorama Internacional', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=panorama-internacional' ) ),
-				array( 'label' => __( 'Panorama Nacional', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=panorama-nacional' ) ),
-				array( 'label' => __( 'Institucional', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=institucional' ) ),
-				array( 'label' => __( 'E o Mar com Isso?', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=e-o-mar-com-isso' ) ),
-				array( 'label' => __( 'Na Agenda', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=na-agenda' ) ),
-				array( 'label' => __( 'Entre Linhas e Ondas', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=entre-linhas-e-ondas' ) ),
-				array( 'label' => __( 'Oceano de Oportunidades', 'ibdmar' ), 'url' => home_url( '/noticias/?categoria_noticia=oceano-de-oportunidades' ) ),
+				array( 'label' => __( 'Todas as notícias', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'noticias', '/noticias/' ) ),
+				array( 'label' => __( 'Radar Acadêmico', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'radar-academico', 'noticias', '/noticias/' ) ),
+				array( 'label' => __( 'Panorama Internacional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'panorama-internacional', 'noticias', '/noticias/' ) ),
+				array( 'label' => __( 'Panorama Nacional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'panorama-nacional', 'noticias', '/noticias/' ) ),
+				array( 'label' => __( 'Institucional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'institucional', 'noticias', '/noticias/' ) ),
+				array( 'label' => __( 'E o Mar com Isso?', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'e-o-mar-com-isso', 'noticias', '/noticias/' ) ),
+				array( 'label' => __( 'Na Agenda', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'na-agenda', 'noticias', '/noticias/' ) ),
+				array( 'label' => __( 'Entre Linhas e Ondas', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'entre-linhas-e-ondas', 'noticias', '/noticias/' ) ),
+				array( 'label' => __( 'Oceano de Oportunidades', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'oceano-de-oportunidades', 'noticias', '/noticias/' ) ),
 			),
 		),
 		array(
