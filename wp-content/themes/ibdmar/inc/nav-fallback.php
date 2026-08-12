@@ -146,7 +146,7 @@ function ibdmar_nav_fallback_items() {
 		),
 		array(
 			'label'    => __( 'Rede', 'ibdmar' ),
-			'url'      => home_url( '/rede/' ),
+			'url'      => ibdmar_nav_translated_url( 'rede', '/rede/' ),
 			'children' => array(),
 		),
 	);
