@@ -487,3 +487,152 @@ function ibdmar_acf_associados_fields() {
 		)
 	);
 }
+
+add_action( 'acf/init', 'ibdmar_acf_estatuto_fields' );
+
+function ibdmar_acf_estatuto_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_estatuto',
+			'title'    => __( 'Estatuto e Portarias — Conteúdo', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'   => 'field_ibdmar_estatuto_intro',
+					'label' => __( 'Texto introdutório', 'ibdmar' ),
+					'name'  => 'estatuto_intro_texto',
+					'type'  => 'wysiwyg',
+					'tabs'  => 'visual',
+				),
+				array(
+					'key'           => 'field_ibdmar_estatuto_arquivo',
+					'label'         => __( 'Arquivo do Estatuto (PDF)', 'ibdmar' ),
+					'name'          => 'estatuto_arquivo',
+					'type'          => 'file',
+					'return_format' => 'array',
+				),
+				array(
+					'key'          => 'field_ibdmar_portarias',
+					'label'        => __( 'Portarias e Comunicados', 'ibdmar' ),
+					'name'         => 'portarias',
+					'type'         => 'repeater',
+					'layout'       => 'table',
+					'button_label' => __( 'Adicionar portaria/comunicado', 'ibdmar' ),
+					'sub_fields'   => array(
+						array(
+							'key'   => 'field_ibdmar_portaria_titulo',
+							'label' => __( 'Título', 'ibdmar' ),
+							'name'  => 'titulo',
+							'type'  => 'text',
+						),
+						array(
+							'key'   => 'field_ibdmar_portaria_data',
+							'label' => __( 'Data (ex.: 12 mai 2025)', 'ibdmar' ),
+							'name'  => 'data',
+							'type'  => 'text',
+						),
+						array(
+							'key'           => 'field_ibdmar_portaria_arquivo',
+							'label'         => __( 'Arquivo (PDF)', 'ibdmar' ),
+							'name'          => 'arquivo',
+							'type'          => 'file',
+							'return_format' => 'array',
+						),
+					),
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'page_template',
+						'operator' => '==',
+						'value'    => 'page-estatuto.php',
+					),
+				),
+			),
+		)
+	);
+}
+
+add_action( 'acf/init', 'ibdmar_acf_memorial_fields' );
+
+function ibdmar_acf_memorial_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_memorial',
+			'title'    => __( 'Memorial — Conteúdo', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'   => 'field_ibdmar_memorial_subtitulo',
+					'label' => __( 'Cargo / Título · Instituição (período)', 'ibdmar' ),
+					'name'  => 'subtitulo',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_memorial_homenagem',
+					'label' => __( 'Texto de homenagem (saudação breve)', 'ibdmar' ),
+					'name'  => 'texto_homenagem',
+					'type'  => 'textarea',
+				),
+				array(
+					'key'          => 'field_ibdmar_memorial_trajetoria',
+					'label'        => __( 'Trajetória', 'ibdmar' ),
+					'name'         => 'trajetoria',
+					'type'         => 'repeater',
+					'layout'       => 'table',
+					'button_label' => __( 'Adicionar parágrafo', 'ibdmar' ),
+					'sub_fields'   => array(
+						array(
+							'key'   => 'field_ibdmar_memorial_trajetoria_paragrafo',
+							'label' => __( 'Parágrafo', 'ibdmar' ),
+							'name'  => 'paragrafo',
+							'type'  => 'textarea',
+						),
+					),
+				),
+				array(
+					'key'          => 'field_ibdmar_memorial_legado',
+					'label'        => __( 'Contribuições e Legado', 'ibdmar' ),
+					'name'         => 'legado',
+					'type'         => 'repeater',
+					'layout'       => 'table',
+					'button_label' => __( 'Adicionar contribuição', 'ibdmar' ),
+					'sub_fields'   => array(
+						array(
+							'key'   => 'field_ibdmar_memorial_legado_titulo',
+							'label' => __( 'Título', 'ibdmar' ),
+							'name'  => 'titulo',
+							'type'  => 'text',
+						),
+						array(
+							'key'   => 'field_ibdmar_memorial_legado_descricao',
+							'label' => __( 'Descrição', 'ibdmar' ),
+							'name'  => 'descricao',
+							'type'  => 'text',
+						),
+					),
+				),
+				array(
+					'key'   => 'field_ibdmar_memorial_citacao',
+					'label' => __( 'Citação de homenagem', 'ibdmar' ),
+					'name'  => 'citacao_texto',
+					'type'  => 'textarea',
+				),
+				array(
+					'key'   => 'field_ibdmar_memorial_citacao_atrib',
+					'label' => __( 'Atribuição da citação', 'ibdmar' ),
+					'name'  => 'citacao_atribuicao',
+					'type'  => 'text',
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'memorial',
+					),
+				),
+			),
+		)
+	);
+}

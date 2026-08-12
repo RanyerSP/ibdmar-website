@@ -5,8 +5,9 @@
  * Figma (node 284:3 Header/Global + dropdowns documentados nas páginas
  * Instituto/Publicações/Eventos). Itens cuja página/CPT ainda não existe
  * (Sprint 5 em andamento) continuam apontando para "#" — não inventar URL;
- * trocar para a URL real assim que cada página for criada (Instituto,
- * Notícias, Publicações, Eventos e Rede já estão linkados, 2026-08-09).
+ * trocar para a URL real assim que cada página for criada (todos os itens
+ * do menu principal e do dropdown do Instituto, incluindo Estatuto e os
+ * dois Memoriais, já estão linkados — 2026-08-11).
  *
  * Notícias, Associados e Rede aparecem como link direto aqui: o Figma mostra
  * chevron de dropdown em Notícias e Associados, mas nenhuma página fornece o
@@ -28,10 +29,9 @@ function ibdmar_nav_fallback_items() {
 				array( 'label' => __( 'História e Missão', 'ibdmar' ), 'url' => home_url( '/instituto/#historia-missao' ) ),
 				array( 'label' => __( 'Diretoria e Membros', 'ibdmar' ), 'url' => home_url( '/instituto/#diretoria' ) ),
 				array( 'label' => __( 'Fale Conosco', 'ibdmar' ), 'url' => home_url( '/instituto/#fale-conosco' ) ),
-				// Estatuto e os dois memoriais ainda não existem como páginas (próximo passo do Sprint 5).
-				array( 'label' => __( 'Estatuto, Portarias e Comunicados', 'ibdmar' ), 'url' => '#' ),
-				array( 'label' => __( 'Marotta Rangel Memorial', 'ibdmar' ), 'url' => '#' ),
-				array( 'label' => __( 'Fábio Hazin Memorial', 'ibdmar' ), 'url' => '#' ),
+				array( 'label' => __( 'Estatuto, Portarias e Comunicados', 'ibdmar' ), 'url' => home_url( '/estatuto/' ) ),
+				array( 'label' => __( 'Marotta Rangel Memorial', 'ibdmar' ), 'url' => home_url( '/memorial/marotta-rangel-memorial/' ) ),
+				array( 'label' => __( 'Fábio Hazin Memorial', 'ibdmar' ), 'url' => home_url( '/memorial/fabio-hazin-memorial/' ) ),
 			),
 		),
 		array(

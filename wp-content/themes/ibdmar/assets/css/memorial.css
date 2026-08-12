@@ -1,0 +1,72 @@
+/*
+ * Memorial (nodes 442:280 Marotta Rangel, 444:409 Fábio Hazin — mesma
+ * estrutura). A seção "Contribuições e Legado" reaproveita
+ * .ibdmar-pilares-grid/.ibdmar-pilar-card (subpage.css), já pensada pra isso.
+ */
+
+.ibdmar-memorial-homenagem {
+	max-width: 700px;
+	text-align: center;
+}
+
+.ibdmar-memorial-portrait {
+	display: block;
+	width: 200px;
+	height: 200px;
+	margin: 0 auto var(--sp-24);
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--color-brand-primary-light);
+}
+
+.ibdmar-memorial-name {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-h2);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-memorial-subtitle {
+	margin: 0;
+	font: var(--text-body-emphasis);
+	color: var(--color-secondary);
+}
+
+.ibdmar-memorial-divider {
+	display: block;
+	width: 48px;
+	height: 3px;
+	margin: var(--sp-16) auto;
+	background: var(--color-secondary);
+}
+
+.ibdmar-memorial-lead {
+	margin: 0;
+	color: var(--color-text-secondary);
+}
+
+.ibdmar-quote-bar {
+	background: var(--color-brand-primary);
+	padding-block: var(--sp-48);
+	text-align: center;
+}
+
+.ibdmar-quote-bar__mark {
+	display: block;
+	font: var(--text-h1);
+	color: var(--color-brand-primary-light);
+	line-height: 1;
+	margin-bottom: var(--sp-8);
+}
+
+.ibdmar-quote-bar__text {
+	max-width: 880px;
+	margin: 0 auto var(--sp-16);
+	font: var(--text-h4);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-quote-bar__attr {
+	margin: 0;
+	font: var(--text-caption);
+	color: rgba(255, 255, 255, 0.72);
+}
