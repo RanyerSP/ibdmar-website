@@ -180,7 +180,7 @@ get_template_part(
 		<p class="ibdmar-page-cta__eyebrow"><?php esc_html_e( 'Documentos Oficiais', 'ibdmar' ); ?></p>
 		<h2 class="ibdmar-page-cta__title"><?php esc_html_e( 'Estatuto, Portarias e Comunicados', 'ibdmar' ); ?></h2>
 		<p class="ibdmar-page-cta__desc"><?php esc_html_e( 'Acesse o estatuto do IBDMar e todas as portarias e comunicados oficiais em uma página dedicada.', 'ibdmar' ); ?></p>
-		<a href="<?php echo esc_url( home_url( '/estatuto/' ) ); ?>" class="ibdmar-btn">
+		<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'estatuto', '/estatuto/' ) ); ?>" class="ibdmar-btn">
 			<?php esc_html_e( 'Acessar página', 'ibdmar' ); ?>
 			<?php echo ibdmar_icon( 'arrow-right', array( 'size' => 16 ) ); ?>
 		</a>

@@ -93,7 +93,7 @@ function ibdmar_nav_fallback_items() {
 				array( 'label' => __( 'História e Missão', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'instituto', '/instituto/', 'historia-missao' ) ),
 				array( 'label' => __( 'Diretoria e Membros', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'instituto', '/instituto/', 'diretoria' ) ),
 				array( 'label' => __( 'Fale Conosco', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'instituto', '/instituto/', 'fale-conosco' ) ),
-				array( 'label' => __( 'Estatuto, Portarias e Comunicados', 'ibdmar' ), 'url' => home_url( '/estatuto/' ) ),
+				array( 'label' => __( 'Estatuto, Portarias e Comunicados', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'estatuto', '/estatuto/' ) ),
 				array( 'label' => __( 'Marotta Rangel Memorial', 'ibdmar' ), 'url' => home_url( '/memorial/marotta-rangel-memorial/' ) ),
 				array( 'label' => __( 'Fábio Hazin Memorial', 'ibdmar' ), 'url' => home_url( '/memorial/fabio-hazin-memorial/' ) ),
 			),
