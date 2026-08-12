@@ -74,7 +74,7 @@ msgid "Livros"
 msgstr "Books"
 
 msgid "Podcast Ao Mar!"
-msgstr "Ao Mar! Podcast"
+msgstr "To the Sea! Podcast"
 
 msgid "Eventos"
 msgstr "Events"
