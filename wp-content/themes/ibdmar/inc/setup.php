@@ -8,8 +8,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function ibdmar_setup() {
-	load_theme_textdomain( 'ibdmar', get_template_directory() . '/languages' );
-
 	add_theme_support( 'title-tag' );
 	add_theme_support( 'post-thumbnails' );
 	add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' ) );
@@ -29,3 +27,16 @@ function ibdmar_setup() {
 	add_image_size( 'ibdmar-card-wide', 728, 360, true );
 }
 add_action( 'after_setup_theme', 'ibdmar_setup' );
+
+/**
+ * Loaded on 'wp' (not 'after_setup_theme'/'init') on purpose: Polylang only
+ * finalizes which language the current URL maps to once the main query has
+ * been parsed, which happens later than theme setup/init. Loading the
+ * textdomain any earlier reads get_locale() before Polylang has switched it,
+ * so it silently loads (or fails to load) the wrong/default locale for the
+ * whole request. Confirmed empirically — 'init' was still too early.
+ */
+function ibdmar_load_textdomain() {
+	load_theme_textdomain( 'ibdmar', get_template_directory() . '/languages' );
+}
+add_action( 'wp', 'ibdmar_load_textdomain' );

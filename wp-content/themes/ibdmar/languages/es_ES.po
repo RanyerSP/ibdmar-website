@@ -1,0 +1,377 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: IBDMAR theme\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Pular para o conteúdo"
+msgstr "Saltar al contenido"
+
+msgid "Seletor de idioma"
+msgstr "Selector de idioma"
+
+msgid "Associado"
+msgstr "Área de Asociados"
+
+msgid "Abrir menu"
+msgstr "Abrir menú"
+
+msgid "IBDMar | BILOS · Brazilian Institute for the Law of the Sea"
+msgstr "IBDMar | BILOS · Instituto Brasileño de Derecho del Mar"
+
+msgid "Menu principal"
+msgstr "Menú principal"
+
+msgid "Instituto"
+msgstr "Instituto"
+
+msgid "Quem Somos"
+msgstr "Quiénes Somos"
+
+msgid "História e Missão"
+msgstr "Historia y Misión"
+
+msgid "Diretoria e Membros"
+msgstr "Directorio y Miembros"
+
+msgid "Fale Conosco"
+msgstr "Contáctenos"
+
+msgid "Estatuto, Portarias e Comunicados"
+msgstr "Estatuto, Resoluciones y Comunicados"
+
+msgid "Notícias"
+msgstr "Noticias"
+
+msgid "Todas as notícias"
+msgstr "Todas las noticias"
+
+msgid "Radar Acadêmico"
+msgstr "Radar Académico"
+
+msgid "Panorama Internacional"
+msgstr "Panorama Internacional"
+
+msgid "Panorama Nacional"
+msgstr "Panorama Nacional"
+
+msgid "Institucional"
+msgstr "Institucional"
+
+msgid "E o Mar com Isso?"
+msgstr "¿Y el Mar con Esto?"
+
+msgid "Na Agenda"
+msgstr "En la Agenda"
+
+msgid "Entre Linhas e Ondas"
+msgstr "Entre Líneas y Olas"
+
+msgid "Oceano de Oportunidades"
+msgstr "Océano de Oportunidades"
+
+msgid "Publicações"
+msgstr "Publicaciones"
+
+msgid "Livros"
+msgstr "Libros"
+
+msgid "Podcast Ao Mar!"
+msgstr "Podcast ¡Al Mar!"
+
+msgid "Eventos"
+msgstr "Eventos"
+
+msgid "Congressos"
+msgstr "Congresos"
+
+msgid "Galeria"
+msgstr "Galería"
+
+msgid "Associados"
+msgstr "Asociados"
+
+msgid "Rede"
+msgstr "Red"
+
+msgid "à Proa"
+msgstr "a Bordo"
+
+msgid "Newsletter do Instituto Brasileiro de Direito do Mar"
+msgstr "Boletín del Instituto Brasileño de Derecho del Mar"
+
+msgid "Nome completo"
+msgstr "Nombre completo"
+
+msgid "E-mail"
+msgstr "Correo electrónico"
+
+msgid "Li e aceito a Política de Privacidade"
+msgstr "He leído y acepto la Política de Privacidad"
+
+msgid "Assinar"
+msgstr "Suscribirse"
+
+msgid "Instituto Brasileiro de Direito do Mar — associação técnico-científica fundada em 2015."
+msgstr "Instituto Brasileño de Derecho del Mar — asociación técnico-científica fundada en 2015."
+
+msgid "Instituto Brasileiro de Direito do Mar — (endereço institucional a confirmar)."
+msgstr "Instituto Brasileño de Derecho del Mar — (dirección institucional por confirmar)."
+
+msgid "Todos os direitos reservados."
+msgstr "Todos los derechos reservados."
+
+msgid "Links legais"
+msgstr "Enlaces legales"
+
+msgid "Política de Privacidade"
+msgstr "Política de Privacidad"
+
+msgid "Termos de Uso"
+msgstr "Términos de Uso"
+
+msgid "Preferências de cookies (LGPD)"
+msgstr "Preferencias de cookies (LGPD)"
+
+msgid "Início"
+msgstr "Inicio"
+
+msgid "Trilha de navegação"
+msgstr "Ruta de navegación"
+
+msgid "Conteúdo em edição."
+msgstr "Contenido en edición."
+
+msgid "Nossa História"
+msgstr "Nuestra Historia"
+
+msgid "Nossa Missão"
+msgstr "Nuestra Misión"
+
+msgid "Diretoria"
+msgstr "Directorio"
+
+msgid "Conselho Fiscal"
+msgstr "Consejo Fiscal"
+
+msgid "Suplente"
+msgstr "Suplente"
+
+msgid "Titular"
+msgstr "Titular"
+
+msgid "Envie uma mensagem"
+msgstr "Envíe un mensaje"
+
+msgid "Assunto"
+msgstr "Asunto"
+
+msgid "Mensagem"
+msgstr "Mensaje"
+
+msgid "Enviar mensagem"
+msgstr "Enviar mensaje"
+
+msgid "Endereço"
+msgstr "Dirección"
+
+msgid "🗺 Mapa (localização) — pendente"
+msgstr "🗺 Mapa (ubicación) — pendiente"
+
+msgid "A confirmar."
+msgstr "Por confirmar."
+
+msgid "Apoios Permanentes"
+msgstr "Apoyos Permanentes"
+
+msgid "Instituições que sustentam continuamente as atividades do IBDMar."
+msgstr "Instituciones que sostienen continuamente las actividades del IBDMar."
+
+msgid "Documentos Oficiais"
+msgstr "Documentos Oficiales"
+
+msgid "Acesse o estatuto do IBDMar e todas as portarias e comunicados oficiais em uma página dedicada."
+msgstr "Acceda al estatuto del IBDMar y a todas las resoluciones y comunicados oficiales en una página dedicada."
+
+msgid "Acessar página"
+msgstr "Ir a la página"
+
+msgid "Sobre a Rede"
+msgstr "Sobre la Red"
+
+msgid "O que é a Rede IBDMar"
+msgstr "Qué es la Red IBDMar"
+
+msgid "Instituições da Rede"
+msgstr "Instituciones de la Red"
+
+msgid "Visitar site ↗"
+msgstr "Visitar sitio ↗"
+
+msgid "Nenhuma instituição parceira cadastrada ainda."
+msgstr "Aún no hay instituciones asociadas registradas."
+
+msgid "Todas"
+msgstr "Todas"
+
+msgid "Paginação de notícias"
+msgstr "Paginación de noticias"
+
+msgid "Nenhuma notícia encontrada nesta categoria."
+msgstr "No se encontraron noticias en esta categoría."
+
+msgid "Estatuto Social do IBDMar — 2024"
+msgstr "Estatuto Social del IBDMar — 2024"
+
+msgid "Baixar PDF"
+msgstr "Descargar PDF"
+
+msgid "Visualizador do Estatuto Social"
+msgstr "Visor del Estatuto Social"
+
+msgid "Arquivo do Estatuto ainda não enviado."
+msgstr "El archivo del Estatuto aún no ha sido cargado."
+
+msgid "Banco de documentos oficiais do IBDMar. Clique para visualizar ou baixar."
+msgstr "Banco de documentos oficiales del IBDMar. Haga clic para ver o descargar."
+
+msgid "Baixar arquivo"
+msgstr "Descargar archivo"
+
+msgid "Sobre o IBDMar"
+msgstr "Sobre el IBDMar"
+
+msgid "Conheça o Instituto"
+msgstr "Conozca el Instituto"
+
+msgid "Volte para a página do Instituto: quem somos, história, missão, diretoria e membros."
+msgstr "Vuelva a la página del Instituto: quiénes somos, historia, misión, directorio y miembros."
+
+msgid "← Ir para o Instituto"
+msgstr "← Ir al Instituto"
+
+msgid "Trajetória"
+msgstr "Trayectoria"
+
+msgid "Contribuições e Legado"
+msgstr "Contribuciones y Legado"
+
+msgid "Galeria de fotos"
+msgstr "Galería de fotos"
+
+msgid "Documentos do evento"
+msgstr "Documentos del evento"
+
+msgid "Colaborações Temporárias"
+msgstr "Colaboraciones Temporales"
+
+msgid "Parceiros e apoiadores deste congresso."
+msgstr "Socios y patrocinadores de este congreso."
+
+msgid "Comprar"
+msgstr "Comprar"
+
+msgid "Obras publicadas e apoiadas pelo IBDMar sobre o Direito do Mar e temas correlatos."
+msgstr "Obras publicadas y apoyadas por el IBDMar sobre el Derecho del Mar y temas relacionados."
+
+msgid "Nenhum livro cadastrado ainda."
+msgstr "Aún no hay libros registrados."
+
+msgid "Ver galeria e anais"
+msgstr "Ver galería y actas"
+
+msgid "Nenhum congresso cadastrado ainda."
+msgstr "Aún no hay congresos registrados."
+
+msgid "Conversas sobre o Direito do Mar, os oceanos e a Amazônia Azul com pesquisadores e convidados especiais."
+msgstr "Conversaciones sobre el Derecho del Mar, los océanos y la Amazonia Azul con investigadores e invitados especiales."
+
+msgid "Nenhum episódio publicado ainda."
+msgstr "Aún no hay episodios publicados."
+
+msgid "Atualidades"
+msgstr "Novedades"
+
+msgid "Últimas Notícias"
+msgstr "Últimas Noticias"
+
+msgid "Ver todas as notícias"
+msgstr "Ver todas las noticias"
+
+msgid "Nenhuma notícia publicada ainda."
+msgstr "Aún no hay noticias publicadas."
+
+msgid "Galerias IBDMAR"
+msgstr "Galerías IBDMAR"
+
+msgid "XXXII Congresso · São Paulo (2025)"
+msgstr "XXXII Congreso · São Paulo (2025)"
+
+msgid "XXXI Congresso · Brasília (2024)"
+msgstr "XXXI Congreso · Brasília (2024)"
+
+msgid "XIII Encontro · Montevidéu"
+msgstr "XIII Encuentro · Montevideo"
+
+msgid "XXX Congresso · Fortaleza (2023)"
+msgstr "XXX Congreso · Fortaleza (2023)"
+
+msgid "XII Encontro · Buenos Aires (2023)"
+msgstr "XII Encuentro · Buenos Aires (2023)"
+
+msgid "Publicado em %1$s · %2$d min de leitura"
+msgstr "Publicado el %1$s · %2$d min de lectura"
+
+msgid "Notícias relacionadas"
+msgstr "Noticias relacionadas"
+
+msgid "Direito do Mar · Pesquisa · Diplomacia"
+msgstr "Derecho del Mar · Investigación · Diplomacia"
+
+msgid "Pelos oceanos do Brasil e do mundo, conhecimento que navega."
+msgstr "Por los océanos de Brasil y del mundo, conocimiento que navega."
+
+msgid "Há mais de duas décadas, o IBDMar produz e divulga pesquisas, congrega especialistas e promove o diálogo institucional sobre o Direito do Mar — pilar da soberania, da sustentabilidade e da cooperação internacional."
+msgstr "Desde hace más de dos décadas, el IBDMar produce y difunde investigaciones, reúne a especialistas y promueve el diálogo institucional sobre el Derecho del Mar — pilar de la soberanía, la sostenibilidad y la cooperación internacional."
+
+msgid "Abertura do Congresso IBDMar 2024"
+msgstr "Apertura del Congreso IBDMar 2024"
+
+msgid "Painel: Direito do Mar e Amazônia Azul"
+msgstr "Panel: Derecho del Mar y Amazonia Azul"
+
+msgid "Entrevista — Marotta Rangel"
+msgstr "Entrevista — Marotta Rangel"
+
+msgid "LACJLOS: chamada de submissões"
+msgstr "LACJLOS: convocatoria de trabajos"
+
+msgid "@ibdmar_bilos · 800 inscritos · 46 vídeos · Canal oficial do IBDMAR"
+msgstr "@ibdmar_bilos · 800 suscriptores · 46 vídeos · Canal oficial del IBDMAR"
+
+msgid "Inscreva-se"
+msgstr "Suscribirse"
+
+msgid "Ler notícia completa"
+msgstr "Leer noticia completa"
+
+msgid "Associe-se ao IBDMar"
+msgstr "Asóciese al IBDMar"
+
+msgid "Benefícios de ser associado"
+msgstr "Beneficios de ser asociado"
+
+msgid "Como se associar"
+msgstr "Cómo asociarse"
+
+msgid "Pronto para fazer parte?"
+msgstr "¿Listo para formar parte?"
+
+msgid "Junte-se à maior rede de Direito do Mar do Brasil."
+msgstr "Únase a la mayor red de Derecho del Mar de Brasil."
+
+msgid "Associe-se agora"
+msgstr "Asóciese ahora"
+
+msgid "Nenhum conteúdo encontrado."
+msgstr "No se encontró contenido."
