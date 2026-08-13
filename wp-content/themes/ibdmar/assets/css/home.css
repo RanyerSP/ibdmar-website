@@ -223,6 +223,7 @@
 	display: block;
 	text-decoration: none;
 	color: var(--color-text-inverse);
+	scroll-snap-align: start;
 }
 
 .ibdmar-video-card__thumb {
@@ -295,6 +296,7 @@
 	border-radius: 8px;
 	background: var(--color-tile-dark);
 	text-decoration: none;
+	scroll-snap-align: start;
 }
 
 .ibdmar-gallery-tile--lg {
@@ -310,11 +312,30 @@
 	font: var(--text-body-emphasis);
 }
 
-/* Abaixo do desktop: colapsa grids para manter legibilidade (fidelidade
-   completa ao redesenho de tablet/mobile fica para o Sprint 7). */
+/* Tablet (768–1279px): Vídeos e Galerias viram carrossel de rolagem
+   horizontal, fiel aos nodes 160:112/160:154 (o frame "Carousel"/"Tiles" do
+   Figma é mais largo que os 768px do container — rola, não quebra linha).
+   Os tiles de Galeria já usam exatamente as larguras fixas medidas no
+   tablet (300/230/270/230/300, ver "Layout fidelity correction pass" em
+   memória de projeto) — só troca o wrap por scroll, não precisa remedir. */
 @media (max-width: 1279px) {
 	.ibdmar-section-videos__carousel {
-		grid-template-columns: repeat(2, 1fr);
+		display: flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+		padding-bottom: var(--sp-8); /* espaço pra scrollbar não colar no conteúdo */
+	}
+
+	.ibdmar-video-card {
+		flex: 0 0 270px;
+	}
+
+	.ibdmar-gallery-tiles {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+		padding-bottom: var(--sp-8);
 	}
 }
 
@@ -323,12 +344,13 @@
 		grid-template-columns: 1fr;
 	}
 
-	.ibdmar-section-videos__carousel {
-		grid-template-columns: 1fr;
-	}
-
-	.ibdmar-gallery-tile {
-		flex: 1 1 100%;
+	/* Home mobile (node 159:4) não inclui Vídeos nem Galerias — só
+	   Topbar/Hero/Notícias/Redes/Footer. Decisão de conteúdo do próprio
+	   Figma (a altura do frame bate exatamente sem essas seções), não uma
+	   omissão — mantém a home mobile mais curta e leve. */
+	.ibdmar-section-videos,
+	.ibdmar-section-galerias {
+		display: none;
 	}
 
 	/* Hero mobile (node 159:22) é bem mais baixo que o desktop/tablet (240px
