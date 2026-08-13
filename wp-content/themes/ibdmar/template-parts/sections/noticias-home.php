@@ -2,9 +2,10 @@
 /**
  * "Últimas Notícias" — Figma node 78:2. Consulta os 3 posts mais recentes.
  *
- * Usa post_type 'post' porque o CPT 'noticia' ainda não existe (chega no
- * Sprint 5) — trocar post_type aqui quando o CPT for criado, o resto
- * continua igual (WP_Query + card-noticia.php já são genéricos).
+ * post_type 'noticia' é o CPT real do backend (mu-plugin do Marcelo,
+ * ibdmar-cpts.php) — trocado de 'post' nativo em 2026-08-12 pra resolver a
+ * colisão de categoria_noticia entre tema e backend (ver ibdmar-project
+ * memory). WP_Query + card-noticia.php já eram genéricos, não precisou mudar.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $ibdmar_noticias_query = new WP_Query(
 	array(
-		'post_type'      => 'post',
+		'post_type'      => 'noticia',
 		'posts_per_page' => 3,
 		'post_status'    => 'publish',
 		'ignore_sticky_posts' => true,

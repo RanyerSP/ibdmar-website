@@ -27,7 +27,15 @@ if ( ! $ibdmar_card_post instanceof WP_Post ) {
 		<h3 class="ibdmar-card-noticia__title">
 			<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>"><?php echo esc_html( get_the_title( $ibdmar_card_post ) ); ?></a>
 		</h3>
-		<p class="ibdmar-card-noticia__excerpt"><?php echo esc_html( wp_trim_words( get_the_excerpt( $ibdmar_card_post ), 20 ) ); ?></p>
+		<?php
+		// 'resumo' é o campo real do backend (mu-plugin do Marcelo, CPT
+		// 'noticia') pensado pra isso — usa quando existir, senão cai pro
+		// resumo automático do WP (mantém o componente genérico pra outros
+		// post types que não têm esse campo).
+		$ibdmar_card_resumo = function_exists( 'get_field' ) ? get_field( 'resumo', $ibdmar_card_post->ID ) : '';
+		$ibdmar_card_resumo = $ibdmar_card_resumo ? $ibdmar_card_resumo : get_the_excerpt( $ibdmar_card_post );
+		?>
+		<p class="ibdmar-card-noticia__excerpt"><?php echo esc_html( wp_trim_words( $ibdmar_card_resumo, 20 ) ); ?></p>
 		<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>" class="ibdmar-card-noticia__arrow" aria-label="<?php esc_attr_e( 'Ler notícia completa', 'ibdmar' ); ?>">
 			<?php echo ibdmar_icon( 'arrow-right', array( 'size' => 20 ) ); ?>
 		</a>

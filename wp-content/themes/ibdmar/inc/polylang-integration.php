@@ -32,6 +32,11 @@ add_filter(
 		$post_types['episodio']    = 'episodio';
 		$post_types['membro_rede'] = 'membro_rede';
 		$post_types['memorial']    = 'memorial';
+		// 'noticia' é o CPT real do backend (mu-plugin do Marcelo) — nativo
+		// 'post' já era traduzível de graça pelo Polylang, 'noticia' não é
+		// (só 'post'/'page' + taxonomias nativas vêm por padrão), precisa
+		// listar aqui como qualquer outro CPT customizado.
+		$post_types['noticia']     = 'noticia';
 		return $post_types;
 	}
 );

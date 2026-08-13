@@ -53,9 +53,15 @@ if ( ! is_wp_error( $ibdmar_categorias ) ) {
 	usort(
 		$ibdmar_categorias,
 		function ( $a, $b ) use ( $ibdmar_ordem_categorias ) {
-			$a_slug = ibdmar_pt_slug_for_ordering( $a );
-			$b_slug = ibdmar_pt_slug_for_ordering( $b );
-			return array_search( $a_slug, $ibdmar_ordem_categorias, true ) <=> array_search( $b_slug, $ibdmar_ordem_categorias, true );
+			// Termo fora da ordem editorial (ex.: adicionado depois direto no
+			// backend, como "Ao Mar!") vai pro final, não pro início — sem
+			// isso array_search() retorna false, que o <=> trata como "menor
+			// que qualquer índice real" e o termo pula pra frente por acidente.
+			$a_pos = array_search( ibdmar_pt_slug_for_ordering( $a ), $ibdmar_ordem_categorias, true );
+			$b_pos = array_search( ibdmar_pt_slug_for_ordering( $b ), $ibdmar_ordem_categorias, true );
+			$a_pos = false === $a_pos ? count( $ibdmar_ordem_categorias ) : $a_pos;
+			$b_pos = false === $b_pos ? count( $ibdmar_ordem_categorias ) : $b_pos;
+			return $a_pos <=> $b_pos;
 		}
 	);
 }
@@ -63,7 +69,7 @@ $ibdmar_active_cat   = isset( $_GET['categoria_noticia'] ) ? sanitize_title( wp_
 $ibdmar_paged        = max( 1, get_query_var( 'paged' ) ? get_query_var( 'paged' ) : ( isset( $_GET['pagina'] ) ? absint( $_GET['pagina'] ) : 1 ) );
 
 $ibdmar_query_args = array(
-	'post_type'           => 'post',
+	'post_type'           => 'noticia',
 	'posts_per_page'      => 6,
 	'paged'               => $ibdmar_paged,
 	'post_status'         => 'publish',

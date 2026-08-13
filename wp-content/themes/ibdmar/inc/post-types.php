@@ -2,11 +2,12 @@
 /**
  * Custom Post Types e taxonomias — Sprint 5 (Páginas internas).
  *
- * "Notícias" usa o post_type nativo 'post' (não um CPT) — já era assim desde
- * o Sprint 4, e o Figma [110:2] não pede nada que 'post' não ofereça
- * (título, corpo, autor, data, imagem destacada); só a taxonomia de
- * categorias é nova. CPTs abaixo são só para conteúdo que 'post'/'page' não
- * cobrem bem: registros repetíveis com campos próprios.
+ * "Notícias" usava o post_type nativo 'post' até 2026-08-12; trocado pro CPT
+ * real 'noticia' do backend do Marcelo (mu-plugin ibdmar-cpts.php) — ver
+ * ibdmar-project memory. A taxonomia 'categoria_noticia' também não é mais
+ * registrada aqui pelo mesmo motivo (colidia com o registro dele, preso ao
+ * CPT 'noticia'). CPTs abaixo são só para conteúdo que o backend do Marcelo
+ * ainda não cobre.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -94,22 +95,3 @@ function ibdmar_register_post_types() {
 	);
 }
 add_action( 'init', 'ibdmar_register_post_types' );
-
-function ibdmar_register_taxonomies() {
-
-	register_taxonomy(
-		'categoria_noticia',
-		'post',
-		array(
-			'labels'       => array(
-				'name'          => __( 'Categorias de Notícia', 'ibdmar' ),
-				'singular_name' => __( 'Categoria de Notícia', 'ibdmar' ),
-			),
-			'public'       => true,
-			'hierarchical' => false,
-			'rewrite'      => array( 'slug' => 'categoria-noticia' ),
-			'show_in_rest' => true,
-		)
-	);
-}
-add_action( 'init', 'ibdmar_register_taxonomies' );

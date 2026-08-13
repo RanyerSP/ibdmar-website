@@ -21,7 +21,7 @@ function ibdmar_enqueue_assets() {
 		'ibdmar-footer' => '/assets/css/footer.css',
 	);
 
-	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'post' ) ) {
+	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) ) {
 		// home.css também define o card de notícia (.ibdmar-card-noticia*),
 		// reaproveitado na listagem de Notícias e nas "relacionadas" do artigo.
 		$css_files['ibdmar-home'] = '/assets/css/home.css';
@@ -35,7 +35,7 @@ function ibdmar_enqueue_assets() {
 		$css_files['ibdmar-subpage'] = '/assets/css/subpage.css';
 	}
 
-	if ( is_page_template( 'page-noticias.php' ) || is_singular( 'post' ) ) {
+	if ( is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) ) {
 		$css_files['ibdmar-noticias'] = '/assets/css/noticias.css';
 	}
 
