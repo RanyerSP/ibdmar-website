@@ -330,4 +330,13 @@
 	.ibdmar-gallery-tile {
 		flex: 1 1 100%;
 	}
+
+	/* Hero mobile (node 159:22) é bem mais baixo que o desktop/tablet (240px
+	   vs 440px) e o texto não é indentado — o recuo de 224px do desktop não
+	   existe nesse breakpoint no Figma. */
+	.ibdmar-hero__inner {
+		min-height: 240px;
+		padding-left: var(--sp-24);
+		padding-block: var(--sp-32);
+	}
 }

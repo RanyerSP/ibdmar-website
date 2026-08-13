@@ -96,6 +96,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 					)
 				);
 				?>
+
+				<div class="ibdmar-nav__mobile-extra">
+					<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'associados', '/associados/' ) ); ?>" class="ibdmar-nav__mobile-cta">
+						<?php esc_html_e( 'Associe-se', 'ibdmar' ); ?>
+					</a>
+
+					<?php if ( function_exists( 'pll_the_languages' ) ) : ?>
+						<nav class="ibdmar-lang-switcher ibdmar-nav__mobile-langs" aria-label="<?php esc_attr_e( 'Seletor de idioma', 'ibdmar' ); ?>">
+							<?php
+							$ibdmar_mobile_languages = pll_the_languages(
+								array(
+									'raw'           => 1,
+									'hide_if_empty' => false,
+								)
+							);
+							if ( $ibdmar_mobile_languages ) :
+								foreach ( $ibdmar_mobile_languages as $ibdmar_mobile_lang ) :
+									$ibdmar_mobile_lang_class = 'ibdmar-lang-switcher__link';
+									if ( ! empty( $ibdmar_mobile_lang['current_lang'] ) ) {
+										$ibdmar_mobile_lang_class .= ' is-active';
+									}
+									?>
+									<a
+										href="<?php echo esc_url( $ibdmar_mobile_lang['url'] ); ?>"
+										class="<?php echo esc_attr( $ibdmar_mobile_lang_class ); ?>"
+										<?php echo ! empty( $ibdmar_mobile_lang['current_lang'] ) ? 'aria-current="true"' : ''; ?>
+									><?php echo esc_html( $ibdmar_mobile_lang['name'] ); ?></a>
+								<?php endforeach; ?>
+							<?php endif; ?>
+						</nav>
+					<?php endif; ?>
+				</div>
 			</nav>
 		</div>
 	</div>

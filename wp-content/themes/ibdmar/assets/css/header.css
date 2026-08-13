@@ -154,6 +154,13 @@
 	flex: 0 1 auto;
 }
 
+/* Escondido por padrão (desktop) — só aparece dentro do painel mobile
+   aberto, ver @media (max-width: 1279px) abaixo. Sem isso o <div> usa o
+   display:block padrão do navegador e vaza pro layout do desktop. */
+.ibdmar-nav__mobile-extra {
+	display: none;
+}
+
 @media (max-width: 1279px) {
 	.ibdmar-nav {
 		flex-basis: 100%;
@@ -208,10 +215,21 @@
 	transform: rotate(180deg);
 }
 
+/* Bug real encontrado 2026-08-12 (Sprint 7): sem um "display:none" padrão
+   aqui, TODO submenu ficava sempre visível abaixo do desktop — o acordeão só
+   girava a seta (nav.js liga/desliga a classe .is-open certinho), mas nada
+   escondia visualmente os subitens de quem não estava aberto. No desktop o
+   próprio bloco @media (min-width:1280px) below reabre com display:block
+   (a opacidade/visibility dele cuidam da transição hover, não o display). */
 .ibdmar-nav__submenu {
+	display: none;
 	list-style: none;
 	margin: 0;
 	padding: 0;
+}
+
+.ibdmar-nav__item--has-children.is-open > .ibdmar-nav__submenu {
+	display: block;
 }
 
 /* Desktop (>= breakpoint desktop do grid Figma) */
@@ -238,6 +256,10 @@
 	}
 
 	.ibdmar-nav__submenu {
+		display: block; /* sobrescreve o display:none padrão — no desktop abre
+		                    via :hover (sem precisar da classe .is-open), então
+		                    a visibilidade real é controlada por opacity/visibility
+		                    logo abaixo, não pelo display. */
 		position: absolute;
 		top: 100%;
 		left: 0;
@@ -277,11 +299,109 @@
 	.ibdmar-header__associado {
 		display: none;
 	}
+
+	/* Painel mobile — fiel ao node 282:2 "Mobile · Menu Aberto": fundo azul-
+	   marinho cheio, item por linha com divisor, submenu recolhido em
+	   acordeão (já funcional via nav.js), CTA real + idiomas no rodapé do
+	   painel. Fica em fluxo normal (não position:fixed) — como o header não é
+	   sticky, um min-height:100vh no próprio painel já cobre a tela toda sem
+	   precisar calcular a altura exata do header em cada breakpoint. */
+	.ibdmar-nav.is-open .ibdmar-nav__list {
+		min-height: 100vh;
+		background: var(--color-brand-primary);
+		padding: 0 0 var(--sp-32);
+	}
+
+	.ibdmar-nav.is-open .ibdmar-nav__mobile-extra {
+		display: flex;
+	}
+
+	.ibdmar-nav__item {
+		border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+	}
+
+	.ibdmar-nav__link,
+	.ibdmar-nav__sublink {
+		padding: var(--sp-16) var(--sp-24);
+		color: var(--color-text-inverse);
+	}
+
+	.ibdmar-nav__subitem .ibdmar-nav__sublink {
+		padding-left: calc(var(--sp-24) + var(--sp-16));
+		color: rgba(255, 255, 255, 0.75);
+	}
+
+	.ibdmar-nav__link:hover,
+	.ibdmar-nav__sublink:hover {
+		color: var(--color-accent-teal);
+	}
+
+	.ibdmar-nav__chevron {
+		color: var(--color-accent-teal);
+	}
+
+	.ibdmar-nav__submenu {
+		background: rgba(0, 0, 0, 0.12);
+	}
+
+	.ibdmar-nav__mobile-extra {
+		flex-direction: column;
+		gap: var(--sp-16);
+		padding: var(--sp-24);
+	}
+
+	.ibdmar-nav__mobile-cta {
+		display: block;
+		text-align: center;
+		padding: var(--sp-16);
+		border-radius: 8px;
+		background: var(--color-secondary);
+		color: var(--color-text-inverse);
+		text-decoration: none;
+		font: var(--text-body-emphasis);
+	}
+
+	.ibdmar-nav__mobile-langs.ibdmar-lang-switcher {
+		justify-content: center;
+		padding-top: var(--sp-16);
+		border-top: 1px solid rgba(255, 255, 255, 0.12);
+	}
+
+	.ibdmar-nav__mobile-langs .ibdmar-lang-switcher__link {
+		color: rgba(255, 255, 255, 0.6);
+	}
+
+	.ibdmar-nav__mobile-langs .ibdmar-lang-switcher__link:hover {
+		color: var(--color-text-inverse);
+	}
+
+	.ibdmar-nav__mobile-langs .ibdmar-lang-switcher__link.is-active {
+		color: var(--color-text-inverse);
+	}
 }
 
-/* Abaixo do tablet: a barra utilitária inteira não existe no Mobile Home (159:4) */
+/* Tablet (768–1279px): mesmo header branco do desktop (decisão 2026-08-12 —
+   não construir uma 3ª variante escura só pra essa faixa), com a logo um
+   pouco menor pra não ficar apertada antes do nav virar hambúrguer. */
+@media (min-width: 768px) and (max-width: 1279px) {
+	.ibdmar-header__logo img {
+		height: 90px;
+	}
+}
+
+/* Abaixo do tablet: a barra utilitária inteira não existe no Mobile Home
+   (159:4) — mas o seletor de idioma continua acessível dentro do painel do
+   menu mobile (.ibdmar-nav__mobile-langs, ver acima), então nada se perde. */
 @media (max-width: 767px) {
 	.ibdmar-header__utility {
 		display: none;
+	}
+
+	.ibdmar-header__logo img {
+		height: 44px;
+	}
+
+	.ibdmar-header__logo-inner {
+		padding-block: 12px;
 	}
 }
