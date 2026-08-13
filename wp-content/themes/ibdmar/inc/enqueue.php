@@ -81,5 +81,27 @@ function ibdmar_enqueue_assets() {
 		ibdmar_asset_version( '/assets/js/nav.js' ),
 		true
 	);
+
+	// Newsletter — envia pro endpoint real do backend (POST /ibdmar/v1/newsletter,
+	// mu-plugin do Marcelo). Ver ibdmar-project memory.
+	wp_enqueue_script(
+		'ibdmar-newsletter',
+		get_template_directory_uri() . '/assets/js/newsletter.js',
+		array(),
+		ibdmar_asset_version( '/assets/js/newsletter.js' ),
+		true
+	);
+	wp_localize_script(
+		'ibdmar-newsletter',
+		'ibdmarNewsletter',
+		array(
+			'endpoint'  => esc_url_raw( rest_url( 'ibdmar/v1/newsletter' ) ),
+			'lang'      => function_exists( 'pll_current_language' ) ? pll_current_language() : 'pt',
+			'sending'   => __( 'Enviando…', 'ibdmar' ),
+			'success'   => __( 'Inscrição confirmada! Obrigado.', 'ibdmar' ),
+			'duplicate' => __( 'Este e-mail já está inscrito.', 'ibdmar' ),
+			'error'     => __( 'Não foi possível concluir a inscrição. Tente novamente.', 'ibdmar' ),
+		)
+	);
 }
 add_action( 'wp_enqueue_scripts', 'ibdmar_enqueue_assets' );

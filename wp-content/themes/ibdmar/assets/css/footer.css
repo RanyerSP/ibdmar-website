@@ -113,6 +113,24 @@
 	background: var(--color-secondary-hover);
 }
 
+.ibdmar-footer__form-message {
+	margin: 0;
+	font: var(--text-caption);
+	min-height: 1.2em;
+}
+
+.ibdmar-footer__form-message.is-success {
+	color: var(--color-accent-teal);
+}
+
+.ibdmar-footer__form-message.is-error {
+	/* --color-feedback-error (#b3261e) do Design System é escuro demais pra
+	   legibilidade sobre o fundo azul-marinho do rodapé — clareado mantendo
+	   o mesmo matiz, já que o Figma nunca desenhou um estado de erro sobre
+	   fundo escuro pra amostrar. */
+	color: #e2857a;
+}
+
 /* Marca */
 
 .ibdmar-footer__brand {

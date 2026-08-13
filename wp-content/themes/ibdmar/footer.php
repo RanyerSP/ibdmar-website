@@ -11,9 +11,11 @@
  * Pelo mesmo motivo, o local de menu 'footer' registrado no Sprint 1 fica
  * sem uso por enquanto.
  *
- * O formulário de newsletter ainda não tem backend definido (assinatura vs.
- * pagamento — pendência aberta, ver memória do projeto): a tag <form> envia
- * para "#" e não faz nada ainda, só reproduz a UI.
+ * Newsletter: envia pro endpoint real POST /ibdmar/v1/newsletter do backend
+ * (mu-plugin do Marcelo) via assets/js/newsletter.js — ver ibdmar-project
+ * memory (integração 2026-08-12). O endpoint só aceita email+lang; o campo
+ * "Nome completo" fica na UI (fiel ao Figma) mas não é enviado, o backend
+ * não tem onde guardá-lo ainda.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -44,7 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</div>
 					</div>
 
-					<form class="ibdmar-footer__form" method="post" action="#">
+					<form class="ibdmar-footer__form" id="ibdmar-newsletter-form" method="post" action="#">
 						<div class="ibdmar-footer__field">
 							<label for="ibdmar-newsletter-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
 							<input
@@ -66,6 +68,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<button type="submit" class="ibdmar-btn ibdmar-btn--secondary">
 							<?php esc_html_e( 'Assinar', 'ibdmar' ); ?>
 						</button>
+						<p class="ibdmar-footer__form-message" aria-live="polite"></p>
 					</form>
 				</div>
 
