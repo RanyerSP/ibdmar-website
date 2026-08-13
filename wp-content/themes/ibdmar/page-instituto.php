@@ -17,12 +17,32 @@ get_header();
 $ibdmar_quem_somos = function_exists( 'get_field' ) ? get_field( 'quem_somos_texto' ) : '';
 $ibdmar_historia    = function_exists( 'get_field' ) ? get_field( 'historia_texto' ) : '';
 $ibdmar_missao      = function_exists( 'get_field' ) ? get_field( 'missao_texto' ) : '';
-$ibdmar_pilares     = function_exists( 'get_field' ) ? get_field( 'pilares' ) : array();
-$ibdmar_diretoria   = function_exists( 'get_field' ) ? get_field( 'diretoria' ) : array();
 $ibdmar_conselho    = function_exists( 'get_field' ) ? get_field( 'conselho_fiscal' ) : array();
 $ibdmar_endereco    = function_exists( 'get_field' ) ? get_field( 'contato_endereco' ) : '';
 $ibdmar_email       = function_exists( 'get_field' ) ? get_field( 'contato_email' ) : '';
 $ibdmar_apoios      = function_exists( 'get_field' ) ? get_field( 'apoios' ) : array();
+
+// "Pilares" (Áreas de Atuação) e Diretoria vêm de CPTs reais do backend
+// (mu-plugin do Marcelo) — ordenados pelo campo 'ordem' de cada um.
+$ibdmar_pilares = get_posts(
+	array(
+		'post_type'      => 'area_atuacao',
+		'posts_per_page' => -1,
+		'orderby'        => 'meta_value_num',
+		'meta_key'       => 'ordem',
+		'order'          => 'ASC',
+	)
+);
+
+$ibdmar_diretoria = get_posts(
+	array(
+		'post_type'      => 'diretoria',
+		'posts_per_page' => -1,
+		'orderby'        => 'meta_value_num',
+		'meta_key'       => 'ordem',
+		'order'          => 'ASC',
+	)
+);
 
 get_template_part(
 	'template-parts/sections/subpage-hero',
@@ -59,9 +79,13 @@ get_template_part(
 		<?php if ( ! empty( $ibdmar_pilares ) ) : ?>
 			<div class="ibdmar-pilares-grid">
 				<?php foreach ( $ibdmar_pilares as $ibdmar_pilar ) : ?>
+					<?php $ibdmar_pilar_icone = get_field( 'icone', $ibdmar_pilar->ID ); ?>
 					<div class="ibdmar-pilar-card">
-						<h3 class="ibdmar-pilar-card__title"><?php echo esc_html( $ibdmar_pilar['titulo'] ); ?></h3>
-						<p class="ibdmar-pilar-card__desc"><?php echo esc_html( $ibdmar_pilar['descricao'] ); ?></p>
+						<?php if ( $ibdmar_pilar_icone ) : ?>
+							<?php echo ibdmar_icon( $ibdmar_pilar_icone, array( 'size' => 26, 'class' => 'ibdmar-pilar-card__icon' ) ); ?>
+						<?php endif; ?>
+						<h3 class="ibdmar-pilar-card__title"><?php echo esc_html( get_the_title( $ibdmar_pilar ) ); ?></h3>
+						<p class="ibdmar-pilar-card__desc"><?php echo esc_html( $ibdmar_pilar->post_content ); ?></p>
 					</div>
 				<?php endforeach; ?>
 			</div>
@@ -76,14 +100,23 @@ get_template_part(
 		<div class="ibdmar-people-grid">
 			<?php foreach ( $ibdmar_diretoria as $ibdmar_membro ) : ?>
 				<div class="ibdmar-people-card">
-					<?php if ( ! empty( $ibdmar_membro['foto'] ) ) : ?>
-						<?php echo wp_get_attachment_image( $ibdmar_membro['foto'], 'medium', false, array( 'class' => 'ibdmar-people-card__photo' ) ); ?>
+					<?php if ( has_post_thumbnail( $ibdmar_membro->ID ) ) : ?>
+						<?php echo get_the_post_thumbnail( $ibdmar_membro->ID, 'medium', array( 'class' => 'ibdmar-people-card__photo' ) ); ?>
 					<?php else : ?>
 						<span class="ibdmar-people-card__photo" aria-hidden="true"></span>
 					<?php endif; ?>
 					<div class="ibdmar-people-card__body">
-						<p class="ibdmar-people-card__name"><?php echo esc_html( $ibdmar_membro['nome'] ); ?></p>
-						<p class="ibdmar-people-card__role"><?php echo esc_html( $ibdmar_membro['cargo'] ); ?></p>
+						<p class="ibdmar-people-card__name"><?php echo esc_html( get_the_title( $ibdmar_membro ) ); ?></p>
+						<?php $ibdmar_cargo = get_field( 'cargo', $ibdmar_membro->ID ); ?>
+							<?php if ( $ibdmar_cargo ) : ?>
+								<p class="ibdmar-people-card__role"><?php echo esc_html( $ibdmar_cargo ); ?></p>
+							<?php endif; ?>
+							<?php $ibdmar_lattes = get_field( 'link_lattes', $ibdmar_membro->ID ); ?>
+							<?php if ( $ibdmar_lattes ) : ?>
+								<a href="<?php echo esc_url( $ibdmar_lattes ); ?>" class="ibdmar-people-card__lattes" target="_blank" rel="noopener">
+									<?php esc_html_e( 'Currículo Lattes ↗', 'ibdmar' ); ?>
+								</a>
+							<?php endif; ?>
 					</div>
 				</div>
 			<?php endforeach; ?>

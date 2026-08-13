@@ -151,6 +151,18 @@
 	color: var(--color-secondary);
 }
 
+.ibdmar-people-card__lattes {
+	display: inline-block;
+	margin-top: var(--sp-8);
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+	text-decoration: none;
+}
+
+.ibdmar-people-card__lattes:hover {
+	color: var(--color-secondary);
+}
+
 /* Conselho Fiscal */
 
 .ibdmar-council-list {
@@ -192,6 +204,12 @@
 .ibdmar-pilar-card {
 	text-align: center;
 	padding: var(--sp-24);
+}
+
+.ibdmar-pilar-card__icon {
+	display: block;
+	margin: 0 auto var(--sp-16);
+	color: var(--color-secondary);
 }
 
 .ibdmar-pilar-card__title {

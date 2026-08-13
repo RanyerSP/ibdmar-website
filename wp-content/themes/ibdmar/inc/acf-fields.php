@@ -43,58 +43,12 @@ function ibdmar_acf_instituto_fields() {
 					'type'  => 'wysiwyg',
 					'tabs'  => 'visual',
 				),
-				array(
-					'key'          => 'field_ibdmar_pilares',
-					'label'        => __( 'Pilares', 'ibdmar' ),
-					'name'         => 'pilares',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar pilar', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'   => 'field_ibdmar_pilar_titulo',
-							'label' => __( 'Título', 'ibdmar' ),
-							'name'  => 'titulo',
-							'type'  => 'text',
-						),
-						array(
-							'key'   => 'field_ibdmar_pilar_descricao',
-							'label' => __( 'Descrição', 'ibdmar' ),
-							'name'  => 'descricao',
-							'type'  => 'text',
-						),
-					),
-				),
-				array(
-					'key'          => 'field_ibdmar_diretoria',
-					'label'        => __( 'Diretoria', 'ibdmar' ),
-					'name'         => 'diretoria',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar membro da diretoria', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'          => 'field_ibdmar_diretoria_foto',
-							'label'        => __( 'Foto', 'ibdmar' ),
-							'name'         => 'foto',
-							'type'         => 'image',
-							'return_format' => 'id',
-							'preview_size' => 'medium',
-						),
-						array(
-							'key'   => 'field_ibdmar_diretoria_nome',
-							'label' => __( 'Nome', 'ibdmar' ),
-							'name'  => 'nome',
-							'type'  => 'text',
-						),
-						array(
-							'key'   => 'field_ibdmar_diretoria_cargo',
-							'label' => __( 'Cargo', 'ibdmar' ),
-							'name'  => 'cargo',
-							'type'  => 'text',
-						),
-					),
-				),
+				// "Pilares" e "Diretoria" não são mais campos daqui — viraram os
+				// CPTs reais 'area_atuacao' e 'diretoria' do backend do Marcelo
+				// (mu-plugin ibdmar-cpts.php), consultados direto no template
+				// (page-instituto.php). Decisão 2026-08-12, ver ibdmar-project
+				// memory. "Conselho Fiscal" fica como campo do tema — não tem
+				// CPT equivalente no backend ainda.
 				array(
 					'key'          => 'field_ibdmar_conselho',
 					'label'        => __( 'Conselho Fiscal', 'ibdmar' ),
@@ -417,41 +371,10 @@ function ibdmar_acf_associados_fields() {
 			'key'      => 'group_ibdmar_associados',
 			'title'    => __( 'Associados — Conteúdo', 'ibdmar' ),
 			'fields'   => array(
-				array(
-					'key'          => 'field_ibdmar_beneficios',
-					'label'        => __( 'Benefícios de ser associado', 'ibdmar' ),
-					'name'         => 'beneficios',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar benefício', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'           => 'field_ibdmar_beneficio_icone',
-							'label'         => __( 'Ícone', 'ibdmar' ),
-							'name'          => 'icone',
-							'type'          => 'select',
-							'choices'       => array(
-								'graduation-cap' => __( 'Formatura (Eventos)', 'ibdmar' ),
-								'document'       => __( 'Documento (Publicações)', 'ibdmar' ),
-								'people'         => __( 'Pessoas (Rede)', 'ibdmar' ),
-								'badge'          => __( 'Selo (Certificação)', 'ibdmar' ),
-							),
-							'default_value' => 'graduation-cap',
-						),
-						array(
-							'key'   => 'field_ibdmar_beneficio_titulo',
-							'label' => __( 'Título', 'ibdmar' ),
-							'name'  => 'titulo',
-							'type'  => 'text',
-						),
-						array(
-							'key'   => 'field_ibdmar_beneficio_descricao',
-							'label' => __( 'Descrição', 'ibdmar' ),
-							'name'  => 'descricao',
-							'type'  => 'text',
-						),
-					),
-				),
+				// "Benefícios de ser associado" não é mais campo daqui — virou
+				// o CPT real 'beneficio_associado' do backend (consultado
+				// direto em page-associados.php). "Como se associar" (passos)
+				// fica como campo do tema — sem CPT equivalente no backend.
 				array(
 					'key'          => 'field_ibdmar_passos',
 					'label'        => __( 'Como se associar (passos)', 'ibdmar' ),
@@ -510,28 +433,36 @@ function ibdmar_acf_estatuto_fields() {
 					'type'          => 'file',
 					'return_format' => 'array',
 				),
+				// "Portarias" numeradas não são mais campo daqui — viraram o
+				// CPT real 'portaria' do backend (numero_portaria/
+				// data_publicacao/arquivo_pdf, consultado direto em
+				// page-estatuto.php). "Comunicados" (sem número, ex.:
+				// convocação de assembleia) não tem CPT equivalente no
+				// backend — fica como repetidor do tema, mesmo padrão que o
+				// Conselho Fiscal e "Como se associar".
 				array(
-					'key'          => 'field_ibdmar_portarias',
-					'label'        => __( 'Portarias e Comunicados', 'ibdmar' ),
-					'name'         => 'portarias',
+					'key'          => 'field_ibdmar_comunicados',
+					'label'        => __( 'Comunicados (sem número de portaria)', 'ibdmar' ),
+					'name'         => 'comunicados',
 					'type'         => 'repeater',
 					'layout'       => 'table',
-					'button_label' => __( 'Adicionar portaria/comunicado', 'ibdmar' ),
+					'button_label' => __( 'Adicionar comunicado', 'ibdmar' ),
 					'sub_fields'   => array(
 						array(
-							'key'   => 'field_ibdmar_portaria_titulo',
+							'key'   => 'field_ibdmar_comunicado_titulo',
 							'label' => __( 'Título', 'ibdmar' ),
 							'name'  => 'titulo',
 							'type'  => 'text',
 						),
 						array(
-							'key'   => 'field_ibdmar_portaria_data',
-							'label' => __( 'Data (ex.: 12 mai 2025)', 'ibdmar' ),
-							'name'  => 'data',
-							'type'  => 'text',
+							'key'           => 'field_ibdmar_comunicado_data',
+							'label'         => __( 'Data de publicação', 'ibdmar' ),
+							'name'          => 'data_publicacao',
+							'type'          => 'date_picker',
+							'return_format' => 'Ymd',
 						),
 						array(
-							'key'           => 'field_ibdmar_portaria_arquivo',
+							'key'           => 'field_ibdmar_comunicado_arquivo',
 							'label'         => __( 'Arquivo (PDF)', 'ibdmar' ),
 							'name'          => 'arquivo',
 							'type'          => 'file',

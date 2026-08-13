@@ -17,7 +17,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
-$ibdmar_beneficios = function_exists( 'get_field' ) ? get_field( 'beneficios' ) : array();
+// "Benefícios de ser associado" vem do CPT real 'beneficio_associado' do
+// backend (mu-plugin do Marcelo), ordenado pelo campo 'ordem'.
+$ibdmar_beneficios = get_posts(
+	array(
+		'post_type'      => 'beneficio_associado',
+		'posts_per_page' => -1,
+		'orderby'        => 'meta_value_num',
+		'meta_key'       => 'ordem',
+		'order'          => 'ASC',
+	)
+);
 $ibdmar_passos     = function_exists( 'get_field' ) ? get_field( 'passos' ) : array();
 
 get_template_part(
@@ -34,10 +44,11 @@ get_template_part(
 		<?php if ( $ibdmar_beneficios ) : ?>
 			<div class="ibdmar-benefit-grid">
 				<?php foreach ( $ibdmar_beneficios as $ibdmar_beneficio ) : ?>
+					<?php $ibdmar_beneficio_icone = get_field( 'icone', $ibdmar_beneficio->ID ); ?>
 					<div class="ibdmar-benefit-card">
-						<?php echo ibdmar_icon( $ibdmar_beneficio['icone'] ? $ibdmar_beneficio['icone'] : 'badge', array( 'size' => 26 ) ); ?>
-						<p class="ibdmar-benefit-card__title"><?php echo esc_html( $ibdmar_beneficio['titulo'] ); ?></p>
-						<p class="ibdmar-benefit-card__desc"><?php echo esc_html( $ibdmar_beneficio['descricao'] ); ?></p>
+						<?php echo ibdmar_icon( $ibdmar_beneficio_icone ? $ibdmar_beneficio_icone : 'badge', array( 'size' => 26 ) ); ?>
+						<p class="ibdmar-benefit-card__title"><?php echo esc_html( get_the_title( $ibdmar_beneficio ) ); ?></p>
+						<p class="ibdmar-benefit-card__desc"><?php echo esc_html( $ibdmar_beneficio->post_content ); ?></p>
 					</div>
 				<?php endforeach; ?>
 			</div>

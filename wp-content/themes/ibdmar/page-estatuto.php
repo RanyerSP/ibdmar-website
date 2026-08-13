@@ -14,9 +14,46 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
-$ibdmar_intro     = function_exists( 'get_field' ) ? get_field( 'estatuto_intro_texto' ) : '';
-$ibdmar_arquivo   = function_exists( 'get_field' ) ? get_field( 'estatuto_arquivo' ) : null;
-$ibdmar_portarias = function_exists( 'get_field' ) ? get_field( 'portarias' ) : array();
+$ibdmar_intro   = function_exists( 'get_field' ) ? get_field( 'estatuto_intro_texto' ) : '';
+$ibdmar_arquivo = function_exists( 'get_field' ) ? get_field( 'estatuto_arquivo' ) : null;
+
+/**
+ * Lista unificada de "Portarias e Comunicados" — junta as portarias numeradas
+ * reais (CPT 'portaria' do backend do Marcelo) com os comunicados sem número
+ * (campo 'comunicados' do tema, sem CPT equivalente no backend ainda), e
+ * ordena tudo por data, mais recente primeiro. Ver decisão 2026-08-12 em
+ * ibdmar-project memory.
+ */
+$ibdmar_portarias_reais = get_posts( array( 'post_type' => 'portaria', 'posts_per_page' => -1 ) );
+$ibdmar_comunicados     = function_exists( 'get_field' ) ? get_field( 'comunicados' ) : array();
+
+$ibdmar_portarias = array();
+
+foreach ( $ibdmar_portarias_reais as $ibdmar_p ) {
+	$ibdmar_numero = get_field( 'numero_portaria', $ibdmar_p->ID );
+	$ibdmar_portarias[] = array(
+		'titulo'   => $ibdmar_numero
+			? sprintf( '%1$s — %2$s', sprintf( __( 'Portaria nº %s', 'ibdmar' ), $ibdmar_numero ), get_the_title( $ibdmar_p ) )
+			: get_the_title( $ibdmar_p ),
+		'data_ymd' => get_field( 'data_publicacao', $ibdmar_p->ID ),
+		'url'      => (string) get_field( 'arquivo_pdf', $ibdmar_p->ID ),
+	);
+}
+
+foreach ( (array) $ibdmar_comunicados as $ibdmar_c ) {
+	$ibdmar_portarias[] = array(
+		'titulo'   => sprintf( __( 'Comunicado — %s', 'ibdmar' ), $ibdmar_c['titulo'] ),
+		'data_ymd' => $ibdmar_c['data_publicacao'],
+		'url'      => ! empty( $ibdmar_c['arquivo']['url'] ) ? $ibdmar_c['arquivo']['url'] : '',
+	);
+}
+
+usort(
+	$ibdmar_portarias,
+	function ( $a, $b ) {
+		return strcmp( (string) $b['data_ymd'], (string) $a['data_ymd'] );
+	}
+);
 
 get_template_part(
 	'template-parts/sections/subpage-hero',
@@ -58,14 +95,20 @@ get_template_part(
 		<p class="ibdmar-page-section__lead"><?php esc_html_e( 'Banco de documentos oficiais do IBDMar. Clique para visualizar ou baixar.', 'ibdmar' ); ?></p>
 		<div class="ibdmar-doc-list">
 			<?php foreach ( $ibdmar_portarias as $ibdmar_portaria ) : ?>
+				<?php
+				$ibdmar_data_obj = $ibdmar_portaria['data_ymd'] ? DateTime::createFromFormat( 'Ymd', $ibdmar_portaria['data_ymd'] ) : false;
+				$ibdmar_data_str = $ibdmar_data_obj ? date_i18n( 'j M Y', $ibdmar_data_obj->getTimestamp() ) : '';
+				?>
 				<div class="ibdmar-doc-row">
 					<?php echo ibdmar_icon( 'file', array( 'size' => 22 ) ); ?>
 					<div class="ibdmar-doc-row__meta">
 						<p class="ibdmar-doc-row__title"><?php echo esc_html( $ibdmar_portaria['titulo'] ); ?></p>
-						<p class="ibdmar-doc-row__date"><?php echo esc_html( $ibdmar_portaria['data'] ); ?></p>
+						<?php if ( $ibdmar_data_str ) : ?>
+							<p class="ibdmar-doc-row__date"><?php echo esc_html( $ibdmar_data_str ); ?></p>
+						<?php endif; ?>
 					</div>
-					<?php if ( ! empty( $ibdmar_portaria['arquivo']['url'] ) ) : ?>
-						<a href="<?php echo esc_url( $ibdmar_portaria['arquivo']['url'] ); ?>" class="ibdmar-doc-row__download" download aria-label="<?php esc_attr_e( 'Baixar arquivo', 'ibdmar' ); ?>">
+					<?php if ( ! empty( $ibdmar_portaria['url'] ) ) : ?>
+						<a href="<?php echo esc_url( $ibdmar_portaria['url'] ); ?>" class="ibdmar-doc-row__download" download aria-label="<?php esc_attr_e( 'Baixar arquivo', 'ibdmar' ); ?>">
 							<?php echo ibdmar_icon( 'download', array( 'size' => 18 ) ); ?>
 						</a>
 					<?php else : ?>
