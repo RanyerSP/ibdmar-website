@@ -18,9 +18,31 @@ while ( have_posts() ) :
 	$ibdmar_data_fim      = get_field( 'data_fim' );
 	$ibdmar_link_inscricao = get_field( 'link_inscricao' );
 	$ibdmar_ano           = ! $ibdmar_data_inicio ? get_field( 'ano' ) : '';
-	$ibdmar_galeria       = get_field( 'galeria_fotos' );
-	$ibdmar_docs          = get_field( 'documentos' );
-	$ibdmar_colab         = get_field( 'colaboracoes' );
+
+	// "Galeria de fotos" usa a mídia nativa anexada a este post (sem campo
+	// ACF — "gallery" é recurso do ACF PRO, que este projeto não tem).
+	// "Documentos" e "Colaborações" viraram CPTs próprios (evento_documento/
+	// evento_colaboracao, ligados a este evento por um campo de
+	// relacionamento) pelo mesmo motivo. Ver ibdmar-project memory.
+	$ibdmar_galeria = get_attached_media( 'image', get_the_ID() );
+
+	$ibdmar_docs = get_posts(
+		array(
+			'post_type'      => 'evento_documento',
+			'posts_per_page' => -1,
+			'meta_key'       => 'evento',
+			'meta_value'     => get_the_ID(),
+		)
+	);
+
+	$ibdmar_colab = get_posts(
+		array(
+			'post_type'      => 'evento_colaboracao',
+			'posts_per_page' => -1,
+			'meta_key'       => 'evento',
+			'meta_value'     => get_the_ID(),
+		)
+	);
 
 	get_template_part(
 		'template-parts/sections/subpage-hero',
@@ -66,8 +88,8 @@ while ( have_posts() ) :
 			<div class="ibdmar-container">
 				<h2 class="ibdmar-page-section__title" style="text-align:left;"><?php esc_html_e( 'Galeria de fotos', 'ibdmar' ); ?></h2>
 				<div class="ibdmar-photo-grid">
-					<?php foreach ( $ibdmar_galeria as $ibdmar_foto_id ) : ?>
-						<?php echo wp_get_attachment_image( $ibdmar_foto_id, 'medium', false, array( 'class' => 'ibdmar-photo-grid__img' ) ); ?>
+					<?php foreach ( $ibdmar_galeria as $ibdmar_foto ) : ?>
+						<?php echo wp_get_attachment_image( $ibdmar_foto->ID, 'medium', false, array( 'class' => 'ibdmar-photo-grid__img' ) ); ?>
 					<?php endforeach; ?>
 				</div>
 			</div>
@@ -80,13 +102,14 @@ while ( have_posts() ) :
 				<h2 class="ibdmar-page-section__title" style="text-align:left;"><?php esc_html_e( 'Documentos do evento', 'ibdmar' ); ?></h2>
 				<div class="ibdmar-doc-list">
 					<?php foreach ( $ibdmar_docs as $ibdmar_doc ) : ?>
-						<?php if ( empty( $ibdmar_doc['arquivo'] ) ) { continue; } ?>
-						<a href="<?php echo esc_url( $ibdmar_doc['arquivo']['url'] ); ?>" class="ibdmar-doc-row" target="_blank" rel="noopener">
+						<?php $ibdmar_doc_arquivo = get_field( 'arquivo', $ibdmar_doc->ID ); ?>
+						<?php if ( empty( $ibdmar_doc_arquivo ) ) { continue; } ?>
+						<a href="<?php echo esc_url( $ibdmar_doc_arquivo['url'] ); ?>" class="ibdmar-doc-row" target="_blank" rel="noopener">
 							<?php echo ibdmar_icon( 'file', array( 'size' => 22 ) ); ?>
 							<div class="ibdmar-doc-row__body">
-								<p class="ibdmar-doc-row__title"><?php echo esc_html( $ibdmar_doc['titulo'] ); ?></p>
+								<p class="ibdmar-doc-row__title"><?php echo esc_html( get_the_title( $ibdmar_doc ) ); ?></p>
 								<p class="ibdmar-doc-row__meta">
-									PDF · <?php echo esc_html( size_format( $ibdmar_doc['arquivo']['filesize'] ) ); ?>
+									PDF · <?php echo esc_html( size_format( $ibdmar_doc_arquivo['filesize'] ) ); ?>
 								</p>
 							</div>
 							<?php echo ibdmar_icon( 'download', array( 'size' => 18 ) ); ?>
@@ -105,12 +128,12 @@ while ( have_posts() ) :
 				<div class="ibdmar-support-grid">
 					<?php foreach ( $ibdmar_colab as $ibdmar_c ) : ?>
 						<div class="ibdmar-support-card">
-							<?php if ( ! empty( $ibdmar_c['logo'] ) ) : ?>
-								<?php echo wp_get_attachment_image( $ibdmar_c['logo'], 'medium', false, array( 'class' => 'ibdmar-support-card__logo' ) ); ?>
+							<?php if ( has_post_thumbnail( $ibdmar_c->ID ) ) : ?>
+								<?php echo get_the_post_thumbnail( $ibdmar_c->ID, 'medium', array( 'class' => 'ibdmar-support-card__logo' ) ); ?>
 							<?php else : ?>
 								<span class="ibdmar-support-card__logo" aria-hidden="true"></span>
 							<?php endif; ?>
-							<span class="ibdmar-support-card__name"><?php echo esc_html( $ibdmar_c['nome'] ); ?></span>
+							<span class="ibdmar-support-card__name"><?php echo esc_html( get_the_title( $ibdmar_c ) ); ?></span>
 						</div>
 					<?php endforeach; ?>
 				</div>

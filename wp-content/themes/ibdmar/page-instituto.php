@@ -17,13 +17,14 @@ get_header();
 $ibdmar_quem_somos = function_exists( 'get_field' ) ? get_field( 'quem_somos_texto' ) : '';
 $ibdmar_historia    = function_exists( 'get_field' ) ? get_field( 'historia_texto' ) : '';
 $ibdmar_missao      = function_exists( 'get_field' ) ? get_field( 'missao_texto' ) : '';
-$ibdmar_conselho    = function_exists( 'get_field' ) ? get_field( 'conselho_fiscal' ) : array();
 $ibdmar_endereco    = function_exists( 'get_field' ) ? get_field( 'contato_endereco' ) : '';
 $ibdmar_email       = function_exists( 'get_field' ) ? get_field( 'contato_email' ) : '';
-$ibdmar_apoios      = function_exists( 'get_field' ) ? get_field( 'apoios' ) : array();
 
 // "Pilares" (Áreas de Atuação) e Diretoria vêm de CPTs reais do backend
-// (mu-plugin do Marcelo) — ordenados pelo campo 'ordem' de cada um.
+// (mu-plugin do Marcelo); Conselho Fiscal e Apoios Permanentes são CPTs do
+// tema (sem equivalente no backend ainda) — todos ordenados pelo campo
+// 'ordem' de cada post, mesmo padrão em todo o site desde que repeaters
+// deixaram de ser usados (sem ACF PRO, ver ibdmar-project memory).
 $ibdmar_pilares = get_posts(
 	array(
 		'post_type'      => 'area_atuacao',
@@ -37,6 +38,26 @@ $ibdmar_pilares = get_posts(
 $ibdmar_diretoria = get_posts(
 	array(
 		'post_type'      => 'diretoria',
+		'posts_per_page' => -1,
+		'orderby'        => 'meta_value_num',
+		'meta_key'       => 'ordem',
+		'order'          => 'ASC',
+	)
+);
+
+$ibdmar_conselho = get_posts(
+	array(
+		'post_type'      => 'conselho_fiscal',
+		'posts_per_page' => -1,
+		'orderby'        => 'meta_value_num',
+		'meta_key'       => 'ordem',
+		'order'          => 'ASC',
+	)
+);
+
+$ibdmar_apoios = get_posts(
+	array(
+		'post_type'      => 'apoio_permanente',
 		'posts_per_page' => -1,
 		'orderby'        => 'meta_value_num',
 		'meta_key'       => 'ordem',
@@ -126,10 +147,11 @@ get_template_part(
 			<h2 class="ibdmar-page-section__title" style="margin-top: var(--sp-48);"><?php esc_html_e( 'Conselho Fiscal', 'ibdmar' ); ?></h2>
 			<div class="ibdmar-council-list">
 				<?php foreach ( $ibdmar_conselho as $ibdmar_conselheiro ) : ?>
+					<?php $ibdmar_cf_tipo = get_field( 'tipo', $ibdmar_conselheiro->ID ); ?>
 					<div class="ibdmar-council-row">
-						<span class="ibdmar-council-row__name"><?php echo esc_html( $ibdmar_conselheiro['nome'] ); ?></span>
+						<span class="ibdmar-council-row__name"><?php echo esc_html( get_the_title( $ibdmar_conselheiro ) ); ?></span>
 						<span class="ibdmar-council-row__type">
-							<?php echo 'suplente' === $ibdmar_conselheiro['tipo'] ? esc_html__( 'Suplente', 'ibdmar' ) : esc_html__( 'Titular', 'ibdmar' ); ?>
+							<?php echo 'suplente' === $ibdmar_cf_tipo ? esc_html__( 'Suplente', 'ibdmar' ) : esc_html__( 'Titular', 'ibdmar' ); ?>
 						</span>
 					</div>
 				<?php endforeach; ?>
@@ -195,12 +217,12 @@ get_template_part(
 		<div class="ibdmar-support-grid">
 			<?php foreach ( $ibdmar_apoios as $ibdmar_apoio ) : ?>
 				<div class="ibdmar-support-card">
-					<?php if ( ! empty( $ibdmar_apoio['logo'] ) ) : ?>
-						<?php echo wp_get_attachment_image( $ibdmar_apoio['logo'], 'medium', false, array( 'class' => 'ibdmar-support-card__logo' ) ); ?>
+					<?php if ( has_post_thumbnail( $ibdmar_apoio->ID ) ) : ?>
+						<?php echo get_the_post_thumbnail( $ibdmar_apoio->ID, 'medium', array( 'class' => 'ibdmar-support-card__logo' ) ); ?>
 					<?php else : ?>
 						<span class="ibdmar-support-card__logo" aria-hidden="true"></span>
 					<?php endif; ?>
-					<span class="ibdmar-support-card__name"><?php echo esc_html( $ibdmar_apoio['nome'] ); ?></span>
+					<span class="ibdmar-support-card__name"><?php echo esc_html( get_the_title( $ibdmar_apoio ) ); ?></span>
 				</div>
 			<?php endforeach; ?>
 		</div>

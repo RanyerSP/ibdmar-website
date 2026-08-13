@@ -20,8 +20,12 @@ while ( have_posts() ) :
 
 	$ibdmar_subtitulo   = function_exists( 'get_field' ) ? get_field( 'subtitulo' ) : '';
 	$ibdmar_homenagem   = function_exists( 'get_field' ) ? get_field( 'texto_homenagem' ) : '';
-	$ibdmar_trajetoria  = function_exists( 'get_field' ) ? get_field( 'trajetoria' ) : array();
-	$ibdmar_legado      = function_exists( 'get_field' ) ? get_field( 'legado' ) : array();
+	// "Trajetória" e "Contribuições e Legado" eram repeaters (parágrafo a
+	// parágrafo / contribuição a contribuição), mas viraram um campo de
+	// texto rico cada — sem ACF PRO em nenhum ambiente, repeater não é
+	// editável no wp-admin. Ver ibdmar-project memory, decisão 2026-08-12.
+	$ibdmar_trajetoria  = function_exists( 'get_field' ) ? get_field( 'trajetoria_texto' ) : '';
+	$ibdmar_legado      = function_exists( 'get_field' ) ? get_field( 'legado_texto' ) : '';
 	$ibdmar_citacao     = function_exists( 'get_field' ) ? get_field( 'citacao_texto' ) : '';
 	$ibdmar_citacao_atr = function_exists( 'get_field' ) ? get_field( 'citacao_atribuicao' ) : '';
 
@@ -54,30 +58,23 @@ while ( have_posts() ) :
 		</div>
 	</section>
 
-	<?php if ( ! empty( $ibdmar_trajetoria ) ) : ?>
+	<?php if ( $ibdmar_trajetoria ) : ?>
 	<section class="ibdmar-page-section ibdmar-page-section--subtle">
 		<div class="ibdmar-container">
 			<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Trajetória', 'ibdmar' ); ?></h2>
 			<div class="ibdmar-page-section__lead">
-				<?php foreach ( $ibdmar_trajetoria as $ibdmar_paragrafo ) : ?>
-					<p><?php echo esc_html( $ibdmar_paragrafo['paragrafo'] ); ?></p>
-				<?php endforeach; ?>
+				<?php echo wp_kses_post( $ibdmar_trajetoria ); ?>
 			</div>
 		</div>
 	</section>
 	<?php endif; ?>
 
-	<?php if ( ! empty( $ibdmar_legado ) ) : ?>
+	<?php if ( $ibdmar_legado ) : ?>
 	<section class="ibdmar-page-section">
 		<div class="ibdmar-container">
 			<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Contribuições e Legado', 'ibdmar' ); ?></h2>
-			<div class="ibdmar-pilares-grid">
-				<?php foreach ( $ibdmar_legado as $ibdmar_item ) : ?>
-					<div class="ibdmar-pilar-card">
-						<h3 class="ibdmar-pilar-card__title"><?php echo esc_html( $ibdmar_item['titulo'] ); ?></h3>
-						<p class="ibdmar-pilar-card__desc"><?php echo esc_html( $ibdmar_item['descricao'] ); ?></p>
-					</div>
-				<?php endforeach; ?>
+			<div class="ibdmar-page-section__lead">
+				<?php echo wp_kses_post( $ibdmar_legado ); ?>
 			</div>
 		</div>
 	</section>

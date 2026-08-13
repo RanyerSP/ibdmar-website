@@ -28,7 +28,19 @@ $ibdmar_beneficios = get_posts(
 		'order'          => 'ASC',
 	)
 );
-$ibdmar_passos     = function_exists( 'get_field' ) ? get_field( 'passos' ) : array();
+// "Como se associar" é um processo fixo de 4 etapas — 4 pares de campo em
+// vez de repeater (sem ACF PRO, ver ibdmar-project memory).
+$ibdmar_passos = array();
+for ( $ibdmar_n = 1; $ibdmar_n <= 4; $ibdmar_n++ ) {
+	$ibdmar_titulo = function_exists( 'get_field' ) ? get_field( "passo{$ibdmar_n}_titulo" ) : '';
+	if ( ! $ibdmar_titulo ) {
+		continue;
+	}
+	$ibdmar_passos[] = array(
+		'titulo'    => $ibdmar_titulo,
+		'descricao' => get_field( "passo{$ibdmar_n}_descricao" ),
+	);
+}
 
 get_template_part(
 	'template-parts/sections/subpage-hero',

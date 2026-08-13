@@ -41,6 +41,12 @@ add_filter(
 		$post_types['area_atuacao']        = 'area_atuacao';
 		$post_types['beneficio_associado'] = 'beneficio_associado';
 		$post_types['portaria']            = 'portaria';
+		// CPTs do tema criados 2026-08-12 pra substituir repeaters (sem ACF PRO).
+		$post_types['conselho_fiscal']     = 'conselho_fiscal';
+		$post_types['apoio_permanente']    = 'apoio_permanente';
+		$post_types['evento_documento']    = 'evento_documento';
+		$post_types['evento_colaboracao']  = 'evento_colaboracao';
+		$post_types['comunicado']          = 'comunicado';
 		return $post_types;
 	}
 );

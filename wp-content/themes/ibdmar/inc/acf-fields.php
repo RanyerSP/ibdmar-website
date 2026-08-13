@@ -43,39 +43,14 @@ function ibdmar_acf_instituto_fields() {
 					'type'  => 'wysiwyg',
 					'tabs'  => 'visual',
 				),
-				// "Pilares" e "Diretoria" não são mais campos daqui — viraram os
-				// CPTs reais 'area_atuacao' e 'diretoria' do backend do Marcelo
-				// (mu-plugin ibdmar-cpts.php), consultados direto no template
-				// (page-instituto.php). Decisão 2026-08-12, ver ibdmar-project
-				// memory. "Conselho Fiscal" fica como campo do tema — não tem
-				// CPT equivalente no backend ainda.
-				array(
-					'key'          => 'field_ibdmar_conselho',
-					'label'        => __( 'Conselho Fiscal', 'ibdmar' ),
-					'name'         => 'conselho_fiscal',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar membro do conselho', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'   => 'field_ibdmar_conselho_nome',
-							'label' => __( 'Nome', 'ibdmar' ),
-							'name'  => 'nome',
-							'type'  => 'text',
-						),
-						array(
-							'key'           => 'field_ibdmar_conselho_tipo',
-							'label'         => __( 'Tipo', 'ibdmar' ),
-							'name'          => 'tipo',
-							'type'          => 'select',
-							'choices'       => array(
-								'titular'  => __( 'Titular', 'ibdmar' ),
-								'suplente' => __( 'Suplente', 'ibdmar' ),
-							),
-							'default_value' => 'titular',
-						),
-					),
-				),
+				// "Pilares", "Diretoria", "Conselho Fiscal" e "Apoios Permanentes"
+				// não são mais campos daqui — viraram CPTs próprios
+				// (area_atuacao/diretoria do backend do Marcelo;
+				// conselho_fiscal/apoio_permanente do tema), consultados
+				// direto no template (page-instituto.php). Motivo: nenhum
+				// ambiente (Local nem Hostinger) tem ACF PRO, e campo tipo
+				// "repeater" não é editável pela equipe no wp-admin sem PRO
+				// — decisão 2026-08-12, ver ibdmar-project memory.
 				array(
 					'key'   => 'field_ibdmar_contato_endereco',
 					'label' => __( 'Endereço (Fale Conosco)', 'ibdmar' ),
@@ -88,30 +63,6 @@ function ibdmar_acf_instituto_fields() {
 					'name'  => 'contato_email',
 					'type'  => 'email',
 				),
-				array(
-					'key'          => 'field_ibdmar_apoios',
-					'label'        => __( 'Apoios Permanentes', 'ibdmar' ),
-					'name'         => 'apoios',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar apoio', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'           => 'field_ibdmar_apoio_logo',
-							'label'         => __( 'Logo', 'ibdmar' ),
-							'name'          => 'logo',
-							'type'          => 'image',
-							'return_format' => 'id',
-							'preview_size'  => 'medium',
-						),
-						array(
-							'key'   => 'field_ibdmar_apoio_nome',
-							'label' => __( 'Nome', 'ibdmar' ),
-							'name'  => 'nome',
-							'type'  => 'text',
-						),
-					),
-				),
 			),
 			'location' => array(
 				array(
@@ -119,6 +70,75 @@ function ibdmar_acf_instituto_fields() {
 						'param'    => 'page_template',
 						'operator' => '==',
 						'value'    => 'page-instituto.php',
+					),
+				),
+			),
+		)
+	);
+}
+
+add_action( 'acf/init', 'ibdmar_acf_conselho_fiscal_fields' );
+
+function ibdmar_acf_conselho_fiscal_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_conselho_fiscal',
+			'title'    => __( 'Conselho Fiscal — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'           => 'field_ibdmar_cf_tipo',
+					'label'         => __( 'Tipo', 'ibdmar' ),
+					'name'          => 'tipo',
+					'type'          => 'select',
+					'choices'       => array(
+						'titular'  => __( 'Titular', 'ibdmar' ),
+						'suplente' => __( 'Suplente', 'ibdmar' ),
+					),
+					'default_value' => 'titular',
+				),
+				array(
+					'key'   => 'field_ibdmar_cf_ordem',
+					'label' => __( 'Ordem de exibição', 'ibdmar' ),
+					'name'  => 'ordem',
+					'type'  => 'number',
+					'default_value' => 0,
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'conselho_fiscal',
+					),
+				),
+			),
+		)
+	);
+}
+
+add_action( 'acf/init', 'ibdmar_acf_apoio_permanente_fields' );
+
+function ibdmar_acf_apoio_permanente_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_apoio_permanente',
+			'title'    => __( 'Apoio Permanente — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'   => 'field_ibdmar_apoio_ordem',
+					'label' => __( 'Ordem de exibição', 'ibdmar' ),
+					'name'  => 'ordem',
+					'type'  => 'number',
+					'default_value' => 0,
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'apoio_permanente',
 					),
 				),
 			),
@@ -227,59 +247,21 @@ function ibdmar_acf_evento_fields() {
 					'type'  => 'text',
 				),
 				array(
-					'key'          => 'field_ibdmar_evento_galeria',
-					'label'        => __( 'Galeria de fotos', 'ibdmar' ),
-					'name'         => 'galeria_fotos',
-					'type'         => 'gallery',
-					'return_format' => 'id',
+					// "gallery" (múltiplas fotos num campo só) é recurso do
+					// ACF PRO, que este projeto não tem — a galeria usa a
+					// mídia nativa anexada ao post (o uploader "Adicionar
+					// mídia" da tela de edição já anexa automaticamente).
+					'key'     => 'field_ibdmar_evento_galeria_msg',
+					'label'   => __( 'Galeria de fotos', 'ibdmar' ),
+					'name'    => 'galeria_fotos_instrucoes',
+					'type'    => 'message',
+					'message' => __( 'Envie as fotos pelo botão "Adicionar mídia" desta tela de edição — elas aparecem automaticamente na galeria do evento, sem precisar de um campo separado.', 'ibdmar' ),
 				),
-				array(
-					'key'          => 'field_ibdmar_evento_docs',
-					'label'        => __( 'Documentos do evento', 'ibdmar' ),
-					'name'         => 'documentos',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar documento', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'   => 'field_ibdmar_doc_titulo',
-							'label' => __( 'Título', 'ibdmar' ),
-							'name'  => 'titulo',
-							'type'  => 'text',
-						),
-						array(
-							'key'           => 'field_ibdmar_doc_arquivo',
-							'label'         => __( 'Arquivo (PDF)', 'ibdmar' ),
-							'name'          => 'arquivo',
-							'type'          => 'file',
-							'return_format' => 'array',
-						),
-					),
-				),
-				array(
-					'key'          => 'field_ibdmar_evento_colab',
-					'label'        => __( 'Colaborações Temporárias', 'ibdmar' ),
-					'name'         => 'colaboracoes',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar colaboração', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'           => 'field_ibdmar_colab_logo',
-							'label'         => __( 'Logo', 'ibdmar' ),
-							'name'          => 'logo',
-							'type'          => 'image',
-							'return_format' => 'id',
-							'preview_size'  => 'medium',
-						),
-						array(
-							'key'   => 'field_ibdmar_colab_nome',
-							'label' => __( 'Nome', 'ibdmar' ),
-							'name'  => 'nome',
-							'type'  => 'text',
-						),
-					),
-				),
+				// "Documentos do evento" e "Colaborações Temporárias" viraram
+				// CPTs próprios (evento_documento / evento_colaboracao),
+				// ligados a este evento por um campo de relacionamento —
+				// mesmo motivo do Conselho Fiscal/Apoios: repeater não é
+				// editável sem ACF PRO. Ver ibdmar-project memory.
 			),
 			'location' => array(
 				array(
@@ -287,6 +269,74 @@ function ibdmar_acf_evento_fields() {
 						'param'    => 'post_type',
 						'operator' => '==',
 						'value'    => 'evento',
+					),
+				),
+			),
+		)
+	);
+}
+
+add_action( 'acf/init', 'ibdmar_acf_evento_documento_fields' );
+
+function ibdmar_acf_evento_documento_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_evento_documento',
+			'title'    => __( 'Documento do Evento — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'           => 'field_ibdmar_evdoc_arquivo',
+					'label'         => __( 'Arquivo (PDF)', 'ibdmar' ),
+					'name'          => 'arquivo',
+					'type'          => 'file',
+					'return_format' => 'array',
+					'required'      => 1,
+				),
+				array(
+					'key'           => 'field_ibdmar_evdoc_evento',
+					'label'         => __( 'Evento', 'ibdmar' ),
+					'name'          => 'evento',
+					'type'          => 'post_object',
+					'post_type'     => array( 'evento' ),
+					'required'      => 1,
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'evento_documento',
+					),
+				),
+			),
+		)
+	);
+}
+
+add_action( 'acf/init', 'ibdmar_acf_evento_colaboracao_fields' );
+
+function ibdmar_acf_evento_colaboracao_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_evento_colaboracao',
+			'title'    => __( 'Colaboração do Evento — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'       => 'field_ibdmar_evcolab_evento',
+					'label'     => __( 'Evento', 'ibdmar' ),
+					'name'      => 'evento',
+					'type'      => 'post_object',
+					'post_type' => array( 'evento' ),
+					'required'  => 1,
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'evento_colaboracao',
 					),
 				),
 			),
@@ -373,29 +423,57 @@ function ibdmar_acf_associados_fields() {
 			'fields'   => array(
 				// "Benefícios de ser associado" não é mais campo daqui — virou
 				// o CPT real 'beneficio_associado' do backend (consultado
-				// direto em page-associados.php). "Como se associar" (passos)
-				// fica como campo do tema — sem CPT equivalente no backend.
+				// direto em page-associados.php). "Como se associar" é
+				// sempre um processo fixo de 4 etapas (não uma lista que
+				// cresce) — 4 pares de campo em vez de repeater, que não é
+				// editável sem ACF PRO (nenhum ambiente tem).
 				array(
-					'key'          => 'field_ibdmar_passos',
-					'label'        => __( 'Como se associar (passos)', 'ibdmar' ),
-					'name'         => 'passos',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar passo', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'   => 'field_ibdmar_passo_titulo',
-							'label' => __( 'Título', 'ibdmar' ),
-							'name'  => 'titulo',
-							'type'  => 'text',
-						),
-						array(
-							'key'   => 'field_ibdmar_passo_descricao',
-							'label' => __( 'Descrição', 'ibdmar' ),
-							'name'  => 'descricao',
-							'type'  => 'text',
-						),
-					),
+					'key'   => 'field_ibdmar_passo1_titulo',
+					'label' => __( 'Passo 1 — Título', 'ibdmar' ),
+					'name'  => 'passo1_titulo',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_passo1_desc',
+					'label' => __( 'Passo 1 — Descrição', 'ibdmar' ),
+					'name'  => 'passo1_descricao',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_passo2_titulo',
+					'label' => __( 'Passo 2 — Título', 'ibdmar' ),
+					'name'  => 'passo2_titulo',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_passo2_desc',
+					'label' => __( 'Passo 2 — Descrição', 'ibdmar' ),
+					'name'  => 'passo2_descricao',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_passo3_titulo',
+					'label' => __( 'Passo 3 — Título', 'ibdmar' ),
+					'name'  => 'passo3_titulo',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_passo3_desc',
+					'label' => __( 'Passo 3 — Descrição', 'ibdmar' ),
+					'name'  => 'passo3_descricao',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_passo4_titulo',
+					'label' => __( 'Passo 4 — Título', 'ibdmar' ),
+					'name'  => 'passo4_titulo',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_passo4_desc',
+					'label' => __( 'Passo 4 — Descrição', 'ibdmar' ),
+					'name'  => 'passo4_descricao',
+					'type'  => 'text',
 				),
 			),
 			'location' => array(
@@ -433,43 +511,11 @@ function ibdmar_acf_estatuto_fields() {
 					'type'          => 'file',
 					'return_format' => 'array',
 				),
-				// "Portarias" numeradas não são mais campo daqui — viraram o
-				// CPT real 'portaria' do backend (numero_portaria/
-				// data_publicacao/arquivo_pdf, consultado direto em
-				// page-estatuto.php). "Comunicados" (sem número, ex.:
-				// convocação de assembleia) não tem CPT equivalente no
-				// backend — fica como repetidor do tema, mesmo padrão que o
-				// Conselho Fiscal e "Como se associar".
-				array(
-					'key'          => 'field_ibdmar_comunicados',
-					'label'        => __( 'Comunicados (sem número de portaria)', 'ibdmar' ),
-					'name'         => 'comunicados',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar comunicado', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'   => 'field_ibdmar_comunicado_titulo',
-							'label' => __( 'Título', 'ibdmar' ),
-							'name'  => 'titulo',
-							'type'  => 'text',
-						),
-						array(
-							'key'           => 'field_ibdmar_comunicado_data',
-							'label'         => __( 'Data de publicação', 'ibdmar' ),
-							'name'          => 'data_publicacao',
-							'type'          => 'date_picker',
-							'return_format' => 'Ymd',
-						),
-						array(
-							'key'           => 'field_ibdmar_comunicado_arquivo',
-							'label'         => __( 'Arquivo (PDF)', 'ibdmar' ),
-							'name'          => 'arquivo',
-							'type'          => 'file',
-							'return_format' => 'array',
-						),
-					),
-				),
+				// "Portarias" numeradas e "Comunicados" (sem número) não são
+				// mais campo daqui — o real 'portaria' vem do backend do
+				// Marcelo, e "comunicado" virou um CPT próprio do tema
+				// (mesmo motivo do Conselho Fiscal: repeater não é editável
+				// sem ACF PRO). Ambos consultados direto em page-estatuto.php.
 			),
 			'location' => array(
 				array(
@@ -477,6 +523,42 @@ function ibdmar_acf_estatuto_fields() {
 						'param'    => 'page_template',
 						'operator' => '==',
 						'value'    => 'page-estatuto.php',
+					),
+				),
+			),
+		)
+	);
+}
+
+add_action( 'acf/init', 'ibdmar_acf_comunicado_fields' );
+
+function ibdmar_acf_comunicado_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_comunicado',
+			'title'    => __( 'Comunicado — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'           => 'field_ibdmar_comunicado_data',
+					'label'         => __( 'Data de publicação', 'ibdmar' ),
+					'name'          => 'data_publicacao',
+					'type'          => 'date_picker',
+					'return_format' => 'Ymd',
+				),
+				array(
+					'key'           => 'field_ibdmar_comunicado_arquivo',
+					'label'         => __( 'Arquivo (PDF)', 'ibdmar' ),
+					'name'          => 'arquivo',
+					'type'          => 'file',
+					'return_format' => 'array',
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'comunicado',
 					),
 				),
 			),
@@ -504,43 +586,25 @@ function ibdmar_acf_memorial_fields() {
 					'name'  => 'texto_homenagem',
 					'type'  => 'textarea',
 				),
+				// "Trajetória" e "Contribuições e Legado" eram repeaters
+				// (parágrafo a parágrafo / contribuição a contribuição), mas
+				// nenhum ambiente tem ACF PRO — viram um campo de texto rico
+				// cada, onde a equipe escreve os parágrafos/itens formatados
+				// livremente (com títulos em negrito, se quiser simular os
+				// cards). Ver ibdmar-project memory, decisão 2026-08-12.
 				array(
-					'key'          => 'field_ibdmar_memorial_trajetoria',
-					'label'        => __( 'Trajetória', 'ibdmar' ),
-					'name'         => 'trajetoria',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar parágrafo', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'   => 'field_ibdmar_memorial_trajetoria_paragrafo',
-							'label' => __( 'Parágrafo', 'ibdmar' ),
-							'name'  => 'paragrafo',
-							'type'  => 'textarea',
-						),
-					),
+					'key'  => 'field_ibdmar_memorial_trajetoria_texto',
+					'label' => __( 'Trajetória', 'ibdmar' ),
+					'name'  => 'trajetoria_texto',
+					'type'  => 'wysiwyg',
+					'tabs'  => 'visual',
 				),
 				array(
-					'key'          => 'field_ibdmar_memorial_legado',
-					'label'        => __( 'Contribuições e Legado', 'ibdmar' ),
-					'name'         => 'legado',
-					'type'         => 'repeater',
-					'layout'       => 'table',
-					'button_label' => __( 'Adicionar contribuição', 'ibdmar' ),
-					'sub_fields'   => array(
-						array(
-							'key'   => 'field_ibdmar_memorial_legado_titulo',
-							'label' => __( 'Título', 'ibdmar' ),
-							'name'  => 'titulo',
-							'type'  => 'text',
-						),
-						array(
-							'key'   => 'field_ibdmar_memorial_legado_descricao',
-							'label' => __( 'Descrição', 'ibdmar' ),
-							'name'  => 'descricao',
-							'type'  => 'text',
-						),
-					),
+					'key'  => 'field_ibdmar_memorial_legado_texto',
+					'label' => __( 'Contribuições e Legado', 'ibdmar' ),
+					'name'  => 'legado_texto',
+					'type'  => 'wysiwyg',
+					'tabs'  => 'visual',
 				),
 				array(
 					'key'   => 'field_ibdmar_memorial_citacao',

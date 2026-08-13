@@ -93,5 +93,95 @@ function ibdmar_register_post_types() {
 			'show_in_rest' => true,
 		)
 	);
+
+	// Abaixo: CPTs criados 2026-08-12 pra substituir campos "repeater" que
+	// não são editáveis sem ACF PRO (nenhum ambiente tem) — mesmo padrão que
+	// o Marcelo já usa no backend real (um post por item repetível, em vez
+	// de uma lista dentro de um campo). Ver ibdmar-project memory.
+
+	register_post_type(
+		'conselho_fiscal',
+		array(
+			'labels'       => array(
+				'name'          => __( 'Conselho Fiscal', 'ibdmar' ),
+				'singular_name' => __( 'Membro do Conselho Fiscal', 'ibdmar' ),
+				'add_new_item'  => __( 'Adicionar Membro', 'ibdmar' ),
+				'edit_item'     => __( 'Editar Membro', 'ibdmar' ),
+			),
+			'public'       => true,
+			'menu_icon'    => 'dashicons-groups',
+			'has_archive'  => false,
+			'supports'     => array( 'title' ),
+			'show_in_rest' => true,
+		)
+	);
+
+	register_post_type(
+		'apoio_permanente',
+		array(
+			'labels'       => array(
+				'name'          => __( 'Apoios Permanentes', 'ibdmar' ),
+				'singular_name' => __( 'Apoio Permanente', 'ibdmar' ),
+				'add_new_item'  => __( 'Adicionar Apoio', 'ibdmar' ),
+				'edit_item'     => __( 'Editar Apoio', 'ibdmar' ),
+			),
+			'public'       => true,
+			'menu_icon'    => 'dashicons-star-filled',
+			'has_archive'  => false,
+			'supports'     => array( 'title', 'thumbnail' ),
+			'show_in_rest' => true,
+		)
+	);
+
+	register_post_type(
+		'evento_documento',
+		array(
+			'labels'       => array(
+				'name'          => __( 'Documentos de Evento', 'ibdmar' ),
+				'singular_name' => __( 'Documento de Evento', 'ibdmar' ),
+				'add_new_item'  => __( 'Adicionar Documento', 'ibdmar' ),
+				'edit_item'     => __( 'Editar Documento', 'ibdmar' ),
+			),
+			'public'       => true,
+			'menu_icon'    => 'dashicons-media-document',
+			'has_archive'  => false,
+			'supports'     => array( 'title' ),
+			'show_in_rest' => true,
+		)
+	);
+
+	register_post_type(
+		'evento_colaboracao',
+		array(
+			'labels'       => array(
+				'name'          => __( 'Colaborações de Evento', 'ibdmar' ),
+				'singular_name' => __( 'Colaboração de Evento', 'ibdmar' ),
+				'add_new_item'  => __( 'Adicionar Colaboração', 'ibdmar' ),
+				'edit_item'     => __( 'Editar Colaboração', 'ibdmar' ),
+			),
+			'public'       => true,
+			'menu_icon'    => 'dashicons-networking',
+			'has_archive'  => false,
+			'supports'     => array( 'title', 'thumbnail' ),
+			'show_in_rest' => true,
+		)
+	);
+
+	register_post_type(
+		'comunicado',
+		array(
+			'labels'       => array(
+				'name'          => __( 'Comunicados', 'ibdmar' ),
+				'singular_name' => __( 'Comunicado', 'ibdmar' ),
+				'add_new_item'  => __( 'Adicionar Comunicado', 'ibdmar' ),
+				'edit_item'     => __( 'Editar Comunicado', 'ibdmar' ),
+			),
+			'public'       => true,
+			'menu_icon'    => 'dashicons-megaphone',
+			'has_archive'  => false,
+			'supports'     => array( 'title' ),
+			'show_in_rest' => true,
+		)
+	);
 }
 add_action( 'init', 'ibdmar_register_post_types' );

@@ -20,12 +20,12 @@ $ibdmar_arquivo = function_exists( 'get_field' ) ? get_field( 'estatuto_arquivo'
 /**
  * Lista unificada de "Portarias e Comunicados" — junta as portarias numeradas
  * reais (CPT 'portaria' do backend do Marcelo) com os comunicados sem número
- * (campo 'comunicados' do tema, sem CPT equivalente no backend ainda), e
- * ordena tudo por data, mais recente primeiro. Ver decisão 2026-08-12 em
+ * (CPT 'comunicado' do tema, sem equivalente no backend ainda), e ordena
+ * tudo por data, mais recente primeiro. Ver decisão 2026-08-12 em
  * ibdmar-project memory.
  */
 $ibdmar_portarias_reais = get_posts( array( 'post_type' => 'portaria', 'posts_per_page' => -1 ) );
-$ibdmar_comunicados     = function_exists( 'get_field' ) ? get_field( 'comunicados' ) : array();
+$ibdmar_comunicados     = get_posts( array( 'post_type' => 'comunicado', 'posts_per_page' => -1 ) );
 
 $ibdmar_portarias = array();
 
@@ -40,11 +40,12 @@ foreach ( $ibdmar_portarias_reais as $ibdmar_p ) {
 	);
 }
 
-foreach ( (array) $ibdmar_comunicados as $ibdmar_c ) {
+foreach ( $ibdmar_comunicados as $ibdmar_c ) {
+	$ibdmar_arquivo_c = get_field( 'arquivo', $ibdmar_c->ID );
 	$ibdmar_portarias[] = array(
-		'titulo'   => sprintf( __( 'Comunicado — %s', 'ibdmar' ), $ibdmar_c['titulo'] ),
-		'data_ymd' => $ibdmar_c['data_publicacao'],
-		'url'      => ! empty( $ibdmar_c['arquivo']['url'] ) ? $ibdmar_c['arquivo']['url'] : '',
+		'titulo'   => sprintf( __( 'Comunicado — %s', 'ibdmar' ), get_the_title( $ibdmar_c ) ),
+		'data_ymd' => get_field( 'data_publicacao', $ibdmar_c->ID ),
+		'url'      => ! empty( $ibdmar_arquivo_c['url'] ) ? $ibdmar_arquivo_c['url'] : '',
 	);
 }
 
