@@ -15,23 +15,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function ibdmar_register_post_types() {
 
-	register_post_type(
-		'evento',
-		array(
-			'labels'       => array(
-				'name'          => __( 'Eventos', 'ibdmar' ),
-				'singular_name' => __( 'Evento', 'ibdmar' ),
-				'add_new_item'  => __( 'Adicionar Congresso/Evento', 'ibdmar' ),
-				'edit_item'     => __( 'Editar Evento', 'ibdmar' ),
-			),
-			'public'       => true,
-			'menu_icon'    => 'dashicons-calendar-alt',
-			'has_archive'  => true,
-			'rewrite'      => array( 'slug' => 'eventos' ),
-			'supports'     => array( 'title', 'editor', 'thumbnail' ),
-			'show_in_rest' => true,
-		)
-	);
+	// 'evento' NÃO é registrado aqui — o CPT real vem do mu-plugin do Marcelo
+	// (wp-content/mu-plugins/ibdmar-cpts.php, backend headless). Registrar de
+	// novo aqui colidia (dois register_post_type('evento', ...) com campos
+	// diferentes brigando por prioridade no hook 'init'). Decisão 2026-08-12,
+	// ver ibdmar-project memory — o tema agora só consome esse CPT, não o dona.
 
 	register_post_type(
 		'livro',

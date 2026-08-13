@@ -7,6 +7,22 @@
 	justify-content: center;
 }
 
+/* Meta do evento (local/data + Inscreva-se) — dados reais do backend
+   (data_inicio/data_fim/link_inscricao, mu-plugin do Marcelo). */
+.ibdmar-evento-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--sp-16);
+}
+
+.ibdmar-evento-meta__text {
+	margin: 0;
+	font: var(--text-body-emphasis);
+	color: var(--color-text-secondary);
+}
+
 /* Congressos */
 
 .ibdmar-congress-list {

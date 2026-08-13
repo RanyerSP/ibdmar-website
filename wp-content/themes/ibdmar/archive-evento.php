@@ -1,12 +1,27 @@
 <?php
 /**
- * Congressos — Figma node 128:3 "[IDM-40] Congressos". Arquivo nativo do
- * CPT 'evento' (has_archive: true, slug "eventos"). Filtro por ano via
- * query var 'ano_evento' (não é taxonomia — ano vem do campo ACF 'ano').
+ * Congressos — Figma node 128:3 "[IDM-40] Congressos". CPT 'evento' é
+ * registrado pelo backend do Marcelo (mu-plugin), não pelo tema — ver nota em
+ * inc/post-types.php. O ano vem de 'data_inicio' (campo real do backend,
+ * date_picker Ymd) quando preenchido, com fallback pro campo legado 'ano' do
+ * tema (os 3 congressos reais semeados no Sprint 5 só tinham o ano, sem data
+ * exata — não inventar um dia/mês que não existe na fonte).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+/**
+ * Ano de exibição de um evento: prioriza 'data_inicio' (Ymd) do backend real,
+ * cai pro campo legado 'ano' do tema quando a data ainda não foi preenchida.
+ */
+function ibdmar_evento_ano( $post_id ) {
+	$ibdmar_data_inicio = get_field( 'data_inicio', $post_id );
+	if ( $ibdmar_data_inicio ) {
+		return substr( $ibdmar_data_inicio, 0, 4 );
+	}
+	return get_field( 'ano', $post_id );
 }
 
 get_header();
@@ -20,7 +35,7 @@ get_template_part(
 $ibdmar_todos_eventos = get_posts( array( 'post_type' => 'evento', 'numberposts' => -1, 'fields' => 'ids' ) );
 $ibdmar_anos          = array();
 foreach ( $ibdmar_todos_eventos as $ibdmar_evento_id ) {
-	$ibdmar_ano = get_field( 'ano', $ibdmar_evento_id );
+	$ibdmar_ano = ibdmar_evento_ano( $ibdmar_evento_id );
 	if ( $ibdmar_ano ) {
 		$ibdmar_anos[ $ibdmar_ano ] = true;
 	}
@@ -51,10 +66,17 @@ $ibdmar_ano_ativo = isset( $_GET['ano_evento'] ) ? sanitize_text_field( wp_unsla
 			'order'          => 'DESC',
 		);
 		if ( $ibdmar_ano_ativo ) {
+			// Casa tanto o campo legado 'ano' quanto o real 'data_inicio' (Ymd) do backend.
 			$ibdmar_query_args['meta_query'] = array(
+				'relation' => 'OR',
 				array(
 					'key'   => 'ano',
 					'value' => $ibdmar_ano_ativo,
+				),
+				array(
+					'key'     => 'data_inicio',
+					'value'   => $ibdmar_ano_ativo,
+					'compare' => 'LIKE',
 				),
 			);
 		}
@@ -67,7 +89,7 @@ $ibdmar_ano_ativo = isset( $_GET['ano_evento'] ) ? sanitize_text_field( wp_unsla
 				while ( $ibdmar_eventos_query->have_posts() ) :
 					$ibdmar_eventos_query->the_post();
 					$ibdmar_local = get_field( 'local' );
-					$ibdmar_ano   = get_field( 'ano' );
+					$ibdmar_ano   = ibdmar_evento_ano( get_the_ID() );
 					?>
 					<article class="ibdmar-congress-row">
 						<div class="ibdmar-congress-row__media">

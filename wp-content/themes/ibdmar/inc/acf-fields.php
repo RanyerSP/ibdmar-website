@@ -258,17 +258,17 @@ function ibdmar_acf_evento_fields() {
 	acf_add_local_field_group(
 		array(
 			'key'      => 'group_ibdmar_evento',
-			'title'    => __( 'Evento — Detalhes', 'ibdmar' ),
+			// "Local" e as datas reais (data_inicio/data_fim/link_inscricao) já
+			// vêm do grupo ACF do backend (group_evento, mu-plugin do Marcelo) —
+			// não redeclarar aqui. "Ano" fica como legado/fallback: os 3
+			// congressos reais já semeados só tinham o ano (texto do Figma, sem
+			// data exata), então continua servindo pra quem não tiver
+			// data_inicio preenchida ainda.
+			'title'    => __( 'Evento — Detalhes (extra do tema)', 'ibdmar' ),
 			'fields'   => array(
 				array(
-					'key'   => 'field_ibdmar_evento_local',
-					'label' => __( 'Local', 'ibdmar' ),
-					'name'  => 'local',
-					'type'  => 'text',
-				),
-				array(
 					'key'   => 'field_ibdmar_evento_ano',
-					'label' => __( 'Ano', 'ibdmar' ),
+					'label' => __( 'Ano (legado — usar Data de início quando possível)', 'ibdmar' ),
 					'name'  => 'ano',
 					'type'  => 'text',
 				),

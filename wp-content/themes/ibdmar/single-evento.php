@@ -13,11 +13,14 @@ get_header();
 while ( have_posts() ) :
 	the_post();
 
-	$ibdmar_local    = get_field( 'local' );
-	$ibdmar_ano      = get_field( 'ano' );
-	$ibdmar_galeria  = get_field( 'galeria_fotos' );
-	$ibdmar_docs     = get_field( 'documentos' );
-	$ibdmar_colab    = get_field( 'colaboracoes' );
+	$ibdmar_local         = get_field( 'local' );
+	$ibdmar_data_inicio   = get_field( 'data_inicio' );
+	$ibdmar_data_fim      = get_field( 'data_fim' );
+	$ibdmar_link_inscricao = get_field( 'link_inscricao' );
+	$ibdmar_ano           = ! $ibdmar_data_inicio ? get_field( 'ano' ) : '';
+	$ibdmar_galeria       = get_field( 'galeria_fotos' );
+	$ibdmar_docs          = get_field( 'documentos' );
+	$ibdmar_colab         = get_field( 'colaboracoes' );
 
 	get_template_part(
 		'template-parts/sections/subpage-hero',
@@ -27,7 +30,36 @@ while ( have_posts() ) :
 			'parent' => array( 'label' => __( 'Congressos', 'ibdmar' ), 'url' => get_post_type_archive_link( 'evento' ) ),
 		)
 	);
+
+	// Data de exibição: intervalo real (data_inicio/data_fim) quando o backend
+	// já tiver isso preenchido, senão o ano legado do tema (sem inventar dia/mês).
+	$ibdmar_data_display = '';
+	if ( $ibdmar_data_inicio ) {
+		$ibdmar_data_display = date_i18n( 'j \d\e F \d\e Y', strtotime( $ibdmar_data_inicio ) );
+		if ( $ibdmar_data_fim && $ibdmar_data_fim !== $ibdmar_data_inicio ) {
+			$ibdmar_data_display .= ' – ' . date_i18n( 'j \d\e F \d\e Y', strtotime( $ibdmar_data_fim ) );
+		}
+	} elseif ( $ibdmar_ano ) {
+		$ibdmar_data_display = $ibdmar_ano;
+	}
 	?>
+
+	<?php if ( $ibdmar_local || $ibdmar_data_display || $ibdmar_link_inscricao ) : ?>
+		<section class="ibdmar-page-section ibdmar-page-section--subtle">
+			<div class="ibdmar-container ibdmar-evento-meta">
+				<?php if ( $ibdmar_local || $ibdmar_data_display ) : ?>
+					<p class="ibdmar-evento-meta__text">
+						<?php echo esc_html( trim( $ibdmar_local . ( $ibdmar_local && $ibdmar_data_display ? ' · ' : '' ) . $ibdmar_data_display ) ); ?>
+					</p>
+				<?php endif; ?>
+				<?php if ( $ibdmar_link_inscricao ) : ?>
+					<a href="<?php echo esc_url( $ibdmar_link_inscricao ); ?>" class="ibdmar-btn ibdmar-btn--primary" target="_blank" rel="noopener">
+						<?php esc_html_e( 'Inscreva-se', 'ibdmar' ); ?>
+					</a>
+				<?php endif; ?>
+			</div>
+		</section>
+	<?php endif; ?>
 
 	<?php if ( ! empty( $ibdmar_galeria ) ) : ?>
 		<section class="ibdmar-page-section">
