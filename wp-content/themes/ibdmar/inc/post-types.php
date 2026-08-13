@@ -58,23 +58,10 @@ function ibdmar_register_post_types() {
 		)
 	);
 
-	register_post_type(
-		'membro_rede',
-		array(
-			'labels'       => array(
-				'name'          => __( 'Membros da Rede', 'ibdmar' ),
-				'singular_name' => __( 'Membro da Rede', 'ibdmar' ),
-				'add_new_item'  => __( 'Adicionar Membro da Rede', 'ibdmar' ),
-				'edit_item'     => __( 'Editar Membro da Rede', 'ibdmar' ),
-			),
-			'public'       => true,
-			'menu_icon'    => 'dashicons-networking',
-			'has_archive'  => false,
-			'rewrite'      => array( 'slug' => 'rede' ),
-			'supports'     => array( 'title', 'thumbnail' ),
-			'show_in_rest' => true,
-		)
-	);
+	// 'membro_rede' NÃO é registrado aqui — a pedido do Ranyer (2026-08-12),
+	// foi adicionado ao mu-plugin do Marcelo (mesmo padrão do 'evento'/
+	// 'diretoria'/etc.), então o tema só consome, não é mais dono. Ver
+	// ibdmar-project memory.
 
 	register_post_type(
 		'memorial',

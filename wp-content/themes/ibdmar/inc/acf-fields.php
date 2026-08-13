@@ -373,45 +373,9 @@ function ibdmar_acf_rede_fields() {
 	);
 }
 
-add_action( 'acf/init', 'ibdmar_acf_membro_rede_fields' );
-
-function ibdmar_acf_membro_rede_fields() {
-	acf_add_local_field_group(
-		array(
-			'key'      => 'group_ibdmar_membro_rede',
-			'title'    => __( 'Membro da Rede — Detalhes', 'ibdmar' ),
-			'fields'   => array(
-				array(
-					'key'   => 'field_ibdmar_membro_pais',
-					'label' => __( 'País', 'ibdmar' ),
-					'name'  => 'pais',
-					'type'  => 'text',
-				),
-				array(
-					'key'   => 'field_ibdmar_membro_descricao',
-					'label' => __( 'Descrição', 'ibdmar' ),
-					'name'  => 'descricao',
-					'type'  => 'text',
-				),
-				array(
-					'key'   => 'field_ibdmar_membro_link',
-					'label' => __( 'Link do site', 'ibdmar' ),
-					'name'  => 'link_site',
-					'type'  => 'url',
-				),
-			),
-			'location' => array(
-				array(
-					array(
-						'param'    => 'post_type',
-						'operator' => '==',
-						'value'    => 'membro_rede',
-					),
-				),
-			),
-		)
-	);
-}
+// Campos de 'membro_rede' não são mais registrados aqui — o CPT e seus
+// campos ACF (pais/descricao/link_site) agora vêm do mu-plugin do Marcelo
+// (adicionado 2026-08-12 a pedido do Ranyer). Ver ibdmar-project memory.
 
 add_action( 'acf/init', 'ibdmar_acf_associados_fields' );
 
