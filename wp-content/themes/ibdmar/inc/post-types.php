@@ -22,41 +22,11 @@ function ibdmar_register_post_types() {
 	// diferentes brigando por prioridade no hook 'init'). Decisão 2026-08-12,
 	// ver ibdmar-project memory — o tema agora só consome esse CPT, não o dona.
 
-	register_post_type(
-		'livro',
-		array(
-			'labels'       => array(
-				'name'          => __( 'Livros', 'ibdmar' ),
-				'singular_name' => __( 'Livro', 'ibdmar' ),
-				'add_new_item'  => __( 'Adicionar Livro', 'ibdmar' ),
-				'edit_item'     => __( 'Editar Livro', 'ibdmar' ),
-			),
-			'public'       => true,
-			'menu_icon'    => 'dashicons-book',
-			'has_archive'  => true,
-			'rewrite'      => array( 'slug' => 'livros' ),
-			'supports'     => array( 'title', 'editor', 'thumbnail' ),
-			'show_in_rest' => true,
-		)
-	);
-
-	register_post_type(
-		'episodio',
-		array(
-			'labels'       => array(
-				'name'          => __( 'Episódios do Podcast', 'ibdmar' ),
-				'singular_name' => __( 'Episódio', 'ibdmar' ),
-				'add_new_item'  => __( 'Adicionar Episódio', 'ibdmar' ),
-				'edit_item'     => __( 'Editar Episódio', 'ibdmar' ),
-			),
-			'public'       => true,
-			'menu_icon'    => 'dashicons-microphone',
-			'has_archive'  => true,
-			'rewrite'      => array( 'slug' => 'podcast' ),
-			'supports'     => array( 'title', 'editor', 'thumbnail' ),
-			'show_in_rest' => true,
-		)
-	);
+	// 'livro'/'episodio' NÃO são registrados aqui desde 2026-08-15 — unificados
+	// no CPT real 'publicacao' do mu-plugin do Marcelo (+ taxonomia
+	// 'tipo_publicacao': Livro/Podcast/Revista). O tema consome via
+	// page-livros.php/page-podcast.php + single-publicacao.php. Ver
+	// ibdmar-project memory.
 
 	// 'membro_rede' NÃO é registrado aqui — a pedido do Ranyer (2026-08-12),
 	// foi adicionado ao mu-plugin do Marcelo (mesmo padrão do 'evento'/

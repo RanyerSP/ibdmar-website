@@ -1,7 +1,13 @@
 <?php
 /**
+ * Template Name: Publicações — Livros
+ *
  * Catálogo de Livros — Figma node 116:3 "[IDM-37] Catálogo de Livros".
- * Arquivo nativo do CPT 'livro' (has_archive: true, slug "livros").
+ * Substitui o antigo CPT dedicado 'livro' (archive-livro.php) — os livros
+ * agora são posts do CPT real 'publicacao' do backend do Marcelo
+ * (wp-content/mu-plugins/ibdmar-cpts.php), filtrados pela taxonomia
+ * 'tipo_publicacao' (termo "Livro"). Ver ibdmar-project memory (unificação
+ * de Publicações, 2026-08-15).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -9,6 +15,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 get_header();
+
+$ibdmar_livros = new WP_Query(
+	array(
+		'post_type'      => 'publicacao',
+		'posts_per_page' => -1,
+		'tax_query'      => array(
+			array(
+				'taxonomy' => 'tipo_publicacao',
+				'field'    => 'slug',
+				'terms'    => 'livro',
+			),
+		),
+	)
+);
 
 get_template_part(
 	'template-parts/sections/subpage-hero',
@@ -23,13 +43,13 @@ get_template_part(
 			<?php esc_html_e( 'Obras publicadas e apoiadas pelo IBDMar sobre o Direito do Mar e temas correlatos.', 'ibdmar' ); ?>
 		</p>
 
-		<?php if ( have_posts() ) : ?>
+		<?php if ( $ibdmar_livros->have_posts() ) : ?>
 			<div class="ibdmar-books-grid">
 				<?php
-				while ( have_posts() ) :
-					the_post();
-					$ibdmar_autor   = function_exists( 'get_field' ) ? get_field( 'autor' ) : '';
-					$ibdmar_link    = function_exists( 'get_field' ) ? get_field( 'link_comprar' ) : '';
+				while ( $ibdmar_livros->have_posts() ) :
+					$ibdmar_livros->the_post();
+					$ibdmar_autor = function_exists( 'get_field' ) ? get_field( 'autor' ) : '';
+					$ibdmar_link  = function_exists( 'get_field' ) ? get_field( 'link_externo' ) : '';
 					?>
 					<article class="ibdmar-book-card">
 						<a href="<?php the_permalink(); ?>" class="ibdmar-book-card__media">
@@ -54,6 +74,7 @@ get_template_part(
 					</article>
 					<?php
 				endwhile;
+				wp_reset_postdata();
 				?>
 			</div>
 		<?php else : ?>

@@ -20,6 +20,7 @@ add_filter(
 	'pll_get_taxonomies',
 	function ( $taxonomies ) {
 		$taxonomies['categoria_noticia'] = 'categoria_noticia';
+		$taxonomies['tipo_publicacao']   = 'tipo_publicacao';
 		return $taxonomies;
 	}
 );
@@ -28,8 +29,7 @@ add_filter(
 	'pll_get_post_types',
 	function ( $post_types ) {
 		$post_types['evento']      = 'evento';
-		$post_types['livro']       = 'livro';
-		$post_types['episodio']    = 'episodio';
+		$post_types['publicacao']  = 'publicacao';
 		$post_types['membro_rede'] = 'membro_rede';
 		$post_types['memorial']    = 'memorial';
 		// 'noticia' e os 4 abaixo são CPTs reais do backend (mu-plugin do

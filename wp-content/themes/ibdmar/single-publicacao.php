@@ -1,0 +1,76 @@
+<?php
+/**
+ * Página individual do CPT real 'publicacao' — unifica os antigos
+ * single-livro.php/single-episodio.php num só template, já que ambos agora
+ * são o mesmo post type (diferenciado pela taxonomia 'tipo_publicacao').
+ * O Figma só desenhou os catálogos (Livros/Podcast), sem tela de detalhe
+ * própria — esta view mínima existe só porque o WP precisa de algum
+ * template para a permalink de cada post. Ver ibdmar-project memory
+ * (2026-08-15).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+get_header();
+
+while ( have_posts() ) :
+	the_post();
+
+	$ibdmar_tipo_terms = get_the_terms( get_the_ID(), 'tipo_publicacao' );
+	$ibdmar_tipo_slug  = ( $ibdmar_tipo_terms && ! is_wp_error( $ibdmar_tipo_terms ) ) ? $ibdmar_tipo_terms[0]->slug : '';
+
+	$ibdmar_autor   = function_exists( 'get_field' ) ? get_field( 'autor' ) : '';
+	$ibdmar_duracao = function_exists( 'get_field' ) ? get_field( 'duracao' ) : '';
+	$ibdmar_edicao  = function_exists( 'get_field' ) ? get_field( 'edicao_volume' ) : '';
+	$ibdmar_link    = function_exists( 'get_field' ) ? get_field( 'link_externo' ) : '';
+
+	if ( 'podcast' === $ibdmar_tipo_slug ) {
+		$ibdmar_back_url   = home_url( '/podcast/' );
+		$ibdmar_back_label = __( 'Podcast Ao Mar!', 'ibdmar' );
+		$ibdmar_link_label = __( 'Ouvir', 'ibdmar' );
+	} elseif ( 'revista' === $ibdmar_tipo_slug ) {
+		$ibdmar_back_url   = home_url( '/livros/' );
+		$ibdmar_back_label = __( 'Publicações', 'ibdmar' );
+		$ibdmar_link_label = __( 'Acessar', 'ibdmar' );
+	} else {
+		$ibdmar_back_url   = home_url( '/livros/' );
+		$ibdmar_back_label = __( 'Livros', 'ibdmar' );
+		$ibdmar_link_label = __( 'Comprar', 'ibdmar' );
+	}
+	?>
+	<article class="ibdmar-article">
+		<div class="ibdmar-container ibdmar-article__inner">
+			<nav class="ibdmar-article__breadcrumb">
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Início', 'ibdmar' ); ?></a>
+				<span aria-hidden="true">›</span>
+				<a href="<?php echo esc_url( $ibdmar_back_url ); ?>"><?php echo esc_html( $ibdmar_back_label ); ?></a>
+			</nav>
+
+			<h1 class="ibdmar-article__title"><?php the_title(); ?></h1>
+			<?php if ( $ibdmar_autor ) : ?>
+				<p class="ibdmar-article__subtitle"><?php echo esc_html( $ibdmar_autor ); ?></p>
+			<?php elseif ( $ibdmar_duracao ) : ?>
+				<p class="ibdmar-article__subtitle"><?php echo esc_html( $ibdmar_duracao ); ?></p>
+			<?php elseif ( $ibdmar_edicao ) : ?>
+				<p class="ibdmar-article__subtitle"><?php echo esc_html( $ibdmar_edicao ); ?></p>
+			<?php endif; ?>
+
+			<?php if ( has_post_thumbnail() ) : ?>
+				<div class="ibdmar-article__media"><?php the_post_thumbnail( 'large' ); ?></div>
+			<?php endif; ?>
+
+			<div class="ibdmar-article__content entry-content"><?php the_content(); ?></div>
+
+			<?php if ( $ibdmar_link ) : ?>
+				<a href="<?php echo esc_url( $ibdmar_link ); ?>" class="ibdmar-btn ibdmar-btn--secondary" target="_blank" rel="noopener">
+					<?php echo esc_html( $ibdmar_link_label ); ?>
+				</a>
+			<?php endif; ?>
+		</div>
+	</article>
+	<?php
+endwhile;
+
+get_footer();

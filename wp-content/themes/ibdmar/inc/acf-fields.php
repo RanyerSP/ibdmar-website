@@ -146,85 +146,10 @@ function ibdmar_acf_apoio_permanente_fields() {
 	);
 }
 
-add_action( 'acf/init', 'ibdmar_acf_livro_fields' );
-
-function ibdmar_acf_livro_fields() {
-	acf_add_local_field_group(
-		array(
-			'key'      => 'group_ibdmar_livro',
-			'title'    => __( 'Livro — Detalhes', 'ibdmar' ),
-			'fields'   => array(
-				array(
-					'key'   => 'field_ibdmar_livro_autor',
-					'label' => __( 'Autor(es)', 'ibdmar' ),
-					'name'  => 'autor',
-					'type'  => 'text',
-				),
-				array(
-					'key'   => 'field_ibdmar_livro_link',
-					'label' => __( 'Link para comprar', 'ibdmar' ),
-					'name'  => 'link_comprar',
-					'type'  => 'url',
-				),
-			),
-			'location' => array(
-				array(
-					array(
-						'param'    => 'post_type',
-						'operator' => '==',
-						'value'    => 'livro',
-					),
-				),
-			),
-		)
-	);
-}
-
-add_action( 'acf/init', 'ibdmar_acf_episodio_fields' );
-
-function ibdmar_acf_episodio_fields() {
-	acf_add_local_field_group(
-		array(
-			'key'      => 'group_ibdmar_episodio',
-			'title'    => __( 'Episódio — Detalhes', 'ibdmar' ),
-			'fields'   => array(
-				array(
-					'key'   => 'field_ibdmar_ep_numero',
-					'label' => __( 'Número do episódio (ex.: EP 12)', 'ibdmar' ),
-					'name'  => 'numero_episodio',
-					'type'  => 'text',
-				),
-				array(
-					'key'   => 'field_ibdmar_ep_convidado',
-					'label' => __( 'Descrição do convidado', 'ibdmar' ),
-					'name'  => 'convidado_descricao',
-					'type'  => 'text',
-				),
-				array(
-					'key'   => 'field_ibdmar_ep_spotify',
-					'label' => __( 'Link do Spotify', 'ibdmar' ),
-					'name'  => 'link_spotify',
-					'type'  => 'url',
-				),
-				array(
-					'key'   => 'field_ibdmar_ep_youtube',
-					'label' => __( 'Link do YouTube', 'ibdmar' ),
-					'name'  => 'link_youtube',
-					'type'  => 'url',
-				),
-			),
-			'location' => array(
-				array(
-					array(
-						'param'    => 'post_type',
-						'operator' => '==',
-						'value'    => 'episodio',
-					),
-				),
-			),
-		)
-	);
-}
+// Livro/Episódio ACF field groups removidos 2026-08-15 — 'livro'/'episodio'
+// não são mais registrados pelo tema, o CPT real 'publicacao' do backend do
+// Marcelo já cobre autor/duracao/edicao_volume/link_externo. Ver
+// ibdmar-project memory (unificação de Publicações).
 
 add_action( 'acf/init', 'ibdmar_acf_evento_fields' );
 

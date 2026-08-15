@@ -118,10 +118,15 @@ function ibdmar_nav_fallback_items() {
 		),
 		array(
 			'label'    => __( 'Publicações', 'ibdmar' ),
-			'url'      => get_post_type_archive_link( 'livro' ) ? get_post_type_archive_link( 'livro' ) : '#',
+			'url'      => ibdmar_nav_translated_url( 'livros', '/livros/' ),
+			// Livros/Podcast agora vêm do CPT real 'publicacao' (backend do
+			// Marcelo), filtrado por tipo_publicacao — ver
+			// page-livros.php/page-podcast.php. "Revista LACJLOS" (3º item do
+			// dropdown no Figma) fica de fora até Ranyer confirmar a URL real
+			// no site da Dom Helder — não inventar o link.
 			'children' => array(
-				array( 'label' => __( 'Livros', 'ibdmar' ), 'url' => get_post_type_archive_link( 'livro' ) ? get_post_type_archive_link( 'livro' ) : '#' ),
-				array( 'label' => __( 'Podcast Ao Mar!', 'ibdmar' ), 'url' => get_post_type_archive_link( 'episodio' ) ? get_post_type_archive_link( 'episodio' ) : '#' ),
+				array( 'label' => __( 'Livros', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'livros', '/livros/' ) ),
+				array( 'label' => __( 'Podcast Ao Mar!', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'podcast', '/podcast/' ) ),
 			),
 		),
 		array(
