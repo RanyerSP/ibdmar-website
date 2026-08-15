@@ -17,9 +17,23 @@ function ibdmar_enqueue_assets() {
 	$css_files = array(
 		'ibdmar-tokens' => '/assets/css/tokens.css',
 		'ibdmar-base'   => '/assets/css/base.css',
-		'ibdmar-header' => '/assets/css/header.css',
-		'ibdmar-footer' => '/assets/css/footer.css',
 	);
+
+	// Painel Administrativo (page-admin-login.php/page-admin-dashboard.php) é
+	// um shell próprio, sem header.php/footer.php do site público — carrega
+	// só tokens/base + o CSS dele mesmo, sem nav.js/newsletter.js.
+	if ( is_page_template( array( 'page-admin-login.php', 'page-admin-dashboard.php' ) ) ) {
+		$css_files['ibdmar-administrativo'] = '/assets/css/administrativo.css';
+		$last_handle = null;
+		foreach ( $css_files as $handle => $path ) {
+			wp_enqueue_style( $handle, get_template_directory_uri() . $path, $last_handle ? array( $last_handle ) : array(), ibdmar_asset_version( $path ) );
+			$last_handle = $handle;
+		}
+		return;
+	}
+
+	$css_files['ibdmar-header'] = '/assets/css/header.css';
+	$css_files['ibdmar-footer'] = '/assets/css/footer.css';
 
 	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) ) {
 		// home.css também define o card de notícia (.ibdmar-card-noticia*),

@@ -1,0 +1,327 @@
+/*
+ * Painel Administrativo — Figma node 686:68 "🔐 Administrativo" (Login +
+ * Dashboard). Cores pixel-sampled dos screenshots do node em 2026-08-15:
+ * sidebar bg = --color-surface-secondary (#f5f1ea, já existente), pílula
+ * ativa = --color-brand-primary-light (#c7d9ff, já existente), badge dos
+ * rascunhos = --color-feedback-warning (#b26a00, já existente). Só o fundo
+ * do alerta (#faebc7) é realmente novo — sem token global equivalente,
+ * escopado localmente como as outras exceções já feitas neste projeto
+ * (ex.: footer.css / rede.css).
+ */
+
+:root {
+	--ibdmar-admin-alert-bg: #faebc7;
+}
+
+body {
+	background: var(--color-background-default);
+}
+
+/* Login */
+
+.ibdmar-admin-login {
+	min-height: 100vh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--color-background-accent);
+	padding: var(--sp-24);
+}
+
+.ibdmar-admin-login__card {
+	width: 100%;
+	max-width: 420px;
+	background: var(--color-surface-primary);
+	border-radius: 12px;
+	padding: var(--sp-48) var(--sp-32);
+	box-shadow: 0 20px 60px rgba(16, 40, 61, 0.25);
+}
+
+.ibdmar-admin-login__eyebrow {
+	margin: 0 0 var(--sp-24);
+	font: var(--text-caption);
+	letter-spacing: 0.06em;
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-admin-login__title {
+	margin: 0 0 var(--sp-24);
+	font: var(--text-h4);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin-login__error {
+	margin: 0 0 var(--sp-16);
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--color-feedback-error) 12%, white);
+	color: var(--color-feedback-error);
+	font: var(--text-caption);
+}
+
+.ibdmar-admin-login__field {
+	margin-bottom: var(--sp-24);
+}
+
+.ibdmar-admin-login__field label {
+	display: block;
+	margin-bottom: var(--sp-8);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin-login__field input {
+	width: 100%;
+	padding: var(--sp-16);
+	border-radius: 6px;
+	border: 1px solid var(--color-border-default);
+	font: var(--text-body-default);
+}
+
+.ibdmar-admin-login__forgot {
+	display: block;
+	margin-bottom: var(--sp-24);
+	font: var(--text-caption);
+	color: var(--color-interactive-link);
+	text-decoration: none;
+}
+
+.ibdmar-admin-login__forgot:hover {
+	text-decoration: underline;
+}
+
+.ibdmar-admin-login__submit {
+	width: 100%;
+	padding: var(--sp-16);
+	border: none;
+	border-radius: 6px;
+	background: var(--color-brand-primary);
+	color: var(--color-text-inverse);
+	font: var(--text-body-emphasis);
+	cursor: pointer;
+}
+
+.ibdmar-admin-login__submit:hover {
+	background: var(--color-brand-primary-hover);
+}
+
+.ibdmar-admin-login__back {
+	display: block;
+	margin-top: var(--sp-24);
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+	text-decoration: none;
+}
+
+.ibdmar-admin-login__back:hover {
+	color: var(--color-text-secondary);
+}
+
+/* Dashboard */
+
+.ibdmar-admin {
+	display: flex;
+	min-height: 100vh;
+}
+
+.ibdmar-admin__sidebar {
+	flex: 0 0 260px;
+	display: flex;
+	flex-direction: column;
+	background: var(--color-surface-secondary);
+	padding: var(--sp-32) var(--sp-24);
+}
+
+.ibdmar-admin__wordmark {
+	margin: 0 0 var(--sp-32);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin__nav {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-4);
+	flex: 1;
+}
+
+.ibdmar-admin__nav-item {
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 6px;
+	color: var(--color-text-secondary);
+	text-decoration: none;
+	font: var(--text-body-default);
+}
+
+.ibdmar-admin__nav-item:hover {
+	background: color-mix(in srgb, var(--color-brand-primary-light) 50%, transparent);
+}
+
+.ibdmar-admin__nav-item.is-active {
+	background: var(--color-brand-primary-light);
+	color: var(--color-brand-primary);
+	font-weight: 600;
+}
+
+.ibdmar-admin__nav-item--exit {
+	margin-top: var(--sp-32);
+}
+
+.ibdmar-admin__main {
+	flex: 1;
+	padding: var(--sp-32) var(--sp-48);
+	overflow-x: auto;
+}
+
+.ibdmar-admin__topbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-bottom: var(--sp-24);
+	margin-bottom: var(--sp-32);
+	border-bottom: 1px solid var(--color-border-default);
+}
+
+.ibdmar-admin__topbar h1 {
+	margin: 0;
+	font: var(--text-h3);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin__user {
+	margin: 0;
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-admin__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: var(--sp-24);
+	margin-bottom: var(--sp-32);
+}
+
+.ibdmar-admin__card {
+	border: 1px solid var(--color-border-default);
+	border-radius: 8px;
+	padding: var(--sp-24);
+}
+
+.ibdmar-admin__card-label {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin__card-desc {
+	margin: 0 0 var(--sp-16);
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-admin__card-link {
+	font: var(--text-caption);
+	color: var(--color-interactive-link);
+	text-decoration: none;
+}
+
+.ibdmar-admin__card-link:hover {
+	text-decoration: underline;
+}
+
+.ibdmar-admin__section {
+	margin-bottom: var(--sp-32);
+}
+
+.ibdmar-admin__section h2 {
+	margin: 0 0 var(--sp-16);
+	font: var(--text-h5);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin__alert {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-8);
+	padding: var(--sp-16);
+	border-radius: 6px;
+	background: var(--ibdmar-admin-alert-bg);
+	margin-bottom: var(--sp-8);
+	font: var(--text-caption);
+	color: var(--color-text-primary);
+}
+
+.ibdmar-admin__alert a {
+	margin-left: auto;
+	color: var(--color-interactive-link);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.ibdmar-admin__alert a:hover {
+	text-decoration: underline;
+}
+
+.ibdmar-admin__rascunhos {
+	border: 1px solid var(--color-border-default);
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.ibdmar-admin__rascunho-row {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+	padding: var(--sp-16);
+	border-bottom: 1px solid var(--color-border-default);
+}
+
+.ibdmar-admin__rascunho-row:last-child {
+	border-bottom: none;
+}
+
+.ibdmar-admin__badge {
+	flex-shrink: 0;
+	padding: var(--sp-4) var(--sp-8);
+	border-radius: 4px;
+	background: var(--color-feedback-warning);
+	color: var(--color-text-inverse);
+	font: var(--text-caption);
+	font-weight: 600;
+}
+
+.ibdmar-admin__rascunho-title {
+	flex: 1;
+	font: var(--text-body-default);
+	color: var(--color-text-primary);
+}
+
+.ibdmar-admin__rascunho-row a {
+	flex-shrink: 0;
+	color: var(--color-interactive-link);
+	text-decoration: none;
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__rascunho-row a:hover {
+	text-decoration: underline;
+}
+
+.ibdmar-admin__empty {
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+}
+
+@media (max-width: 767px) {
+	.ibdmar-admin {
+		flex-direction: column;
+	}
+
+	.ibdmar-admin__sidebar {
+		flex: none;
+	}
+
+	.ibdmar-admin__main {
+		padding: var(--sp-24);
+	}
+}

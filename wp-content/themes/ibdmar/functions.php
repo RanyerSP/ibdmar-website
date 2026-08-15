@@ -19,3 +19,4 @@ require IBDMAR_THEME_DIR . '/inc/class-ibdmar-nav-walker.php';
 require IBDMAR_THEME_DIR . '/inc/nav-fallback.php';
 require IBDMAR_THEME_DIR . '/inc/post-types.php';
 require IBDMAR_THEME_DIR . '/inc/acf-fields.php';
+require IBDMAR_THEME_DIR . '/inc/contact-form.php';

@@ -520,3 +520,57 @@ function ibdmar_acf_memorial_fields() {
 		)
 	);
 }
+
+add_action( 'acf/init', 'ibdmar_acf_mensagem_contato_fields' );
+
+function ibdmar_acf_mensagem_contato_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_mensagem_contato',
+			'title'    => __( 'Mensagem — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'   => 'field_ibdmar_msg_nome',
+					'label' => __( 'Nome', 'ibdmar' ),
+					'name'  => 'nome',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_msg_email',
+					'label' => __( 'E-mail', 'ibdmar' ),
+					'name'  => 'email',
+					'type'  => 'email',
+				),
+				array(
+					'key'   => 'field_ibdmar_msg_assunto',
+					'label' => __( 'Assunto', 'ibdmar' ),
+					'name'  => 'assunto',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_ibdmar_msg_mensagem',
+					'label' => __( 'Mensagem', 'ibdmar' ),
+					'name'  => 'mensagem',
+					'type'  => 'textarea',
+				),
+				array(
+					'key'           => 'field_ibdmar_msg_respondida',
+					'label'         => __( 'Já respondida?', 'ibdmar' ),
+					'name'          => 'respondida',
+					'type'          => 'true_false',
+					'default_value' => 0,
+					'ui'            => 1,
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'mensagem_contato',
+					),
+				),
+			),
+		)
+	);
+}

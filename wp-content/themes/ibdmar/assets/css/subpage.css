@@ -243,6 +243,23 @@
 	margin-bottom: var(--sp-16);
 }
 
+.ibdmar-contact-form__status {
+	margin: 0 0 var(--sp-16);
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 6px;
+	font: var(--text-caption);
+}
+
+.ibdmar-contact-form__status--success {
+	background: color-mix(in srgb, var(--color-feedback-success) 12%, white);
+	color: var(--color-feedback-success);
+}
+
+.ibdmar-contact-form__status--error {
+	background: color-mix(in srgb, var(--color-feedback-error) 12%, white);
+	color: var(--color-feedback-error);
+}
+
 .ibdmar-contact-form .ibdmar-footer__field label {
 	display: block;
 	margin-bottom: var(--sp-8);

@@ -140,5 +140,27 @@ function ibdmar_register_post_types() {
 			'show_in_rest' => true,
 		)
 	);
+
+	// Mensagens do formulário "Fale Conosco" (page-instituto.php) — CPT privado,
+	// alimenta o painel Administrativo (2026-08-15, reabertura do node 686:68
+	// do Figma a pedido do Ranyer). Sem archive/URL pública — só gerenciado
+	// via wp-admin ou o dashboard custom.
+	register_post_type(
+		'mensagem_contato',
+		array(
+			'labels'       => array(
+				'name'          => __( 'Mensagens de Contato', 'ibdmar' ),
+				'singular_name' => __( 'Mensagem de Contato', 'ibdmar' ),
+				'add_new_item'  => __( 'Adicionar Mensagem', 'ibdmar' ),
+				'edit_item'     => __( 'Editar Mensagem', 'ibdmar' ),
+			),
+			'public'       => false,
+			'show_ui'      => true,
+			'menu_icon'    => 'dashicons-email-alt',
+			'has_archive'  => false,
+			'supports'     => array( 'title' ),
+			'show_in_rest' => false,
+		)
+	);
 }
 add_action( 'init', 'ibdmar_register_post_types' );

@@ -165,8 +165,15 @@ get_template_part(
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Fale Conosco', 'ibdmar' ); ?></h2>
 		<div class="ibdmar-contact-grid">
-			<form class="ibdmar-contact-form" method="post" action="#">
+			<form class="ibdmar-contact-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<p class="ibdmar-contact-form__title"><?php esc_html_e( 'Envie uma mensagem', 'ibdmar' ); ?></p>
+				<?php if ( isset( $_GET['contato'] ) && 'sucesso' === $_GET['contato'] ) : ?>
+					<p class="ibdmar-contact-form__status ibdmar-contact-form__status--success"><?php esc_html_e( 'Mensagem enviada com sucesso. Em breve entraremos em contato.', 'ibdmar' ); ?></p>
+				<?php elseif ( isset( $_GET['contato'] ) && 'erro' === $_GET['contato'] ) : ?>
+					<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php esc_html_e( 'Não foi possível enviar sua mensagem. Confira os campos e tente novamente.', 'ibdmar' ); ?></p>
+				<?php endif; ?>
+				<input type="hidden" name="action" value="ibdmar_contato">
+				<?php wp_nonce_field( 'ibdmar_contato', 'ibdmar_contato_nonce' ); ?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-contato-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
 					<input type="text" id="ibdmar-contato-nome" name="nome" placeholder="<?php esc_attr_e( 'Nome completo', 'ibdmar' ); ?>" required>
