@@ -27,15 +27,15 @@ while ( have_posts() ) :
 	$ibdmar_link    = function_exists( 'get_field' ) ? get_field( 'link_externo' ) : '';
 
 	if ( 'podcast' === $ibdmar_tipo_slug ) {
-		$ibdmar_back_url   = home_url( '/podcast/' );
+		$ibdmar_back_url   = ibdmar_nav_translated_url( 'podcast', '/podcast/' );
 		$ibdmar_back_label = __( 'Podcast Ao Mar!', 'ibdmar' );
 		$ibdmar_link_label = __( 'Ouvir', 'ibdmar' );
 	} elseif ( 'revista' === $ibdmar_tipo_slug ) {
-		$ibdmar_back_url   = home_url( '/livros/' );
+		$ibdmar_back_url   = ibdmar_nav_translated_url( 'livros', '/livros/' );
 		$ibdmar_back_label = __( 'Publicações', 'ibdmar' );
 		$ibdmar_link_label = __( 'Acessar', 'ibdmar' );
 	} else {
-		$ibdmar_back_url   = home_url( '/livros/' );
+		$ibdmar_back_url   = ibdmar_nav_translated_url( 'livros', '/livros/' );
 		$ibdmar_back_label = __( 'Livros', 'ibdmar' );
 		$ibdmar_link_label = __( 'Comprar', 'ibdmar' );
 	}

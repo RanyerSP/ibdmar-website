@@ -24,7 +24,7 @@ while ( have_posts() ) :
 			<nav class="ibdmar-article__breadcrumb" aria-label="<?php esc_attr_e( 'Trilha de navegação', 'ibdmar' ); ?>">
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Início', 'ibdmar' ); ?></a>
 				<span aria-hidden="true">›</span>
-				<a href="<?php echo esc_url( home_url( '/noticias/' ) ); ?>"><?php esc_html_e( 'Notícias', 'ibdmar' ); ?></a>
+				<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'noticias', '/noticias/' ) ); ?>"><?php esc_html_e( 'Notícias', 'ibdmar' ); ?></a>
 				<?php if ( $ibdmar_categoria ) : ?>
 					<span aria-hidden="true">›</span>
 					<span><?php echo esc_html( $ibdmar_categoria->name ); ?></span>
