@@ -19,10 +19,12 @@ function ibdmar_enqueue_assets() {
 		'ibdmar-base'   => '/assets/css/base.css',
 	);
 
-	// Painel Administrativo (page-admin-login.php/page-admin-dashboard.php) é
-	// um shell próprio, sem header.php/footer.php do site público — carrega
-	// só tokens/base + o CSS dele mesmo, sem nav.js/newsletter.js.
-	if ( is_page_template( array( 'page-admin-login.php', 'page-admin-dashboard.php' ) ) ) {
+	// Painel Administrativo (page-admin-login.php/page-admin-dashboard.php) e
+	// a tela de login combinada (page-login.php) são um shell próprio, sem
+	// header.php/footer.php do site público — carrega só tokens/base + o CSS
+	// dele mesmo (reaproveitado, mesmas classes .ibdmar-admin-login__*), sem
+	// nav.js/newsletter.js.
+	if ( is_page_template( array( 'page-admin-login.php', 'page-admin-dashboard.php', 'page-login.php' ) ) ) {
 		$css_files['ibdmar-administrativo'] = '/assets/css/administrativo.css';
 		$last_handle = null;
 		foreach ( $css_files as $handle => $path ) {

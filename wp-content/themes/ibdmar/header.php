@@ -56,7 +56,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</nav>
 				<?php endif; ?>
 
-				<a href="#" class="ibdmar-btn ibdmar-btn--primary ibdmar-header__associado">
+				<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ); ?>" class="ibdmar-btn ibdmar-btn--primary ibdmar-header__associado">
 					<?php esc_html_e( 'Associado', 'ibdmar' ); ?>
 				</a>
 			</div>
