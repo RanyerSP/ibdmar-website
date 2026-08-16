@@ -414,6 +414,84 @@
 	}
 }
 
+/* Login (node 460:305 "Associados · Login") */
+
+.ibdmar-login-card {
+	max-width: 420px;
+	margin: 0 auto;
+	padding: var(--sp-48) var(--sp-32);
+	border: 1px solid var(--color-border-default);
+	border-radius: 12px;
+	background: var(--color-surface-primary);
+}
+
+.ibdmar-login-card__title {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-h4);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-login-card__subtitle {
+	margin: 0 0 var(--sp-24);
+	color: var(--color-text-secondary);
+	font: var(--text-body-default);
+}
+
+.ibdmar-login-card__form .ibdmar-footer__field {
+	margin-bottom: var(--sp-24);
+}
+
+.ibdmar-login-card__form .ibdmar-footer__field label {
+	display: block;
+	margin-bottom: var(--sp-8);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-login-card__form .ibdmar-footer__field input {
+	width: 100%;
+	padding: var(--sp-16);
+	border-radius: 6px;
+	border: 1px solid var(--color-border-default);
+	background: var(--color-surface-primary);
+	color: var(--color-text-primary);
+	font: var(--text-body-default);
+	font-family: inherit;
+}
+
+.ibdmar-login-card__forgot {
+	display: block;
+	margin-bottom: var(--sp-24);
+	font: var(--text-caption);
+	color: var(--color-interactive-link);
+	text-decoration: none;
+}
+
+.ibdmar-login-card__forgot:hover {
+	text-decoration: underline;
+}
+
+.ibdmar-login-card__submit {
+	width: 100%;
+	text-align: center;
+}
+
+.ibdmar-login-card__signup {
+	margin: var(--sp-24) 0 0;
+	text-align: center;
+	color: var(--color-text-secondary);
+	font: var(--text-caption);
+}
+
+.ibdmar-login-card__signup a {
+	color: var(--color-interactive-link);
+	text-decoration: none;
+}
+
+.ibdmar-login-card__signup a:hover {
+	text-decoration: underline;
+}
+
 @media (max-width: 767px) {
 	.ibdmar-people-grid,
 	.ibdmar-pilares-grid {

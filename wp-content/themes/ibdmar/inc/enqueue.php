@@ -19,12 +19,13 @@ function ibdmar_enqueue_assets() {
 		'ibdmar-base'   => '/assets/css/base.css',
 	);
 
-	// Painel Administrativo (page-admin-login.php/page-admin-dashboard.php) e
-	// a tela de login combinada (page-login.php) são um shell próprio, sem
-	// header.php/footer.php do site público — carrega só tokens/base + o CSS
-	// dele mesmo (reaproveitado, mesmas classes .ibdmar-admin-login__*), sem
-	// nav.js/newsletter.js.
-	if ( is_page_template( array( 'page-admin-login.php', 'page-admin-dashboard.php', 'page-login.php' ) ) ) {
+	// Painel Administrativo (page-admin-login.php/page-admin-dashboard.php) é
+	// um shell próprio, sem header.php/footer.php do site público — carrega
+	// só tokens/base + o CSS dele mesmo, sem nav.js/newsletter.js.
+	// page-login.php NÃO entra aqui (mudou 2026-08-15, alinhando com o Figma
+	// real node 460:305): usa o chrome público normal, mesmo padrão das
+	// outras páginas internas — ver o bloco $ibdmar_subpage_templates abaixo.
+	if ( is_page_template( array( 'page-admin-login.php', 'page-admin-dashboard.php' ) ) ) {
 		$css_files['ibdmar-administrativo'] = '/assets/css/administrativo.css';
 		$last_handle = null;
 		foreach ( $css_files as $handle => $path ) {
@@ -43,7 +44,7 @@ function ibdmar_enqueue_assets() {
 		$css_files['ibdmar-home'] = '/assets/css/home.css';
 	}
 
-	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-noticias.php', 'page-rede.php', 'page-associados.php', 'page-livros.php', 'page-podcast.php' );
+	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-noticias.php', 'page-rede.php', 'page-associados.php', 'page-livros.php', 'page-podcast.php', 'page-login.php' );
 	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( 'evento' ) || is_singular( array( 'evento', 'memorial' ) ) ) {
 		// subpage-hero.php (breadcrumb + título sobre foto) é usado pelas
 		// páginas de listagem e pela Galeria do Evento — mas não pelas telas

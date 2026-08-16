@@ -2,10 +2,20 @@
 /**
  * Template Name: Login
  *
- * Tela de login única para associado e administrativo, 2026-08-15 — o botão
+ * Login único para associado e administrativo, 2026-08-15 — o botão
  * "Associado" da barra utilitária (header.php) apontava para "#" até agora;
  * Ranyer pediu que já apontasse para uma tela de login real, valendo tanto
- * para associado quanto para admin (ver decisão registrada em memória).
+ * para associado quanto para admin (decisão registrada em memória: login
+ * único, staff vai pro Painel Administrativo, o resto vai pra Associados).
+ *
+ * Reconstruído no mesmo dia para bater com o Figma real — node 460:305
+ * "Associados · Login" (grupo 147:2), não a tela do Administrativo. Achado
+ * numa revisão pedida pelo Ranyer: a primeira versão tinha reaproveitado o
+ * visual do Administrativo (shell em branco, sem header/footer) em vez de
+ * puxar esse node. Este arquivo usa o chrome público normal (header/footer +
+ * subpage-hero, mesmo padrão de Instituto/Estatuto/Associados) e o texto do
+ * cartão vem direto do Figma ("Acesse sua conta" / "Entre com seu e-mail e
+ * senha cadastrados." / "Ainda não é associado? Associe-se").
  *
  * Autentica contra usuários reais do WordPress (wp_signon), sem a exigência
  * de 'edit_posts' que page-admin-login.php tem — aqui qualquer login válido
@@ -23,8 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ibdmar_dashboard_url  = home_url( '/administrativo/painel/' );
-$ibdmar_associado_url  = ibdmar_nav_translated_url( 'associados', '/associados/' );
+$ibdmar_dashboard_url = home_url( '/administrativo/painel/' );
+$ibdmar_associado_url = ibdmar_nav_translated_url( 'associados', '/associados/' );
 
 if ( is_user_logged_in() ) {
 	wp_safe_redirect( current_user_can( 'edit_posts' ) ? $ibdmar_dashboard_url : $ibdmar_associado_url );
@@ -53,33 +63,52 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_login_nonce'
 	}
 }
 
-get_header( 'blank' );
+get_header();
+
+get_template_part(
+	'template-parts/sections/subpage-hero',
+	null,
+	array(
+		'title'  => __( 'Login', 'ibdmar' ),
+		'parent' => array(
+			'label' => __( 'Associados', 'ibdmar' ),
+			'url'   => $ibdmar_associado_url,
+		),
+	)
+);
 ?>
-<div class="ibdmar-admin-login">
-	<div class="ibdmar-admin-login__card">
-		<p class="ibdmar-admin-login__eyebrow"><?php esc_html_e( 'IBDMAR', 'ibdmar' ); ?></p>
-		<h1 class="ibdmar-admin-login__title"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></h1>
 
-		<?php if ( $ibdmar_login_erro ) : ?>
-			<p class="ibdmar-admin-login__error"><?php echo esc_html( $ibdmar_login_erro ); ?></p>
-		<?php endif; ?>
+<section class="ibdmar-page-section">
+	<div class="ibdmar-container">
+		<div class="ibdmar-login-card">
+			<h2 class="ibdmar-login-card__title"><?php esc_html_e( 'Acesse sua conta', 'ibdmar' ); ?></h2>
+			<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Entre com seu e-mail e senha cadastrados.', 'ibdmar' ); ?></p>
 
-		<form method="post" action="">
-			<?php wp_nonce_field( 'ibdmar_login', 'ibdmar_login_nonce' ); ?>
-			<div class="ibdmar-admin-login__field">
-				<label for="ibdmar-login-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-				<input type="text" id="ibdmar-login-email" name="email" placeholder="seu@email.com" required autofocus>
-			</div>
-			<div class="ibdmar-admin-login__field">
-				<label for="ibdmar-login-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
-				<input type="password" id="ibdmar-login-senha" name="senha" placeholder="********" required>
-			</div>
-			<a class="ibdmar-admin-login__forgot" href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
-			<button type="submit" class="ibdmar-admin-login__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>
-		</form>
+			<?php if ( $ibdmar_login_erro ) : ?>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_login_erro ); ?></p>
+			<?php endif; ?>
 
-		<a class="ibdmar-admin-login__back" href="<?php echo esc_url( $ibdmar_associado_url ); ?>">← <?php esc_html_e( 'Ainda não é associado? Conheça os benefícios', 'ibdmar' ); ?></a>
+			<form class="ibdmar-login-card__form" method="post" action="">
+				<?php wp_nonce_field( 'ibdmar_login', 'ibdmar_login_nonce' ); ?>
+				<div class="ibdmar-footer__field">
+					<label for="ibdmar-login-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
+					<input type="text" id="ibdmar-login-email" name="email" placeholder="seu@email.com" required autofocus>
+				</div>
+				<div class="ibdmar-footer__field">
+					<label for="ibdmar-login-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
+					<input type="password" id="ibdmar-login-senha" name="senha" placeholder="********" required>
+				</div>
+				<a class="ibdmar-login-card__forgot" href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
+				<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>
+			</form>
+
+			<p class="ibdmar-login-card__signup">
+				<?php esc_html_e( 'Ainda não é associado?', 'ibdmar' ); ?>
+				<a href="<?php echo esc_url( $ibdmar_associado_url ); ?>"><?php esc_html_e( 'Associe-se', 'ibdmar' ); ?></a>
+			</p>
+		</div>
 	</div>
-</div>
+</section>
+
 <?php
-get_footer( 'blank' );
+get_footer();
