@@ -1,3 +1,4 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: IBDMAR theme\n"
@@ -112,11 +113,19 @@ msgstr "He leído y acepto la Política de Privacidad"
 msgid "Assinar"
 msgstr "Suscribirse"
 
-msgid "Instituto Brasileiro de Direito do Mar — associação técnico-científica fundada em 2015."
-msgstr "Instituto Brasileño de Derecho del Mar — asociación técnico-científica fundada en 2015."
+msgid ""
+"Instituto Brasileiro de Direito do Mar — associação técnico-científica "
+"fundada em 2015."
+msgstr ""
+"Instituto Brasileño de Derecho del Mar — asociación técnico-científica "
+"fundada en 2015."
 
-msgid "Instituto Brasileiro de Direito do Mar — (endereço institucional a confirmar)."
-msgstr "Instituto Brasileño de Derecho del Mar — (dirección institucional por confirmar)."
+msgid ""
+"Instituto Brasileiro de Direito do Mar — (endereço institucional a "
+"confirmar)."
+msgstr ""
+"Instituto Brasileño de Derecho del Mar — (dirección institucional por "
+"confirmar)."
 
 msgid "Todos os direitos reservados."
 msgstr "Todos los derechos reservados."
@@ -190,8 +199,12 @@ msgstr "Instituciones que sostienen continuamente las actividades del IBDMar."
 msgid "Documentos Oficiais"
 msgstr "Documentos Oficiales"
 
-msgid "Acesse o estatuto do IBDMar e todas as portarias e comunicados oficiais em uma página dedicada."
-msgstr "Acceda al estatuto del IBDMar y a todas las resoluciones y comunicados oficiales en una página dedicada."
+msgid ""
+"Acesse o estatuto do IBDMar e todas as portarias e comunicados oficiais em "
+"uma página dedicada."
+msgstr ""
+"Acceda al estatuto del IBDMar y a todas las resoluciones y comunicados "
+"oficiales en una página dedicada."
 
 msgid "Acessar página"
 msgstr "Ir a la página"
@@ -232,8 +245,10 @@ msgstr "Visor del Estatuto Social"
 msgid "Arquivo do Estatuto ainda não enviado."
 msgstr "El archivo del Estatuto aún no ha sido cargado."
 
-msgid "Banco de documentos oficiais do IBDMar. Clique para visualizar ou baixar."
-msgstr "Banco de documentos oficiales del IBDMar. Haga clic para ver o descargar."
+msgid ""
+"Banco de documentos oficiais do IBDMar. Clique para visualizar ou baixar."
+msgstr ""
+"Banco de documentos oficiales del IBDMar. Haga clic para ver o descargar."
 
 msgid "Baixar arquivo"
 msgstr "Descargar archivo"
@@ -244,8 +259,12 @@ msgstr "Sobre el IBDMar"
 msgid "Conheça o Instituto"
 msgstr "Conozca el Instituto"
 
-msgid "Volte para a página do Instituto: quem somos, história, missão, diretoria e membros."
-msgstr "Vuelva a la página del Instituto: quiénes somos, historia, misión, directorio y miembros."
+msgid ""
+"Volte para a página do Instituto: quem somos, história, missão, diretoria e "
+"membros."
+msgstr ""
+"Vuelva a la página del Instituto: quiénes somos, historia, misión, "
+"directorio y miembros."
 
 msgid "← Ir para o Instituto"
 msgstr "← Ir al Instituto"
@@ -271,8 +290,12 @@ msgstr "Socios y patrocinadores de este congreso."
 msgid "Comprar"
 msgstr "Comprar"
 
-msgid "Obras publicadas e apoiadas pelo IBDMar sobre o Direito do Mar e temas correlatos."
-msgstr "Obras publicadas y apoyadas por el IBDMar sobre el Derecho del Mar y temas relacionados."
+msgid ""
+"Obras publicadas e apoiadas pelo IBDMar sobre o Direito do Mar e temas "
+"correlatos."
+msgstr ""
+"Obras publicadas y apoyadas por el IBDMar sobre el Derecho del Mar y temas "
+"relacionados."
 
 msgid "Nenhum livro cadastrado ainda."
 msgstr "Aún no hay libros registrados."
@@ -283,8 +306,12 @@ msgstr "Ver galería y actas"
 msgid "Nenhum congresso cadastrado ainda."
 msgstr "Aún no hay congresos registrados."
 
-msgid "Conversas sobre o Direito do Mar, os oceanos e a Amazônia Azul com pesquisadores e convidados especiais."
-msgstr "Conversaciones sobre el Derecho del Mar, los océanos y la Amazonia Azul con investigadores e invitados especiales."
+msgid ""
+"Conversas sobre o Direito do Mar, os oceanos e a Amazônia Azul com "
+"pesquisadores e convidados especiais."
+msgstr ""
+"Conversaciones sobre el Derecho del Mar, los océanos y la Amazonia Azul con "
+"investigadores e invitados especiales."
 
 msgid "Nenhum episódio publicado ainda."
 msgstr "Aún no hay episodios publicados."
@@ -331,8 +358,15 @@ msgstr "Derecho del Mar · Investigación · Diplomacia"
 msgid "Pelos oceanos do Brasil e do mundo, conhecimento que navega."
 msgstr "Por los océanos de Brasil y del mundo, conocimiento que navega."
 
-msgid "Há mais de duas décadas, o IBDMar produz e divulga pesquisas, congrega especialistas e promove o diálogo institucional sobre o Direito do Mar — pilar da soberania, da sustentabilidade e da cooperação internacional."
-msgstr "Desde hace más de dos décadas, el IBDMar produce y difunde investigaciones, reúne a especialistas y promueve el diálogo institucional sobre el Derecho del Mar — pilar de la soberanía, la sostenibilidad y la cooperación internacional."
+msgid ""
+"Há mais de duas décadas, o IBDMar produz e divulga pesquisas, congrega "
+"especialistas e promove o diálogo institucional sobre o Direito do Mar — "
+"pilar da soberania, da sustentabilidade e da cooperação internacional."
+msgstr ""
+"Desde hace más de dos décadas, el IBDMar produce y difunde investigaciones, "
+"reúne a especialistas y promueve el diálogo institucional sobre el Derecho "
+"del Mar — pilar de la soberanía, la sostenibilidad y la cooperación "
+"internacional."
 
 msgid "Abertura do Congresso IBDMar 2024"
 msgstr "Apertura del Congreso IBDMar 2024"
@@ -347,7 +381,8 @@ msgid "LACJLOS: chamada de submissões"
 msgstr "LACJLOS: convocatoria de trabajos"
 
 msgid "@ibdmar_bilos · 800 inscritos · 46 vídeos · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · 800 suscriptores · 46 vídeos · Canal oficial del IBDMAR"
+msgstr ""
+"@ibdmar_bilos · 800 suscriptores · 46 vídeos · Canal oficial del IBDMAR"
 
 msgid "Inscreva-se"
 msgstr "Suscribirse"
@@ -375,3 +410,74 @@ msgstr "Asóciese ahora"
 
 msgid "Nenhum conteúdo encontrado."
 msgstr "No se encontró contenido."
+
+msgid "Acesse sua conta"
+msgstr "Accede a tu cuenta"
+
+msgid "Entre com seu e-mail e senha cadastrados."
+msgstr "Inicia sesión con tu correo electrónico y contraseña registrados."
+
+msgid "Senha"
+msgstr "Contraseña"
+
+msgid "Esqueci minha senha"
+msgstr "Olvidé mi contraseña"
+
+msgid "Entrar"
+msgstr "Entrar"
+
+msgid "Login"
+msgstr "Iniciar sesión"
+
+msgid "Ainda não é associado?"
+msgstr "¿Aún no eres asociado?"
+
+msgid "Associe-se"
+msgstr "Asóciate"
+
+msgid "E-mail ou senha incorretos."
+msgstr "Correo electrónico o contraseña incorrectos."
+
+msgid "Sessão expirada, tente novamente."
+msgstr "Sesión expirada, inténtalo de nuevo."
+
+msgid "Esta conta não tem acesso ao painel administrativo."
+msgstr "Esta cuenta no tiene acceso al panel administrativo."
+
+msgid "Voltar ao site"
+msgstr "Volver al sitio"
+
+msgid "Portaria nº %s"
+msgstr "Resolución n.º %s"
+
+msgid "Comunicado — %s"
+msgstr "Comunicado — %s"
+
+msgid "Ouvir"
+msgstr "Escuchar"
+
+msgid "Acessar"
+msgstr "Acceder"
+
+msgid "Currículo Lattes ↗"
+msgstr "Currículo Lattes ↗"
+
+msgid "Enviando…"
+msgstr "Enviando…"
+
+msgid "Inscrição confirmada! Obrigado."
+msgstr "¡Inscripción confirmada! Gracias."
+
+msgid "Este e-mail já está inscrito."
+msgstr "Este correo electrónico ya está inscrito."
+
+msgid "Não foi possível concluir a inscrição. Tente novamente."
+msgstr "No fue posible completar la inscripción. Inténtalo de nuevo."
+
+msgid ""
+"Não foi possível enviar sua mensagem. Confira os campos e tente novamente."
+msgstr ""
+"No fue posible enviar tu mensaje. Revisa los campos e inténtalo de nuevo."
+
+msgid "Mensagem enviada com sucesso. Em breve entraremos em contato."
+msgstr "Mensaje enviado con éxito. Pronto nos pondremos en contacto."
