@@ -33,23 +33,14 @@ function ibdmar_register_post_types() {
 	// 'diretoria'/etc.), então o tema só consome, não é mais dono. Ver
 	// ibdmar-project memory.
 
-	register_post_type(
-		'memorial',
-		array(
-			'labels'       => array(
-				'name'          => __( 'Memoriais', 'ibdmar' ),
-				'singular_name' => __( 'Memorial', 'ibdmar' ),
-				'add_new_item'  => __( 'Adicionar Memorial', 'ibdmar' ),
-				'edit_item'     => __( 'Editar Memorial', 'ibdmar' ),
-			),
-			'public'       => true,
-			'menu_icon'    => 'dashicons-groups',
-			'has_archive'  => false,
-			'rewrite'      => array( 'slug' => 'memorial' ),
-			'supports'     => array( 'title', 'thumbnail' ),
-			'show_in_rest' => true,
-		)
-	);
+	// 'memorial' também NÃO é registrado aqui (removido 2026-08-16) — achado
+	// durante a auditoria de tradução: essa entrada tinha ficado esquecida
+	// quando 'evento'/'livro'/'membro_rede' foram migrados pro mu-plugin do
+	// Marcelo em 2026-08-12. Como os dois `register_post_type('memorial', ...)`
+	// disparavam no hook 'init', o do tema (sem 'editor' nos supports, sem
+	// show_in_rest) sobrescrevia o do mu-plugin por rodar depois — na prática
+	// isso tirava o campo de conteúdo da tela de edição dos Memoriais no
+	// wp-admin e derrubava a exposição via REST. Ver ibdmar-project memory.
 
 	// Abaixo: CPTs criados 2026-08-12 pra substituir campos "repeater" que
 	// não são editáveis sem ACF PRO (nenhum ambiente tem) — mesmo padrão que
