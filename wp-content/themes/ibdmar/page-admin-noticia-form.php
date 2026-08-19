@@ -1,0 +1,149 @@
+<?php
+/**
+ * Template Name: Administrativo — Notícia (Formulário)
+ *
+ * Formulário de Notícia — Figma node 694:68, canvas "🔐 Administrativo".
+ * Cria/edita um post real do CPT 'noticia' (backend do Marcelo). Dois campos
+ * do mockup do Figma não têm campo real no backend e foram deixados de fora
+ * de propósito, em vez de inventar armazenamento pra eles (mesma regra do
+ * projeto desde sempre — ver ibdmar-project memory):
+ *   - "Subtítulo": só existe 'resumo' no schema real; usar um campo só.
+ *   - "Relacionados" (tags de notícias relacionadas): nenhum campo/relação
+ *     equivalente existe no CPT 'noticia'.
+ * "Idiomas" também fica só como indicador (qual idioma esta notícia É),
+ * não como criador de tradução — isso continua sendo feito via o "+" do
+ * Polylang no wp-admin ou pelo painel de Auditoria de Tradução já existente.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	wp_safe_redirect( home_url( '/administrativo/' ) );
+	exit;
+}
+
+$ibdmar_current_user = wp_get_current_user();
+$ibdmar_post_id       = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
+$ibdmar_post          = $ibdmar_post_id ? get_post( $ibdmar_post_id ) : null;
+$ibdmar_editing       = $ibdmar_post && 'noticia' === $ibdmar_post->post_type;
+
+$ibdmar_titulo   = $ibdmar_editing ? $ibdmar_post->post_title : '';
+$ibdmar_resumo   = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'resumo', $ibdmar_post_id ) : '';
+$ibdmar_conteudo = $ibdmar_editing ? $ibdmar_post->post_content : '';
+$ibdmar_status   = $ibdmar_editing ? $ibdmar_post->post_status : 'draft';
+$ibdmar_cat_atual = $ibdmar_editing ? wp_get_post_terms( $ibdmar_post_id, 'categoria_noticia', array( 'fields' => 'ids' ) ) : array();
+$ibdmar_capa_id  = $ibdmar_editing ? get_post_thumbnail_id( $ibdmar_post_id ) : 0;
+$ibdmar_lang     = $ibdmar_editing && function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $ibdmar_post_id ) : ( function_exists( 'pll_default_language' ) ? pll_default_language() : '' );
+
+$ibdmar_categorias = get_terms(
+	array(
+		'taxonomy'   => 'categoria_noticia',
+		'hide_empty' => false,
+		'lang'       => '',
+	)
+);
+
+get_header( 'blank' );
+?>
+<div class="ibdmar-admin">
+	<?php get_template_part( 'template-parts/admin/sidebar', null, array( 'active' => 'noticias' ) ); ?>
+
+	<main class="ibdmar-admin__main">
+		<header class="ibdmar-admin__topbar">
+			<h1><?php echo $ibdmar_editing ? esc_html__( 'Editar Notícia', 'ibdmar' ) : esc_html__( 'Nova Notícia', 'ibdmar' ); ?></h1>
+			<p class="ibdmar-admin__user"><?php echo esc_html( $ibdmar_current_user->display_name ); ?></p>
+		</header>
+
+		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/noticias/' ) ); ?>">← <?php esc_html_e( 'Voltar para Notícias', 'ibdmar' ); ?></a>
+
+		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+		<?php endif; ?>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
+			<input type="hidden" name="action" value="ibdmar_admin_noticia_save">
+			<input type="hidden" name="post_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
+			<?php wp_nonce_field( 'ibdmar_admin_noticia_save', 'ibdmar_admin_noticia_nonce' ); ?>
+
+			<div class="ibdmar-admin__form-columns">
+				<div class="ibdmar-admin__form-col-main">
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-titulo"><?php esc_html_e( 'Título da notícia', 'ibdmar' ); ?></label>
+						<input type="text" id="ibdmar-titulo" name="titulo" required value="<?php echo esc_attr( $ibdmar_titulo ); ?>" placeholder="<?php esc_attr_e( 'Ex.: IBDMar participa de congresso internacional', 'ibdmar' ); ?>">
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-resumo"><?php esc_html_e( 'Resumo', 'ibdmar' ); ?></label>
+						<textarea id="ibdmar-resumo" name="resumo" rows="3" placeholder="<?php esc_attr_e( 'Texto curto usado nos cards e na listagem', 'ibdmar' ); ?>"><?php echo esc_textarea( $ibdmar_resumo ); ?></textarea>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-conteudo"><?php esc_html_e( 'Texto completo', 'ibdmar' ); ?></label>
+						<?php
+						wp_editor(
+							$ibdmar_conteudo,
+							'ibdmar_conteudo',
+							array(
+								'textarea_name' => 'conteudo',
+								'media_buttons' => false,
+								'teeny'         => true,
+								'textarea_rows' => 14,
+							)
+						);
+						?>
+					</div>
+				</div>
+
+				<div class="ibdmar-admin__form-col-meta">
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__upload">
+							<?php if ( $ibdmar_capa_id ) : ?>
+								<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
+							<?php else : ?>
+								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
+							<?php endif; ?>
+							<input type="file" name="capa" accept="image/*">
+						</div>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-categoria"><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></label>
+						<select id="ibdmar-categoria" name="categoria">
+							<option value=""><?php esc_html_e( 'Selecione…', 'ibdmar' ); ?></option>
+							<?php foreach ( $ibdmar_categorias as $ibdmar_term ) : ?>
+								<option value="<?php echo esc_attr( $ibdmar_term->term_id ); ?>" <?php selected( in_array( $ibdmar_term->term_id, $ibdmar_cat_atual, true ) ); ?>><?php echo esc_html( $ibdmar_term->name ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Idioma', 'ibdmar' ); ?></label>
+						<p class="ibdmar-admin__lang-current"><?php echo esc_html( strtoupper( $ibdmar_lang ?: '—' ) ); ?></p>
+						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Traduções são criadas pelo wp-admin (ícone "+" na tela de tradução) ou revisadas na Auditoria de Tradução.', 'ibdmar' ); ?></p>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__pill-choice">
+							<label class="ibdmar-admin__pill-option">
+								<input type="radio" name="status" value="draft" <?php checked( $ibdmar_status, 'draft' ); ?>>
+								<span><?php esc_html_e( 'Rascunho', 'ibdmar' ); ?></span>
+							</label>
+							<label class="ibdmar-admin__pill-option">
+								<input type="radio" name="status" value="publish" <?php checked( $ibdmar_status, 'publish' ); ?>>
+								<span><?php esc_html_e( 'Publicado', 'ibdmar' ); ?></span>
+							</label>
+						</div>
+					</div>
+
+					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__form-submit"><?php esc_html_e( 'Salvar', 'ibdmar' ); ?></button>
+				</div>
+			</div>
+		</form>
+	</main>
+</div>
+<?php
+get_footer( 'blank' );

@@ -1,0 +1,139 @@
+<?php
+/**
+ * Template Name: Administrativo — Notícias
+ *
+ * Lista de Notícias — Figma node 690:68, canvas "🔐 Administrativo". Primeira
+ * seção do painel administrativo próprio construída além de Login/Dashboard
+ * (decisão 2026-08-19: Ranyer pediu formulários próprios em vez de linkar
+ * direto pro wp-admin — ver ibdmar-project memory). Dados 100% reais, mesmo
+ * CPT 'noticia' que já alimenta /noticias/ no site público.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	wp_safe_redirect( home_url( '/administrativo/' ) );
+	exit;
+}
+
+$ibdmar_current_user = wp_get_current_user();
+
+$ibdmar_search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+$ibdmar_cat    = isset( $_GET['categoria'] ) ? sanitize_text_field( wp_unslash( $_GET['categoria'] ) ) : '';
+
+$ibdmar_query_args = array(
+	'post_type'      => 'noticia',
+	'post_status'    => array( 'publish', 'draft' ),
+	'posts_per_page' => -1,
+	'orderby'        => 'date',
+	'order'          => 'DESC',
+	'lang'           => '', // lista TODAS as línguas, não só a do admin.
+);
+if ( $ibdmar_search ) {
+	$ibdmar_query_args['s'] = $ibdmar_search;
+}
+if ( $ibdmar_cat ) {
+	$ibdmar_query_args['tax_query'] = array(
+		array(
+			'taxonomy' => 'categoria_noticia',
+			'field'    => 'slug',
+			'terms'    => $ibdmar_cat,
+		),
+	);
+}
+
+$ibdmar_noticias = get_posts( $ibdmar_query_args );
+
+$ibdmar_categorias = get_terms(
+	array(
+		'taxonomy'   => 'categoria_noticia',
+		'hide_empty' => false,
+		'lang'       => '',
+	)
+);
+
+$ibdmar_idiomas = function_exists( 'pll_languages_list' ) ? pll_languages_list( array( 'fields' => 'slug' ) ) : array();
+
+get_header( 'blank' );
+?>
+<div class="ibdmar-admin">
+	<?php get_template_part( 'template-parts/admin/sidebar', null, array( 'active' => 'noticias' ) ); ?>
+
+	<main class="ibdmar-admin__main">
+		<header class="ibdmar-admin__topbar">
+			<h1><?php esc_html_e( 'Notícias', 'ibdmar' ); ?></h1>
+			<p class="ibdmar-admin__user"><?php echo esc_html( $ibdmar_current_user->display_name ); ?></p>
+		</header>
+
+		<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
+			<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Notícia salva com sucesso.', 'ibdmar' ); ?></div>
+			<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Notícia movida para a lixeira.', 'ibdmar' ); ?></div>
+			<?php endif; ?>
+		<?php endif; ?>
+
+		<form class="ibdmar-admin__toolbar" method="get" action="<?php echo esc_url( home_url( '/administrativo/noticias/' ) ); ?>">
+			<input type="search" name="s" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar notícia…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
+			<select name="categoria" class="ibdmar-admin__select" onchange="this.form.submit()">
+				<option value=""><?php esc_html_e( 'Todas as categorias', 'ibdmar' ); ?></option>
+				<?php foreach ( $ibdmar_categorias as $ibdmar_term ) : ?>
+					<option value="<?php echo esc_attr( $ibdmar_term->slug ); ?>" <?php selected( $ibdmar_cat, $ibdmar_term->slug ); ?>><?php echo esc_html( $ibdmar_term->name ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--ghost"><?php esc_html_e( 'Filtrar', 'ibdmar' ); ?></button>
+			<a class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__toolbar-cta" href="<?php echo esc_url( home_url( '/administrativo/noticias/formulario/' ) ); ?>"><?php esc_html_e( '+ Nova Notícia', 'ibdmar' ); ?></a>
+		</form>
+
+		<?php if ( $ibdmar_noticias ) : ?>
+			<div class="ibdmar-admin__table-wrap">
+				<table class="ibdmar-admin__table">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
+							<th><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></th>
+							<th><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
+							<th><?php esc_html_e( 'Idiomas', 'ibdmar' ); ?></th>
+							<th><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
+							<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $ibdmar_noticias as $ibdmar_n ) : ?>
+							<?php
+							$ibdmar_terms = get_the_terms( $ibdmar_n->ID, 'categoria_noticia' );
+							$ibdmar_cat_nomes = $ibdmar_terms && ! is_wp_error( $ibdmar_terms ) ? wp_list_pluck( $ibdmar_terms, 'name' ) : array();
+							?>
+							<tr>
+								<td><?php echo esc_html( $ibdmar_n->post_title ? $ibdmar_n->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
+								<td><?php echo esc_html( $ibdmar_cat_nomes ? implode( ', ', $ibdmar_cat_nomes ) : '—' ); ?></td>
+								<td>
+									<span class="ibdmar-admin__pill ibdmar-admin__pill--<?php echo esc_attr( $ibdmar_n->post_status ); ?>">
+										<?php echo 'publish' === $ibdmar_n->post_status ? esc_html__( 'Publicado', 'ibdmar' ) : esc_html__( 'Rascunho', 'ibdmar' ); ?>
+									</span>
+								</td>
+								<td>
+									<?php foreach ( $ibdmar_idiomas as $ibdmar_lang ) : ?>
+										<?php $ibdmar_has_lang = function_exists( 'pll_get_post' ) && pll_get_post( $ibdmar_n->ID, $ibdmar_lang ); ?>
+										<span class="ibdmar-admin__lang<?php echo $ibdmar_has_lang ? ' is-present' : ''; ?>"><?php echo esc_html( strtoupper( $ibdmar_lang ) ); ?></span>
+									<?php endforeach; ?>
+								</td>
+								<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_n->post_date ) ); ?></td>
+								<td class="ibdmar-admin__actions">
+									<a href="<?php echo esc_url( home_url( '/administrativo/noticias/formulario/?post_id=' . $ibdmar_n->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
+									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_noticia_delete&post_id=' . $ibdmar_n->ID ), 'ibdmar_admin_noticia_delete_' . $ibdmar_n->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover esta notícia para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
+								</td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			</div>
+		<?php else : ?>
+			<p class="ibdmar-admin__empty"><?php esc_html_e( 'Nenhuma notícia encontrada.', 'ibdmar' ); ?></p>
+		<?php endif; ?>
+	</main>
+</div>
+<?php
+get_footer( 'blank' );

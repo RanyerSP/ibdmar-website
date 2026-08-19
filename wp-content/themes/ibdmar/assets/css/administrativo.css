@@ -312,6 +312,266 @@ body {
 	font: var(--text-caption);
 }
 
+/* Notícias — Lista (node 690:68) e Formulário (node 694:68) */
+
+.ibdmar-admin__notice {
+	margin-bottom: var(--sp-24);
+	padding: var(--sp-16);
+	border-radius: 6px;
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__notice--success {
+	background: color-mix(in srgb, var(--color-feedback-success) 12%, white);
+	color: var(--color-feedback-success);
+}
+
+.ibdmar-admin__notice--error {
+	background: color-mix(in srgb, var(--color-feedback-error) 12%, white);
+	color: var(--color-feedback-error);
+}
+
+.ibdmar-admin__toolbar {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+	margin-bottom: var(--sp-24);
+}
+
+.ibdmar-admin__search,
+.ibdmar-admin__select {
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 6px;
+	border: 1px solid var(--color-border-default);
+	font: var(--text-body-default);
+}
+
+.ibdmar-admin__search {
+	flex: 1;
+	max-width: 320px;
+}
+
+.ibdmar-admin__toolbar-cta {
+	margin-left: auto;
+	text-decoration: none;
+}
+
+.ibdmar-admin__btn {
+	display: inline-flex;
+	align-items: center;
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 6px;
+	border: 1px solid transparent;
+	font: var(--text-body-emphasis);
+	cursor: pointer;
+}
+
+.ibdmar-admin__btn--primary {
+	background: var(--color-brand-primary);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-admin__btn--primary:hover {
+	background: var(--color-brand-primary-hover);
+}
+
+.ibdmar-admin__btn--ghost {
+	background: transparent;
+	border-color: var(--color-border-default);
+	color: var(--color-text-primary);
+}
+
+.ibdmar-admin__table-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--color-border-default);
+	border-radius: 8px;
+}
+
+.ibdmar-admin__table {
+	width: 100%;
+	border-collapse: collapse;
+	font: var(--text-body-default);
+}
+
+.ibdmar-admin__table th,
+.ibdmar-admin__table td {
+	padding: var(--sp-16);
+	text-align: left;
+	border-bottom: 1px solid var(--color-border-default);
+	white-space: nowrap;
+}
+
+.ibdmar-admin__table th {
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.ibdmar-admin__table tr:last-child td {
+	border-bottom: none;
+}
+
+.ibdmar-admin__pill {
+	display: inline-flex;
+	padding: var(--sp-4) var(--sp-8);
+	border-radius: 999px;
+	font: var(--text-caption);
+	font-weight: 600;
+}
+
+.ibdmar-admin__pill--publish {
+	background: color-mix(in srgb, var(--color-feedback-success) 15%, white);
+	color: var(--color-feedback-success);
+}
+
+.ibdmar-admin__pill--draft {
+	background: color-mix(in srgb, var(--color-feedback-warning) 15%, white);
+	color: var(--color-feedback-warning);
+}
+
+.ibdmar-admin__lang {
+	display: inline-block;
+	margin-right: var(--sp-8);
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__lang.is-present {
+	color: var(--color-secondary);
+	font-weight: 600;
+}
+
+.ibdmar-admin__actions a {
+	margin-right: var(--sp-16);
+	color: var(--color-interactive-link);
+	text-decoration: none;
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__actions a:hover {
+	text-decoration: underline;
+}
+
+.ibdmar-admin__actions .ibdmar-admin__delete-link {
+	color: var(--color-feedback-error);
+}
+
+.ibdmar-admin__back {
+	display: inline-block;
+	margin-bottom: var(--sp-24);
+	color: var(--color-text-tertiary);
+	text-decoration: none;
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__back:hover {
+	color: var(--color-text-secondary);
+}
+
+.ibdmar-admin__form-columns {
+	display: grid;
+	grid-template-columns: 1fr 300px;
+	gap: var(--sp-48);
+	align-items: start;
+}
+
+.ibdmar-admin__field {
+	margin-bottom: var(--sp-24);
+}
+
+.ibdmar-admin__field label {
+	display: block;
+	margin-bottom: var(--sp-8);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin__field input[type="text"],
+.ibdmar-admin__field textarea,
+.ibdmar-admin__field select {
+	width: 100%;
+	padding: var(--sp-16);
+	border-radius: 6px;
+	border: 1px solid var(--color-border-default);
+	font: var(--text-body-default);
+	font-family: inherit;
+}
+
+.ibdmar-admin__field-hint {
+	margin: var(--sp-8) 0 0;
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__upload {
+	border: 1px dashed var(--color-border-default);
+	border-radius: 8px;
+	padding: var(--sp-16);
+	text-align: center;
+}
+
+.ibdmar-admin__upload-preview {
+	max-width: 100%;
+	border-radius: 6px;
+	margin-bottom: var(--sp-8);
+}
+
+.ibdmar-admin__upload-placeholder {
+	display: block;
+	margin-bottom: var(--sp-8);
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__lang-current {
+	margin: 0;
+	font: var(--text-h5);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin__pill-choice {
+	display: flex;
+	gap: var(--sp-8);
+}
+
+.ibdmar-admin__pill-option {
+	flex: 1;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	padding: var(--sp-8) var(--sp-16) !important;
+	border: 1px solid var(--color-border-default);
+	border-radius: 999px;
+	cursor: pointer;
+	font: var(--text-caption) !important;
+	margin: 0 !important;
+}
+
+.ibdmar-admin__pill-option input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.ibdmar-admin__pill-option:has(input:checked) {
+	background: var(--color-brand-primary-light);
+	border-color: var(--color-brand-primary);
+	color: var(--color-brand-primary);
+	font-weight: 600;
+}
+
+.ibdmar-admin__form-submit {
+	width: 100%;
+	justify-content: center;
+}
+
+@media (max-width: 1023px) {
+	.ibdmar-admin__form-columns {
+		grid-template-columns: 1fr;
+	}
+}
+
 @media (max-width: 767px) {
 	.ibdmar-admin {
 		flex-direction: column;
@@ -323,5 +583,9 @@ body {
 
 	.ibdmar-admin__main {
 		padding: var(--sp-24);
+	}
+
+	.ibdmar-admin__toolbar {
+		flex-wrap: wrap;
 	}
 }

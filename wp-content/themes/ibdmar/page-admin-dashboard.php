@@ -42,7 +42,7 @@ $ibdmar_cards = array(
 	array(
 		'label' => __( 'Notícias', 'ibdmar' ),
 		'desc'  => sprintf( _n( '%d publicada', '%d publicadas', ibdmar_admin_count( 'noticia' ), 'ibdmar' ), ibdmar_admin_count( 'noticia' ) ),
-		'link'  => admin_url( 'edit.php?post_type=noticia' ),
+		'link'  => home_url( '/administrativo/noticias/' ),
 	),
 	array(
 		'label' => __( 'Publicações', 'ibdmar' ),
@@ -138,23 +138,7 @@ $ibdmar_tipo_labels = array(
 get_header( 'blank' );
 ?>
 <div class="ibdmar-admin">
-	<aside class="ibdmar-admin__sidebar">
-		<p class="ibdmar-admin__wordmark"><?php esc_html_e( 'IBDMAR · ADMIN', 'ibdmar' ); ?></p>
-		<nav class="ibdmar-admin__nav">
-			<a class="ibdmar-admin__nav-item is-active" href="<?php echo esc_url( home_url( '/administrativo/painel/' ) ); ?>"><?php esc_html_e( 'Dashboard', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'edit.php?post_type=noticia' ) ); ?>"><?php esc_html_e( 'Notícias', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'edit.php?post_type=publicacao' ) ); ?>"><?php esc_html_e( 'Publicações', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'edit.php?post_type=evento' ) ); ?>"><?php esc_html_e( 'Eventos', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'edit.php?post_type=associado' ) ); ?>"><?php esc_html_e( 'Associados', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'edit.php?post_type=membro_rede' ) ); ?>"><?php esc_html_e( 'Rede Internacional', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'edit.php?post_type=mensagem_contato' ) ); ?>"><?php esc_html_e( 'Mensagens de Contato', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'edit.php?post_type=assinante_newsletter' ) ); ?>"><?php esc_html_e( 'Newsletter', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'upload.php' ) ); ?>"><?php esc_html_e( 'Mídia', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>"><?php esc_html_e( 'Usuários', 'ibdmar' ); ?></a>
-			<a class="ibdmar-admin__nav-item" href="<?php echo esc_url( admin_url( 'options-general.php' ) ); ?>"><?php esc_html_e( 'Configurações', 'ibdmar' ); ?></a>
-		</nav>
-		<a class="ibdmar-admin__nav-item ibdmar-admin__nav-item--exit" href="<?php echo esc_url( wp_logout_url( home_url( '/administrativo/' ) ) ); ?>"><?php esc_html_e( 'Sair', 'ibdmar' ); ?></a>
-	</aside>
+	<?php get_template_part( 'template-parts/admin/sidebar', null, array( 'active' => 'dashboard' ) ); ?>
 
 	<main class="ibdmar-admin__main">
 		<header class="ibdmar-admin__topbar">
@@ -193,7 +177,8 @@ get_header( 'blank' );
 						<div class="ibdmar-admin__rascunho-row">
 							<span class="ibdmar-admin__badge"><?php echo esc_html( $ibdmar_tipo_labels[ $ibdmar_r->post_type ] ?? $ibdmar_r->post_type ); ?></span>
 							<span class="ibdmar-admin__rascunho-title"><?php echo esc_html( $ibdmar_r->post_title ? $ibdmar_r->post_title : __( '(sem título)', 'ibdmar' ) ); ?></span>
-							<a href="<?php echo esc_url( get_edit_post_link( $ibdmar_r->ID ) ); ?>"><?php esc_html_e( 'Continuar editando', 'ibdmar' ); ?> →</a>
+							<?php $ibdmar_r_link = 'noticia' === $ibdmar_r->post_type ? home_url( '/administrativo/noticias/formulario/?post_id=' . $ibdmar_r->ID ) : get_edit_post_link( $ibdmar_r->ID ); ?>
+							<a href="<?php echo esc_url( $ibdmar_r_link ); ?>"><?php esc_html_e( 'Continuar editando', 'ibdmar' ); ?> →</a>
 						</div>
 					<?php endforeach; ?>
 				</div>
