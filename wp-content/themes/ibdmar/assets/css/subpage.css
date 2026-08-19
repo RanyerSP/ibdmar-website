@@ -111,6 +111,33 @@
 	background: var(--color-background-subtle);
 }
 
+/* Corpo de conteúdo (the_content()) reutilizável fora de Notícias — já existia
+   duplicado em noticias.css; aqui fica disponível a qualquer template que
+   carregue subpage.css (Eventos, Publicações, etc.), sem repetir o load. */
+.ibdmar-article__content {
+	color: var(--color-text-secondary);
+}
+
+.ibdmar-article__content p {
+	margin-bottom: var(--sp-16);
+	font: var(--text-body-large);
+}
+
+.ibdmar-article__content blockquote {
+	margin: var(--sp-32) 0;
+	padding: var(--sp-24);
+	border-radius: 8px;
+	background: var(--color-background-subtle);
+	font: var(--text-h5);
+	font-style: italic;
+	color: var(--color-text-heading);
+}
+
+.ibdmar-article__content blockquote p {
+	margin: 0;
+	font: inherit;
+}
+
 /* Diretoria */
 
 .ibdmar-people-grid {

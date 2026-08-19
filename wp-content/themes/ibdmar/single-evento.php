@@ -83,6 +83,14 @@ while ( have_posts() ) :
 		</section>
 	<?php endif; ?>
 
+	<?php if ( trim( strip_tags( get_the_content() ) ) !== '' ) : ?>
+		<section class="ibdmar-page-section">
+			<div class="ibdmar-container ibdmar-article__content">
+				<?php the_content(); ?>
+			</div>
+		</section>
+	<?php endif; ?>
+
 	<?php if ( ! empty( $ibdmar_galeria ) ) : ?>
 		<section class="ibdmar-page-section">
 			<div class="ibdmar-container">
