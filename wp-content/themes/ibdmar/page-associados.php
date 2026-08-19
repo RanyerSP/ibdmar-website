@@ -60,7 +60,7 @@ get_template_part(
 					<div class="ibdmar-benefit-card">
 						<?php echo ibdmar_icon( $ibdmar_beneficio_icone ? $ibdmar_beneficio_icone : 'badge', array( 'size' => 26 ) ); ?>
 						<p class="ibdmar-benefit-card__title"><?php echo esc_html( get_the_title( $ibdmar_beneficio ) ); ?></p>
-						<p class="ibdmar-benefit-card__desc"><?php echo esc_html( $ibdmar_beneficio->post_content ); ?></p>
+						<p class="ibdmar-benefit-card__desc"><?php echo esc_html( wp_strip_all_tags( apply_filters( 'the_content', $ibdmar_beneficio->post_content ) ) ); ?></p>
 					</div>
 				<?php endforeach; ?>
 			</div>

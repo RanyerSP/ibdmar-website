@@ -106,7 +106,7 @@ get_template_part(
 							<?php echo ibdmar_icon( $ibdmar_pilar_icone, array( 'size' => 26, 'class' => 'ibdmar-pilar-card__icon' ) ); ?>
 						<?php endif; ?>
 						<h3 class="ibdmar-pilar-card__title"><?php echo esc_html( get_the_title( $ibdmar_pilar ) ); ?></h3>
-						<p class="ibdmar-pilar-card__desc"><?php echo esc_html( $ibdmar_pilar->post_content ); ?></p>
+						<p class="ibdmar-pilar-card__desc"><?php echo esc_html( wp_strip_all_tags( apply_filters( 'the_content', $ibdmar_pilar->post_content ) ) ); ?></p>
 					</div>
 				<?php endforeach; ?>
 			</div>
