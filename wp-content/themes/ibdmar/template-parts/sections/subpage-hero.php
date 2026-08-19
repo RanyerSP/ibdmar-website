@@ -23,7 +23,11 @@ $ibdmar_parent = $args['parent'] ?? null;
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Início', 'ibdmar' ); ?></a>
 			<span aria-hidden="true">›</span>
 			<?php if ( $ibdmar_parent ) : ?>
-				<a href="<?php echo esc_url( $ibdmar_parent['url'] ); ?>"><?php echo esc_html( $ibdmar_parent['label'] ); ?></a>
+				<?php if ( ! empty( $ibdmar_parent['url'] ) ) : ?>
+					<a href="<?php echo esc_url( $ibdmar_parent['url'] ); ?>"><?php echo esc_html( $ibdmar_parent['label'] ); ?></a>
+				<?php else : ?>
+					<span><?php echo esc_html( $ibdmar_parent['label'] ); ?></span>
+				<?php endif; ?>
 				<span aria-hidden="true">›</span>
 			<?php endif; ?>
 			<span class="ibdmar-breadcrumb__current"><?php echo esc_html( $ibdmar_title ); ?></span>

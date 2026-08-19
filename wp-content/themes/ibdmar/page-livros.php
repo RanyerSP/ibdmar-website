@@ -33,7 +33,10 @@ $ibdmar_livros = new WP_Query(
 get_template_part(
 	'template-parts/sections/subpage-hero',
 	null,
-	array( 'title' => __( 'Livros', 'ibdmar' ) )
+	array(
+		'title'  => __( 'Livros', 'ibdmar' ),
+		'parent' => array( 'label' => __( 'Publicações', 'ibdmar' ) ),
+	)
 );
 ?>
 

@@ -35,7 +35,10 @@ $ibdmar_episodios = new WP_Query(
 get_template_part(
 	'template-parts/sections/subpage-hero',
 	null,
-	array( 'title' => __( 'Podcast Ao Mar!', 'ibdmar' ) )
+	array(
+		'title'  => __( 'Podcast Ao Mar!', 'ibdmar' ),
+		'parent' => array( 'label' => __( 'Publicações', 'ibdmar' ) ),
+	)
 );
 ?>
 
