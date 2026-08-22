@@ -19,10 +19,11 @@
  *
  * Autentica contra usuários reais do WordPress (wp_signon), sem a exigência
  * de 'edit_posts' que page-admin-login.php tem — aqui qualquer login válido
- * é aceito. Depois do login, o destino é decidido pela capacidade real da
- * conta: quem tem 'edit_posts' (staff) vai para o Painel Administrativo,
- * quem não tem vai para a página de Associados (a "Minha Área" logada ainda
- * não existe — fase futura, ver decisão de 2026-08-08 nº 4).
+ * é aceito. Destino pós-login em 3 ramos (Ranyer, 2026-08-22 — antes só
+ * tinha 2, "Minha Área" não existia): (a) staff ('edit_posts') → Painel
+ * Administrativo; (b) tem um post 'associado' vinculado → Minha Área;
+ * (c) logado mas sem associado vinculado → Cadastro, pra completar o
+ * registro.
  *
  * page-admin-login.php continua existindo e funcionando do jeito que está
  * (acesso direto via /administrativo/) — esta tela não o substitui, só
@@ -33,11 +34,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ibdmar_dashboard_url = home_url( '/administrativo/painel/' );
 $ibdmar_associado_url = ibdmar_nav_translated_url( 'associados', '/associados/' );
+$ibdmar_cadastro_url  = ibdmar_nav_translated_url( 'cadastro', '/cadastro/' );
+
+// ibdmar_post_login_redirect_url() mora em inc/associado.php — page-cadastro.php
+// também precisa dela, e um template de página só carrega o dele próprio.
 
 if ( is_user_logged_in() ) {
-	wp_safe_redirect( current_user_can( 'edit_posts' ) ? $ibdmar_dashboard_url : $ibdmar_associado_url );
+	wp_safe_redirect( ibdmar_post_login_redirect_url( get_current_user_id() ) );
 	exit;
 }
 
@@ -57,7 +61,7 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_login_nonce'
 		if ( is_wp_error( $user ) ) {
 			$ibdmar_login_erro = __( 'E-mail ou senha incorretos.', 'ibdmar' );
 		} else {
-			wp_safe_redirect( user_can( $user, 'edit_posts' ) ? $ibdmar_dashboard_url : $ibdmar_associado_url );
+			wp_safe_redirect( ibdmar_post_login_redirect_url( $user->ID ) );
 			exit;
 		}
 	}
@@ -104,7 +108,7 @@ get_template_part(
 
 			<p class="ibdmar-login-card__signup">
 				<?php esc_html_e( 'Ainda não é associado?', 'ibdmar' ); ?>
-				<a href="<?php echo esc_url( $ibdmar_associado_url ); ?>"><?php esc_html_e( 'Associe-se', 'ibdmar' ); ?></a>
+				<a href="<?php echo esc_url( $ibdmar_cadastro_url ); ?>"><?php esc_html_e( 'Cadastre-se', 'ibdmar' ); ?></a>
 			</p>
 		</div>
 	</div>

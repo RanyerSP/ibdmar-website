@@ -88,16 +88,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<ul class="ibdmar-social">
 						<?php
 						$ibdmar_social_links = array(
-							'instagram' => array( 'label' => 'Instagram', 'url' => '#' ),
-							'facebook'  => array( 'label' => 'Facebook', 'url' => '#' ),
-							'youtube'   => array( 'label' => 'YouTube', 'url' => '#' ),
-							'linkedin'  => array( 'label' => 'LinkedIn', 'url' => '#' ),
-							'spotify'   => array( 'label' => 'Spotify', 'url' => '#' ),
+							'instagram' => array( 'label' => 'Instagram', 'url' => IBDMAR_INSTAGRAM_URL ),
+							'facebook'  => array( 'label' => 'Facebook', 'url' => IBDMAR_FACEBOOK_URL ),
+							'youtube'   => array( 'label' => 'YouTube', 'url' => IBDMAR_YOUTUBE_CHANNEL_URL ),
+							'linkedin'  => array( 'label' => 'LinkedIn', 'url' => IBDMAR_LINKEDIN_URL ),
+							'spotify'   => array( 'label' => 'Spotify', 'url' => IBDMAR_SPOTIFY_PODCAST_URL ),
 						);
 						foreach ( $ibdmar_social_links as $ibdmar_icon_name => $ibdmar_social ) :
 							?>
 							<li>
-								<a href="<?php echo esc_url( $ibdmar_social['url'] ); ?>" class="ibdmar-social__link" aria-label="<?php echo esc_attr( $ibdmar_social['label'] ); ?>">
+								<a href="<?php echo esc_url( $ibdmar_social['url'] ); ?>" class="ibdmar-social__link" aria-label="<?php echo esc_attr( $ibdmar_social['label'] ); ?>" target="_blank" rel="noopener">
 									<?php echo ibdmar_icon( $ibdmar_icon_name, array( 'size' => 20 ) ); ?>
 								</a>
 							</li>

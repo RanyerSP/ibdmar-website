@@ -50,6 +50,7 @@ while ( have_posts() ) :
 		array(
 			'title'  => get_the_title(),
 			'parent' => array( 'label' => __( 'Congressos', 'ibdmar' ), 'url' => get_post_type_archive_link( 'evento' ) ),
+			'image'  => 'subpage-hero-eventos.jpg',
 		)
 	);
 

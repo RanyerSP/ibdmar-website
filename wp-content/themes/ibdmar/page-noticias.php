@@ -17,7 +17,10 @@ get_header();
 get_template_part(
 	'template-parts/sections/subpage-hero',
 	null,
-	array( 'title' => __( 'Notícias', 'ibdmar' ) )
+	array(
+		'title' => __( 'Notícias', 'ibdmar' ),
+		'image' => 'subpage-hero-noticias.jpg',
+	)
 );
 
 // Ordem editorial do Figma (node 110:62) — não é alfabética, então não dá

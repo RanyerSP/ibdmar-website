@@ -16,7 +16,12 @@ define( 'IBDMAR_THEME_URI', get_template_directory_uri() );
 define( 'IBDMAR_YOUTUBE_CHANNEL_URL', 'https://www.youtube.com/channel/UCT1TBBxmddOdKN0WpikGuWA' );
 define( 'IBDMAR_SPOTIFY_PODCAST_URL', 'https://open.spotify.com/show/10ZxGNHUg2kFBPOddchnj7' );
 define( 'IBDMAR_LACJLOS_URL', 'https://periodicos.domhelder.edu.br/index.php/lacjlos/index' );
+define( 'IBDMAR_INSTAGRAM_URL', 'https://www.instagram.com/ibdmar_bilos/' );
+define( 'IBDMAR_FACEBOOK_URL', 'https://www.facebook.com/ibdmar/?locale=pt_BR' );
+define( 'IBDMAR_LINKEDIN_URL', 'https://www.linkedin.com/company/ibdmar---instituto-brasileiro-de-direito-do-mar/?originalSubdomain=br' );
 
+require IBDMAR_THEME_DIR . '/inc/youtube.php';
+require IBDMAR_THEME_DIR . '/inc/associado.php';
 require IBDMAR_THEME_DIR . '/inc/polylang-integration.php';
 require IBDMAR_THEME_DIR . '/inc/setup.php';
 require IBDMAR_THEME_DIR . '/inc/enqueue.php';

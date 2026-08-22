@@ -143,16 +143,15 @@ function ibdmar_nav_fallback_items() {
 		),
 		array(
 			// O Figma mostra chevron de dropdown em "Associados" (284:489) com 3
-			// itens (Benefícios e Associação / Login·Minha Área / Cadastro). Minha
-			// Área/Cadastro continuam fora de escopo (área logada/pagamento de
-			// anuidade, fase futura), mas Login (/entrar/) existe desde 2026-08-15
-			// — reativado aqui 2026-08-22 já que a razão original do corte
-			// (nenhum submenu real disponível) não vale mais pra esses 2 itens.
+			// itens (Benefícios e Associação / Login·Minha Área / Cadastro) — os
+			// 3 já são reais desde 2026-08-22 (Minha Área/Cadastro reabriram o
+			// escopo que tinha ficado de fora, a pedido do Ranyer).
 			'label'    => __( 'Associados', 'ibdmar' ),
 			'url'      => ibdmar_nav_translated_url( 'associados', '/associados/' ),
 			'children' => array(
 				array( 'label' => __( 'Benefícios e Associação', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'associados', '/associados/' ) ),
 				array( 'label' => __( 'Login', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ),
+				array( 'label' => __( 'Cadastro', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'cadastro', '/cadastro/' ) ),
 			),
 		),
 		array(

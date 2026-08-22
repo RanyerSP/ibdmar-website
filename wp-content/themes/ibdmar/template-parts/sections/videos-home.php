@@ -55,6 +55,11 @@ $ibdmar_videos = get_posts(
 						<span class="ibdmar-video-card__thumb">
 							<?php if ( has_post_thumbnail( $ibdmar_video ) ) : ?>
 								<?php echo get_the_post_thumbnail( $ibdmar_video, 'medium', array( 'class' => 'ibdmar-video-card__thumb-img' ) ); ?>
+							<?php else : ?>
+								<?php $ibdmar_yt_thumb = ibdmar_youtube_thumbnail_url( $ibdmar_video_url ); ?>
+								<?php if ( $ibdmar_yt_thumb ) : ?>
+									<img src="<?php echo esc_url( $ibdmar_yt_thumb ); ?>" alt="" class="ibdmar-video-card__thumb-img" loading="lazy">
+								<?php endif; ?>
 							<?php endif; ?>
 							<span class="ibdmar-video-card__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</span>

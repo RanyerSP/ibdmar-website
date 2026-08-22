@@ -1,0 +1,168 @@
+<?php
+/**
+ * Template Name: Cadastro
+ *
+ * Cadastro real de associado — Figma node 461:420 (grupo Associados). Campos
+ * reais do node: Nome completo, E-mail, Telefone, CPF, Senha, Confirmar
+ * senha, checkbox de aceite, botão "Criar conta", link "Já é associado?
+ * Entrar". Pedido do Ranyer 2026-08-22 (antes fora de escopo).
+ *
+ * Ao enviar: cria um usuário WP real (role subscriber) + um post 'associado'
+ * real (post_status=pending — "Em análise", ver inc/associado.php pro
+ * mapeamento de status completo), loga automaticamente e manda pra
+ * /minha-area/. Sem aprovação automática — fica pendente até a equipe
+ * revisar (decisão confirmada com o Ranyer).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$ibdmar_entrar_url = ibdmar_nav_translated_url( 'entrar', '/entrar/' );
+
+// Só afasta daqui quem JÁ tem pra onde ir (staff ou associado com cadastro).
+// Um usuário logado sem associado é exatamente quem essa página serve — é o
+// destino real do ramo (c) do login (ver page-login.php) — bug real
+// encontrado testando o fluxo ponta a ponta 2026-08-22: o guard antigo
+// redirecionava esse caso pra ibdmar_post_login_redirect_url(), que devolve
+// a própria URL de /cadastro/ pra esse mesmo usuário — loop infinito.
+if ( is_user_logged_in() && ( user_can( get_current_user_id(), 'edit_posts' ) || ibdmar_get_associado_post( get_current_user_id() ) ) ) {
+	wp_safe_redirect( ibdmar_post_login_redirect_url( get_current_user_id() ) );
+	exit;
+}
+
+$ibdmar_cadastro_erro = '';
+
+if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_nonce'] ) ) {
+	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_cadastro_nonce'] ) ), 'ibdmar_cadastro' ) ) {
+		$ibdmar_cadastro_erro = __( 'Sessão expirada, tente novamente.', 'ibdmar' );
+	} else {
+		$nome       = isset( $_POST['nome'] ) ? sanitize_text_field( wp_unslash( $_POST['nome'] ) ) : '';
+		$email      = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+		$telefone   = isset( $_POST['telefone'] ) ? sanitize_text_field( wp_unslash( $_POST['telefone'] ) ) : '';
+		$cpf        = isset( $_POST['cpf'] ) ? sanitize_text_field( wp_unslash( $_POST['cpf'] ) ) : '';
+		$senha      = isset( $_POST['senha'] ) ? wp_unslash( $_POST['senha'] ) : '';
+		$confirmar  = isset( $_POST['confirmar_senha'] ) ? wp_unslash( $_POST['confirmar_senha'] ) : '';
+		$aceite     = ! empty( $_POST['aceite_termos'] );
+
+		if ( ! $nome || ! is_email( $email ) || ! $senha ) {
+			$ibdmar_cadastro_erro = __( 'Preencha nome, e-mail e senha.', 'ibdmar' );
+		} elseif ( $senha !== $confirmar ) {
+			$ibdmar_cadastro_erro = __( 'As senhas não coincidem.', 'ibdmar' );
+		} elseif ( ! $aceite ) {
+			$ibdmar_cadastro_erro = __( 'É preciso aceitar os termos para continuar.', 'ibdmar' );
+		} elseif ( email_exists( $email ) ) {
+			$ibdmar_cadastro_erro = __( 'Já existe uma conta com este e-mail.', 'ibdmar' );
+		} else {
+			$user_id = wp_insert_user(
+				array(
+					'user_login'   => $email,
+					'user_email'   => $email,
+					'user_pass'    => $senha,
+					'display_name' => $nome,
+					'role'         => 'subscriber',
+				)
+			);
+
+			if ( is_wp_error( $user_id ) ) {
+				$ibdmar_cadastro_erro = __( 'Não foi possível criar a conta. Tente novamente.', 'ibdmar' );
+			} else {
+				$associado_id = wp_insert_post(
+					array(
+						'post_type'   => 'associado',
+						'post_status' => 'pending',
+						'post_title'  => $nome,
+					)
+				);
+
+				if ( $associado_id && ! is_wp_error( $associado_id ) && function_exists( 'update_field' ) ) {
+					update_field( 'usuario_vinculado', $user_id, $associado_id );
+					update_field( 'cpf', $cpf, $associado_id );
+					update_field( 'telefone', $telefone, $associado_id );
+				}
+
+				wp_set_current_user( $user_id );
+				wp_set_auth_cookie( $user_id );
+
+				wp_safe_redirect( ibdmar_nav_translated_url( 'minha-area', '/minha-area/' ) );
+				exit;
+			}
+		}
+	}
+}
+
+get_header();
+
+get_template_part(
+	'template-parts/sections/subpage-hero',
+	null,
+	array(
+		'title'  => __( 'Cadastro', 'ibdmar' ),
+		'parent' => array(
+			'label' => __( 'Associados', 'ibdmar' ),
+			'url'   => ibdmar_nav_translated_url( 'associados', '/associados/' ),
+		),
+	)
+);
+?>
+
+<section class="ibdmar-page-section">
+	<div class="ibdmar-container">
+		<div class="ibdmar-login-card">
+			<h2 class="ibdmar-login-card__title"><?php esc_html_e( 'Criar conta de associado', 'ibdmar' ); ?></h2>
+			<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Seu cadastro fica em análise até a equipe do IBDMar confirmar.', 'ibdmar' ); ?></p>
+
+			<?php if ( $ibdmar_cadastro_erro ) : ?>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_cadastro_erro ); ?></p>
+			<?php endif; ?>
+
+			<form class="ibdmar-login-card__form" method="post" action="">
+				<?php wp_nonce_field( 'ibdmar_cadastro', 'ibdmar_cadastro_nonce' ); ?>
+				<div class="ibdmar-footer__field">
+					<label for="ibdmar-cadastro-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
+					<input type="text" id="ibdmar-cadastro-nome" name="nome" required autofocus>
+				</div>
+				<div class="ibdmar-footer__field">
+					<label for="ibdmar-cadastro-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
+					<input type="email" id="ibdmar-cadastro-email" name="email" placeholder="seu@email.com" required>
+				</div>
+				<div class="ibdmar-footer__field">
+					<label for="ibdmar-cadastro-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
+					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone">
+				</div>
+				<div class="ibdmar-footer__field">
+					<label for="ibdmar-cadastro-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
+					<input type="text" id="ibdmar-cadastro-cpf" name="cpf">
+				</div>
+				<div class="ibdmar-footer__field">
+					<label for="ibdmar-cadastro-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
+					<input type="password" id="ibdmar-cadastro-senha" name="senha" placeholder="********" required>
+				</div>
+				<div class="ibdmar-footer__field">
+					<label for="ibdmar-cadastro-confirmar"><?php esc_html_e( 'Confirmar senha', 'ibdmar' ); ?></label>
+					<input type="password" id="ibdmar-cadastro-confirmar" name="confirmar_senha" placeholder="********" required>
+				</div>
+				<label class="ibdmar-cadastro-terms">
+					<input type="checkbox" name="aceite_termos" value="1" required>
+					<?php
+					printf(
+						/* translators: 1: link to privacy policy, 2: link to terms of use */
+						esc_html__( 'Li e aceito a %1$s e os %2$s.', 'ibdmar' ),
+						'<a href="' . esc_url( home_url( '/politica-de-privacidade/' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Política de Privacidade', 'ibdmar' ) . '</a>',
+						'<a href="' . esc_url( home_url( '/termos-de-uso/' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Termos de Uso', 'ibdmar' ) . '</a>'
+					);
+					?>
+				</label>
+				<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Criar conta', 'ibdmar' ); ?></button>
+			</form>
+
+			<p class="ibdmar-login-card__signup">
+				<?php esc_html_e( 'Já é associado?', 'ibdmar' ); ?>
+				<a href="<?php echo esc_url( $ibdmar_entrar_url ); ?>"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></a>
+			</p>
+		</div>
+	</div>
+</section>
+
+<?php
+get_footer();
