@@ -21,6 +21,7 @@ add_filter(
 	function ( $taxonomies ) {
 		$taxonomies['categoria_noticia'] = 'categoria_noticia';
 		$taxonomies['tipo_publicacao']   = 'tipo_publicacao';
+		$taxonomies['tipo_video']        = 'tipo_video';
 		return $taxonomies;
 	}
 );
@@ -47,6 +48,7 @@ add_filter(
 		$post_types['evento_documento']    = 'evento_documento';
 		$post_types['evento_colaboracao']  = 'evento_colaboracao';
 		$post_types['comunicado']          = 'comunicado';
+		$post_types['video']               = 'video';
 		return $post_types;
 	}
 );

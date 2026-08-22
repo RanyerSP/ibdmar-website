@@ -36,6 +36,7 @@ get_template_part(
 	array(
 		'title'  => __( 'Livros', 'ibdmar' ),
 		'parent' => array( 'label' => __( 'Publicações', 'ibdmar' ) ),
+		'image'  => 'subpage-hero-publicacoes.jpg',
 	)
 );
 ?>

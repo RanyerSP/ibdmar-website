@@ -45,7 +45,10 @@ for ( $ibdmar_n = 1; $ibdmar_n <= 4; $ibdmar_n++ ) {
 get_template_part(
 	'template-parts/sections/subpage-hero',
 	null,
-	array( 'title' => __( 'Associe-se ao IBDMar', 'ibdmar' ) )
+	array(
+		'title' => __( 'Associe-se ao IBDMar', 'ibdmar' ),
+		'image' => 'subpage-hero-associados.jpg',
+	)
 );
 ?>
 

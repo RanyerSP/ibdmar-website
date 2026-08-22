@@ -83,6 +83,19 @@
 	color: var(--color-text-inverse);
 }
 
+/* Variante "Outline" do Design System (Figma IDM-24) — usada primeiro no
+   botão secundário "YouTube" do Podcast (2026-08-22). */
+.ibdmar-btn--outline {
+	background: transparent;
+	color: var(--color-brand-primary);
+	border: 1.5px solid var(--color-brand-primary);
+}
+
+.ibdmar-btn--outline:hover {
+	background: var(--color-brand-primary);
+	color: var(--color-text-inverse);
+}
+
 /* O "Associado" da barra utilitária é bem mais compacto no Figma (~95×29px,
    node 0:17) do que os outros botões do site (~44-46px de altura, ex.
    Assinar/Inscreva-se/Ver todas) — não é o mesmo componente, então tem seu

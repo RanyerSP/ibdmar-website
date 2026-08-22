@@ -3,6 +3,15 @@
  * 117:2). Cores pixel-sampled em 2026-08-09, todas já existentes.
  */
 
+/* Ações da página de detalhe (single-publicacao.php) — Spotify + YouTube
+   lado a lado quando os dois existirem (Podcast), 2026-08-22. */
+.ibdmar-article__actions {
+	display: flex;
+	gap: var(--sp-16);
+	flex-wrap: wrap;
+	margin-top: var(--sp-24);
+}
+
 /* Livros */
 
 .ibdmar-books-grid {

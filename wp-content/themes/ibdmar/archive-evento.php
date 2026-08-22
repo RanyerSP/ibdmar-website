@@ -29,7 +29,10 @@ get_header();
 get_template_part(
 	'template-parts/sections/subpage-hero',
 	null,
-	array( 'title' => __( 'Congressos', 'ibdmar' ) )
+	array(
+		'title' => __( 'Congressos', 'ibdmar' ),
+		'image' => 'subpage-hero-eventos.jpg',
+	)
 );
 
 $ibdmar_todos_eventos = get_posts( array( 'post_type' => 'evento', 'numberposts' => -1, 'fields' => 'ids' ) );

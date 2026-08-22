@@ -5,11 +5,12 @@
  * Podcast Ao Mar! — Figma node 117:2 "[IDM-38] Podcast Ao Mar". Substitui o
  * antigo CPT dedicado 'episodio' (archive-episodio.php) — os episódios agora
  * são posts do CPT real 'publicacao' do backend do Marcelo, filtrados pela
- * taxonomia 'tipo_publicacao' (termo "Podcast"). O schema real é mais
- * simples que o antigo campo-a-campo do tema (sem número do episódio,
- * descrição do convidado ou links separados de Spotify/YouTube) — usa
- * 'duracao' (texto) + 'link_externo' (um único link genérico, qualquer
- * plataforma) em vez disso. Ver ibdmar-project memory (2026-08-15).
+ * taxonomia 'tipo_publicacao' (termo "Podcast"). 'duracao' (texto) vem do
+ * schema original do Marcelo; 'link_youtube' e 'numero_episodio' foram
+ * adicionados de forma aditiva em 2026-08-22 pra aproximar do Figma (botões
+ * separados Spotify/YouTube + "EP N") — o botão Spotify usa o link fixo do
+ * show (IBDMAR_SPOTIFY_PODCAST_URL, em functions.php), o YouTube só aparece
+ * se o campo estiver preenchido. Ver ibdmar-project memory (2026-08-22).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -38,6 +39,7 @@ get_template_part(
 	array(
 		'title'  => __( 'Podcast Ao Mar!', 'ibdmar' ),
 		'parent' => array( 'label' => __( 'Publicações', 'ibdmar' ) ),
+		'image'  => 'subpage-hero-publicacoes.jpg',
 	)
 );
 ?>
@@ -53,8 +55,9 @@ get_template_part(
 				<?php
 				while ( $ibdmar_episodios->have_posts() ) :
 					$ibdmar_episodios->the_post();
-					$ibdmar_duracao = function_exists( 'get_field' ) ? get_field( 'duracao' ) : '';
-					$ibdmar_link    = function_exists( 'get_field' ) ? get_field( 'link_externo' ) : '';
+					$ibdmar_duracao      = function_exists( 'get_field' ) ? get_field( 'duracao' ) : '';
+					$ibdmar_link_youtube = function_exists( 'get_field' ) ? get_field( 'link_youtube' ) : '';
+					$ibdmar_numero_ep    = function_exists( 'get_field' ) ? get_field( 'numero_episodio' ) : '';
 					?>
 					<article class="ibdmar-episode-row">
 						<a href="<?php the_permalink(); ?>" class="ibdmar-episode-row__thumb">
@@ -64,18 +67,21 @@ get_template_part(
 							<span class="ibdmar-episode-row__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</a>
 						<div class="ibdmar-episode-row__body">
-							<?php if ( $ibdmar_duracao ) : ?>
+							<?php if ( $ibdmar_numero_ep ) : ?>
+								<p class="ibdmar-episode-row__ep"><?php echo esc_html( sprintf( __( 'EP %s', 'ibdmar' ), $ibdmar_numero_ep ) ); ?><?php echo $ibdmar_duracao ? ' · ' . esc_html( $ibdmar_duracao ) : ''; ?></p>
+							<?php elseif ( $ibdmar_duracao ) : ?>
 								<p class="ibdmar-episode-row__ep"><?php echo esc_html( $ibdmar_duracao ); ?></p>
 							<?php endif; ?>
 							<h3 class="ibdmar-episode-row__title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
 							<?php if ( get_the_excerpt() ) : ?>
 								<p class="ibdmar-episode-row__convidado"><?php echo esc_html( wp_trim_words( get_the_excerpt(), 20 ) ); ?></p>
 							<?php endif; ?>
-							<?php if ( $ibdmar_link ) : ?>
-								<div class="ibdmar-episode-row__links">
-									<a href="<?php echo esc_url( $ibdmar_link ); ?>" class="ibdmar-chip" target="_blank" rel="noopener">▶ <?php esc_html_e( 'Ouvir', 'ibdmar' ); ?></a>
-								</div>
-							<?php endif; ?>
+							<div class="ibdmar-episode-row__links">
+								<a href="<?php echo esc_url( IBDMAR_SPOTIFY_PODCAST_URL ); ?>" class="ibdmar-chip" target="_blank" rel="noopener">▶ Spotify</a>
+								<?php if ( $ibdmar_link_youtube ) : ?>
+									<a href="<?php echo esc_url( $ibdmar_link_youtube ); ?>" class="ibdmar-chip" target="_blank" rel="noopener">▶ YouTube</a>
+								<?php endif; ?>
+							</div>
 						</div>
 					</article>
 					<?php

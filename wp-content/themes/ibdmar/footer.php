@@ -125,14 +125,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 					&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> IBDMar | BILOS — <?php esc_html_e( 'Todos os direitos reservados.', 'ibdmar' ); ?>
 				</p>
 				<nav class="ibdmar-footer__lgpd" aria-label="<?php esc_attr_e( 'Links legais', 'ibdmar' ); ?>">
-					<a href="#"><?php esc_html_e( 'Política de Privacidade', 'ibdmar' ); ?></a>
-					<a href="#"><?php esc_html_e( 'Termos de Uso', 'ibdmar' ); ?></a>
-					<a href="#"><?php esc_html_e( 'Preferências de cookies (LGPD)', 'ibdmar' ); ?></a>
+					<a href="<?php echo esc_url( home_url( '/politica-de-privacidade/' ) ); ?>"><?php esc_html_e( 'Política de Privacidade', 'ibdmar' ); ?></a>
+					<a href="<?php echo esc_url( home_url( '/termos-de-uso/' ) ); ?>"><?php esc_html_e( 'Termos de Uso', 'ibdmar' ); ?></a>
+					<a href="#" id="ibdmar-cookie-preferences-link"><?php esc_html_e( 'Preferências de cookies (LGPD)', 'ibdmar' ); ?></a>
 				</nav>
 			</div>
 		</div>
 
 	</footer>
+
+	<?php
+	/**
+	 * Banner de cookies (LGPD) — Figma node 45:2 "[IDM-49] LGPD Cookie Banner",
+	 * texto/botões fiéis ao Figma. Fixo no rodapé da viewport, some depois que
+	 * o visitante decide (cookie de 1 ano) — inc/cookie-consent.php +
+	 * assets/js/cookie-consent.js.
+	 */
+	?>
+	<div id="ibdmar-cookie-banner" class="ibdmar-cookie-banner" hidden>
+		<div class="ibdmar-cookie-banner__inner">
+			<p class="ibdmar-cookie-banner__text">
+				<?php esc_html_e( 'Usamos cookies para melhorar sua experiência. Ao continuar, você concorda com nossa Política de Privacidade (LGPD).', 'ibdmar' ); ?>
+			</p>
+			<div class="ibdmar-cookie-banner__actions">
+				<button type="button" id="ibdmar-cookie-preferences" class="ibdmar-btn ibdmar-btn--outline"><?php esc_html_e( 'Preferências', 'ibdmar' ); ?></button>
+				<button type="button" id="ibdmar-cookie-accept" class="ibdmar-btn ibdmar-btn--primary"><?php esc_html_e( 'Aceitar', 'ibdmar' ); ?></button>
+			</div>
+		</div>
+	</div>
 
 <?php wp_footer(); ?>
 </body>

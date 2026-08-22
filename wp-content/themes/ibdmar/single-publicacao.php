@@ -21,10 +21,12 @@ while ( have_posts() ) :
 	$ibdmar_tipo_terms = get_the_terms( get_the_ID(), 'tipo_publicacao' );
 	$ibdmar_tipo_slug  = ( $ibdmar_tipo_terms && ! is_wp_error( $ibdmar_tipo_terms ) ) ? $ibdmar_tipo_terms[0]->slug : '';
 
-	$ibdmar_autor   = function_exists( 'get_field' ) ? get_field( 'autor' ) : '';
-	$ibdmar_duracao = function_exists( 'get_field' ) ? get_field( 'duracao' ) : '';
-	$ibdmar_edicao  = function_exists( 'get_field' ) ? get_field( 'edicao_volume' ) : '';
-	$ibdmar_link    = function_exists( 'get_field' ) ? get_field( 'link_externo' ) : '';
+	$ibdmar_autor           = function_exists( 'get_field' ) ? get_field( 'autor' ) : '';
+	$ibdmar_duracao         = function_exists( 'get_field' ) ? get_field( 'duracao' ) : '';
+	$ibdmar_edicao          = function_exists( 'get_field' ) ? get_field( 'edicao_volume' ) : '';
+	$ibdmar_link            = function_exists( 'get_field' ) ? get_field( 'link_externo' ) : '';
+	$ibdmar_link_youtube    = function_exists( 'get_field' ) ? get_field( 'link_youtube' ) : '';
+	$ibdmar_numero_episodio = function_exists( 'get_field' ) ? get_field( 'numero_episodio' ) : '';
 
 	if ( 'podcast' === $ibdmar_tipo_slug ) {
 		$ibdmar_back_url   = ibdmar_nav_translated_url( 'podcast', '/podcast/' );
@@ -48,7 +50,15 @@ while ( have_posts() ) :
 				<a href="<?php echo esc_url( $ibdmar_back_url ); ?>"><?php echo esc_html( $ibdmar_back_label ); ?></a>
 			</nav>
 
-			<h1 class="ibdmar-article__title"><?php the_title(); ?></h1>
+			<h1 class="ibdmar-article__title">
+				<?php if ( 'podcast' === $ibdmar_tipo_slug && $ibdmar_numero_episodio ) : ?>
+					<?php
+					/* translators: %s: episode number */
+					echo esc_html( sprintf( __( 'EP %s — ', 'ibdmar' ), $ibdmar_numero_episodio ) );
+					?>
+				<?php endif; ?>
+				<?php the_title(); ?>
+			</h1>
 			<?php if ( $ibdmar_autor ) : ?>
 				<p class="ibdmar-article__subtitle"><?php echo esc_html( $ibdmar_autor ); ?></p>
 			<?php elseif ( $ibdmar_duracao ) : ?>
@@ -63,11 +73,18 @@ while ( have_posts() ) :
 
 			<div class="ibdmar-article__content entry-content"><?php the_content(); ?></div>
 
-			<?php if ( $ibdmar_link ) : ?>
-				<a href="<?php echo esc_url( $ibdmar_link ); ?>" class="ibdmar-btn ibdmar-btn--secondary" target="_blank" rel="noopener">
-					<?php echo esc_html( $ibdmar_link_label ); ?>
-				</a>
-			<?php endif; ?>
+			<div class="ibdmar-article__actions">
+				<?php if ( 'podcast' === $ibdmar_tipo_slug ) : ?>
+					<a href="<?php echo esc_url( IBDMAR_SPOTIFY_PODCAST_URL ); ?>" class="ibdmar-btn ibdmar-btn--secondary" target="_blank" rel="noopener">▶ Spotify</a>
+					<?php if ( $ibdmar_link_youtube ) : ?>
+						<a href="<?php echo esc_url( $ibdmar_link_youtube ); ?>" class="ibdmar-btn ibdmar-btn--outline" target="_blank" rel="noopener">▶ YouTube</a>
+					<?php endif; ?>
+				<?php elseif ( $ibdmar_link ) : ?>
+					<a href="<?php echo esc_url( $ibdmar_link ); ?>" class="ibdmar-btn ibdmar-btn--secondary" target="_blank" rel="noopener">
+						<?php echo esc_html( $ibdmar_link_label ); ?>
+					</a>
+				<?php endif; ?>
+			</div>
 		</div>
 	</article>
 	<?php

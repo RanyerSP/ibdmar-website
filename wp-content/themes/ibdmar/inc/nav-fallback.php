@@ -122,11 +122,12 @@ function ibdmar_nav_fallback_items() {
 			// Livros/Podcast agora vêm do CPT real 'publicacao' (backend do
 			// Marcelo), filtrado por tipo_publicacao — ver
 			// page-livros.php/page-podcast.php. "Revista LACJLOS" (3º item do
-			// dropdown no Figma) fica de fora até Ranyer confirmar a URL real
-			// no site da Dom Helder — não inventar o link.
+			// dropdown no Figma) é link externo pro site da Dom Helder — URL
+			// real confirmada por Ranyer 2026-08-22, nunca vai ter página própria.
 			'children' => array(
 				array( 'label' => __( 'Livros', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'livros', '/livros/' ) ),
 				array( 'label' => __( 'Podcast Ao Mar!', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'podcast', '/podcast/' ) ),
+				array( 'label' => __( 'Revista LACJLOS', 'ibdmar' ), 'url' => IBDMAR_LACJLOS_URL, 'external' => true ),
 			),
 		),
 		array(
@@ -141,13 +142,18 @@ function ibdmar_nav_fallback_items() {
 			),
 		),
 		array(
-			// O Figma mostra chevron de dropdown em "Associados" (284:489), mas o
-			// único submenu documentado ("Minha Área") foi adiado para fase futura
-			// (área logada/pagamento de anuidade) — sem chevron aqui até existir
-			// conteúdo real de submenu, pra não simular um dropdown vazio.
+			// O Figma mostra chevron de dropdown em "Associados" (284:489) com 3
+			// itens (Benefícios e Associação / Login·Minha Área / Cadastro). Minha
+			// Área/Cadastro continuam fora de escopo (área logada/pagamento de
+			// anuidade, fase futura), mas Login (/entrar/) existe desde 2026-08-15
+			// — reativado aqui 2026-08-22 já que a razão original do corte
+			// (nenhum submenu real disponível) não vale mais pra esses 2 itens.
 			'label'    => __( 'Associados', 'ibdmar' ),
 			'url'      => ibdmar_nav_translated_url( 'associados', '/associados/' ),
-			'children' => array(),
+			'children' => array(
+				array( 'label' => __( 'Benefícios e Associação', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'associados', '/associados/' ) ),
+				array( 'label' => __( 'Login', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ),
+			),
 		),
 		array(
 			'label'    => __( 'Rede', 'ibdmar' ),
@@ -174,8 +180,10 @@ function ibdmar_nav_fallback_render_items( $items ) {
 		if ( $has_children ) {
 			echo '<ul class="ibdmar-nav__submenu">';
 			foreach ( $item['children'] as $child ) {
+				$child_external = ! empty( $child['external'] );
+				$child_atts     = $child_external ? ' target="_blank" rel="noopener"' : '';
 				echo '<li class="ibdmar-nav__item ibdmar-nav__subitem">';
-				echo '<a href="' . esc_url( $child['url'] ) . '" class="ibdmar-nav__sublink">';
+				echo '<a href="' . esc_url( $child['url'] ) . '" class="ibdmar-nav__sublink"' . $child_atts . '>';
 				echo '<span class="ibdmar-nav__label">' . esc_html( $child['label'] ) . '</span>';
 				echo '</a>';
 				echo '</li>';

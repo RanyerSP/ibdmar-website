@@ -37,6 +37,7 @@ function ibdmar_enqueue_assets() {
 
 	$css_files['ibdmar-header'] = '/assets/css/header.css';
 	$css_files['ibdmar-footer'] = '/assets/css/footer.css';
+	$css_files['ibdmar-cookie-consent'] = '/assets/css/cookie-consent.css';
 
 	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) ) {
 		// home.css também define o card de notícia (.ibdmar-card-noticia*),
@@ -96,6 +97,14 @@ function ibdmar_enqueue_assets() {
 		get_template_directory_uri() . '/assets/js/nav.js',
 		array(),
 		ibdmar_asset_version( '/assets/js/nav.js' ),
+		true
+	);
+
+	wp_enqueue_script(
+		'ibdmar-cookie-consent',
+		get_template_directory_uri() . '/assets/js/cookie-consent.js',
+		array(),
+		ibdmar_asset_version( '/assets/js/cookie-consent.js' ),
 		true
 	);
 

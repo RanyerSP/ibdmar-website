@@ -1,0 +1,71 @@
+/**
+ * Banner de cookies (LGPD) — Figma node 45:2. Mostra o banner na primeira
+ * visita (sem cookie de decisão salvo), esconde depois que o visitante
+ * decide e lembra a escolha por 1 ano. "Aceitar" grava consentimento
+ * completo; "Preferências" grava só o essencial (sem trackers/analytics
+ * não-essenciais) — o Figma não desenhou um modal de preferências
+ * detalhado, então essa é a interpretação funcional mais simples e honesta
+ * dos 2 botões do design. O link "Preferências de cookies" no rodapé
+ * reabre o banner a qualquer momento pra trocar a escolha.
+ */
+( function () {
+	'use strict';
+
+	var COOKIE_NAME = 'ibdmar_cookie_consent';
+	var COOKIE_DAYS = 365;
+
+	function getCookie( name ) {
+		var match = document.cookie.match( '(?:^|; )' + name + '=([^;]*)' );
+		return match ? decodeURIComponent( match[ 1 ] ) : null;
+	}
+
+	function setCookie( name, value, days ) {
+		var expires = new Date();
+		expires.setTime( expires.getTime() + days * 24 * 60 * 60 * 1000 );
+		document.cookie = name + '=' + encodeURIComponent( value ) + '; expires=' + expires.toUTCString() + '; path=/; SameSite=Lax';
+	}
+
+	document.addEventListener( 'DOMContentLoaded', function () {
+		var banner = document.getElementById( 'ibdmar-cookie-banner' );
+		if ( ! banner ) {
+			return;
+		}
+
+		var acceptBtn      = document.getElementById( 'ibdmar-cookie-accept' );
+		var preferencesBtn = document.getElementById( 'ibdmar-cookie-preferences' );
+		var reopenLink      = document.getElementById( 'ibdmar-cookie-preferences-link' );
+
+		function showBanner() {
+			banner.hidden = false;
+		}
+
+		function hideBanner( choice ) {
+			setCookie( COOKIE_NAME, choice, COOKIE_DAYS );
+			banner.hidden = true;
+		}
+
+		if ( ! getCookie( COOKIE_NAME ) ) {
+			showBanner();
+		}
+
+		if ( acceptBtn ) {
+			acceptBtn.addEventListener( 'click', function () {
+				hideBanner( 'accepted' );
+			} );
+		}
+
+		if ( preferencesBtn ) {
+			preferencesBtn.addEventListener( 'click', function () {
+				hideBanner( 'essential-only' );
+			} );
+		}
+
+		if ( reopenLink ) {
+			reopenLink.addEventListener( 'click', function ( e ) {
+				e.preventDefault();
+				showBanner();
+				banner.scrollIntoView( { behavior: 'smooth', block: 'end' } );
+			} );
+		}
+	} );
+} )();

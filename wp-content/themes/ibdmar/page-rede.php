@@ -34,7 +34,10 @@ $ibdmar_membros_rede = get_posts(
 get_template_part(
 	'template-parts/sections/subpage-hero',
 	null,
-	array( 'title' => __( 'Rede', 'ibdmar' ) )
+	array(
+		'title' => __( 'Rede', 'ibdmar' ),
+		'image' => 'subpage-hero-rede.jpg',
+	)
 );
 ?>
 

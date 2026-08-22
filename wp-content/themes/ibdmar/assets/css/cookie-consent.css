@@ -1,0 +1,66 @@
+/*
+ * Banner de cookies (LGPD) — Figma node 45:2 "[IDM-49] LGPD Cookie Banner".
+ * Fixo no rodapé da viewport, acima de tudo, some depois que o visitante
+ * decide (ver assets/js/cookie-consent.js).
+ */
+
+.ibdmar-cookie-banner {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 900;
+	background: var(--color-brand-primary);
+	color: var(--color-text-inverse);
+	box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.ibdmar-cookie-banner[hidden] {
+	display: none;
+}
+
+.ibdmar-cookie-banner__inner {
+	max-width: var(--container-max-width);
+	margin-inline: auto;
+	padding: var(--sp-16) var(--sp-24);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-24);
+	flex-wrap: wrap;
+}
+
+.ibdmar-cookie-banner__text {
+	margin: 0;
+	font: var(--text-body);
+	color: var(--color-text-inverse);
+	flex: 1 1 320px;
+}
+
+.ibdmar-cookie-banner__actions {
+	display: flex;
+	gap: var(--sp-16);
+	flex-shrink: 0;
+}
+
+.ibdmar-cookie-banner__actions .ibdmar-btn--outline {
+	color: var(--color-text-inverse);
+	border-color: rgba(255, 255, 255, 0.6);
+}
+
+.ibdmar-cookie-banner__actions .ibdmar-btn--outline:hover {
+	background: rgba(255, 255, 255, 0.12);
+	color: var(--color-text-inverse);
+}
+
+@media (max-width: 767px) {
+	.ibdmar-cookie-banner__inner {
+		flex-direction: column;
+		align-items: stretch;
+		text-align: center;
+	}
+
+	.ibdmar-cookie-banner__actions {
+		justify-content: center;
+	}
+}

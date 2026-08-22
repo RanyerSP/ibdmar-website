@@ -11,6 +11,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'IBDMAR_THEME_DIR', get_template_directory() );
 define( 'IBDMAR_THEME_URI', get_template_directory_uri() );
 
+// Links reais de redes/canais externos confirmados por Ranyer 2026-08-22 —
+// centralizados aqui pra não duplicar a URL em cada template que precisa dela.
+define( 'IBDMAR_YOUTUBE_CHANNEL_URL', 'https://www.youtube.com/channel/UCT1TBBxmddOdKN0WpikGuWA' );
+define( 'IBDMAR_SPOTIFY_PODCAST_URL', 'https://open.spotify.com/show/10ZxGNHUg2kFBPOddchnj7' );
+define( 'IBDMAR_LACJLOS_URL', 'https://periodicos.domhelder.edu.br/index.php/lacjlos/index' );
+
 require IBDMAR_THEME_DIR . '/inc/polylang-integration.php';
 require IBDMAR_THEME_DIR . '/inc/setup.php';
 require IBDMAR_THEME_DIR . '/inc/enqueue.php';
