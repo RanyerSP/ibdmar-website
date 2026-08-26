@@ -100,7 +100,12 @@ get_template_part(
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-login-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
-					<input type="password" id="ibdmar-login-senha" name="senha" placeholder="********" required>
+					<div class="ibdmar-login-card__password-wrap">
+						<input type="password" id="ibdmar-login-senha" name="senha" placeholder="********" required>
+						<button type="button" class="ibdmar-login-card__password-toggle" aria-label="<?php esc_attr_e( 'Mostrar senha', 'ibdmar' ); ?>" aria-pressed="false">
+							<?php echo ibdmar_icon( 'eye', array( 'size' => 18 ) ); ?>
+						</button>
+					</div>
 				</div>
 				<a class="ibdmar-login-card__forgot" href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
 				<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>
@@ -114,5 +119,22 @@ get_template_part(
 	</div>
 </section>
 
+<script>
+( function () {
+	var toggle = document.querySelector( '.ibdmar-login-card__password-toggle' );
+	var input = document.getElementById( 'ibdmar-login-senha' );
+	if ( ! toggle || ! input ) {
+		return;
+	}
+	var eyeIcon = <?php echo wp_json_encode( ibdmar_icon( 'eye', array( 'size' => 18 ) ) ); ?>;
+	var eyeOffIcon = <?php echo wp_json_encode( ibdmar_icon( 'eye-off', array( 'size' => 18 ) ) ); ?>;
+	toggle.addEventListener( 'click', function () {
+		var showing = input.type === 'text';
+		input.type = showing ? 'password' : 'text';
+		toggle.innerHTML = showing ? eyeIcon : eyeOffIcon;
+		toggle.setAttribute( 'aria-pressed', showing ? 'false' : 'true' );
+	} );
+} )();
+</script>
 <?php
 get_footer();

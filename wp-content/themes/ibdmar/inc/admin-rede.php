@@ -1,0 +1,96 @@
+<?php
+/**
+ * Handlers de salvar/excluir do formulário próprio de Rede Internacional
+ * (page-admin-rede-form.php / page-admin-rede.php). Mesmo padrão
+ * nonce+admin-post.php das outras seções. CPT real 'membro_rede' do backend
+ * do Marcelo (só title + thumbnail nativos, sem post_content).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function ibdmar_admin_rede_save_handler() {
+	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
+	}
+
+	if ( ! isset( $_POST['ibdmar_admin_rede_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_rede_nonce'] ) ), 'ibdmar_admin_rede_save' ) ) {
+		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+	}
+
+	$ibdmar_post_id  = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
+	$ibdmar_titulo   = isset( $_POST['titulo'] ) ? sanitize_text_field( wp_unslash( $_POST['titulo'] ) ) : '';
+	$ibdmar_pais     = isset( $_POST['pais'] ) ? sanitize_text_field( wp_unslash( $_POST['pais'] ) ) : '';
+	$ibdmar_descricao = isset( $_POST['descricao'] ) ? sanitize_text_field( wp_unslash( $_POST['descricao'] ) ) : '';
+	$ibdmar_link     = isset( $_POST['link_site'] ) ? esc_url_raw( wp_unslash( $_POST['link_site'] ) ) : '';
+
+	if ( '' === $ibdmar_titulo ) {
+		wp_safe_redirect( home_url( '/administrativo/rede/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
+		exit;
+	}
+
+	$ibdmar_postarr = array(
+		'post_type'   => 'membro_rede',
+		'post_title'  => $ibdmar_titulo,
+		'post_status' => 'publish',
+	);
+
+	$ibdmar_is_new = ! $ibdmar_post_id || 'membro_rede' !== get_post_type( $ibdmar_post_id );
+
+	if ( $ibdmar_is_new ) {
+		$ibdmar_post_id = wp_insert_post( $ibdmar_postarr, true );
+	} else {
+		$ibdmar_postarr['ID'] = $ibdmar_post_id;
+		wp_update_post( $ibdmar_postarr );
+	}
+
+	if ( is_wp_error( $ibdmar_post_id ) || ! $ibdmar_post_id ) {
+		wp_safe_redirect( home_url( '/administrativo/rede/formulario/?ibdmar_erro=1' ) );
+		exit;
+	}
+
+	if ( $ibdmar_is_new && function_exists( 'pll_default_language' ) && function_exists( 'PLL' ) ) {
+		PLL()->model->post->set_language( $ibdmar_post_id, pll_default_language() );
+	}
+
+	if ( function_exists( 'update_field' ) ) {
+		update_field( 'pais', $ibdmar_pais, $ibdmar_post_id );
+		update_field( 'descricao', $ibdmar_descricao, $ibdmar_post_id );
+		update_field( 'link_site', $ibdmar_link, $ibdmar_post_id );
+	}
+
+	if ( ! empty( $_FILES['avatar']['name'] ) ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		$ibdmar_avatar_attach_id = media_handle_upload( 'avatar', $ibdmar_post_id );
+		if ( ! is_wp_error( $ibdmar_avatar_attach_id ) ) {
+			set_post_thumbnail( $ibdmar_post_id, $ibdmar_avatar_attach_id );
+		}
+	}
+
+	wp_safe_redirect( home_url( '/administrativo/rede/?ibdmar_status=salvo' ) );
+	exit;
+}
+add_action( 'admin_post_ibdmar_admin_rede_save', 'ibdmar_admin_rede_save_handler' );
+
+function ibdmar_admin_rede_delete_handler() {
+	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
+	}
+
+	$ibdmar_post_id = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
+
+	if ( ! $ibdmar_post_id || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), 'ibdmar_admin_rede_delete_' . $ibdmar_post_id ) ) {
+		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+	}
+
+	if ( 'membro_rede' === get_post_type( $ibdmar_post_id ) ) {
+		wp_trash_post( $ibdmar_post_id );
+	}
+
+	wp_safe_redirect( home_url( '/administrativo/rede/?ibdmar_status=excluido' ) );
+	exit;
+}
+add_action( 'admin_post_ibdmar_admin_rede_delete', 'ibdmar_admin_rede_delete_handler' );

@@ -1,0 +1,95 @@
+<?php
+/**
+ * Template Name: Administrativo — Instituição da Rede (Formulário)
+ *
+ * Formulário de Instituição da Rede Internacional — mesmo padrão de
+ * page-admin-noticia-form.php. Cria/edita um post real do CPT 'membro_rede'
+ * (backend do Marcelo).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	wp_safe_redirect( home_url( '/administrativo/' ) );
+	exit;
+}
+
+$ibdmar_current_user = wp_get_current_user();
+$ibdmar_post_id       = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
+$ibdmar_post          = $ibdmar_post_id ? get_post( $ibdmar_post_id ) : null;
+$ibdmar_editing       = $ibdmar_post && 'membro_rede' === $ibdmar_post->post_type;
+
+$ibdmar_titulo    = $ibdmar_editing ? $ibdmar_post->post_title : '';
+$ibdmar_pais      = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'pais', $ibdmar_post_id ) : '';
+$ibdmar_descricao = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'descricao', $ibdmar_post_id ) : '';
+$ibdmar_link      = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'link_site', $ibdmar_post_id ) : '';
+$ibdmar_avatar_id = $ibdmar_editing ? get_post_thumbnail_id( $ibdmar_post_id ) : 0;
+
+get_header( 'blank' );
+?>
+<div class="ibdmar-admin">
+	<?php get_template_part( 'template-parts/admin/sidebar', null, array( 'active' => 'rede' ) ); ?>
+
+	<main class="ibdmar-admin__main">
+		<header class="ibdmar-admin__topbar">
+			<h1><?php echo $ibdmar_editing ? esc_html__( 'Editar Instituição', 'ibdmar' ) : esc_html__( 'Nova Instituição', 'ibdmar' ); ?></h1>
+			<p class="ibdmar-admin__user"><?php echo esc_html( $ibdmar_current_user->display_name ); ?></p>
+		</header>
+
+		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/rede/' ) ); ?>">← <?php esc_html_e( 'Voltar para Rede', 'ibdmar' ); ?></a>
+
+		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome e tente novamente.', 'ibdmar' ); ?></div>
+		<?php endif; ?>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
+			<input type="hidden" name="action" value="ibdmar_admin_rede_save">
+			<input type="hidden" name="post_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
+			<?php wp_nonce_field( 'ibdmar_admin_rede_save', 'ibdmar_admin_rede_nonce' ); ?>
+
+			<div class="ibdmar-admin__form-columns">
+				<div class="ibdmar-admin__form-col-main">
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-titulo"><?php esc_html_e( 'Nome da instituição', 'ibdmar' ); ?></label>
+						<input type="text" id="ibdmar-titulo" name="titulo" required value="<?php echo esc_attr( $ibdmar_titulo ); ?>" placeholder="<?php esc_attr_e( 'Ex.: Institute of Law of the Sea', 'ibdmar' ); ?>">
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-pais"><?php esc_html_e( 'País', 'ibdmar' ); ?></label>
+						<input type="text" id="ibdmar-pais" name="pais" value="<?php echo esc_attr( $ibdmar_pais ); ?>" placeholder="<?php esc_attr_e( 'Ex.: Portugal', 'ibdmar' ); ?>">
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-descricao"><?php esc_html_e( 'Descrição', 'ibdmar' ); ?></label>
+						<textarea id="ibdmar-descricao" name="descricao" rows="3" placeholder="<?php esc_attr_e( 'Texto curto exibido no card da Rede', 'ibdmar' ); ?>"><?php echo esc_textarea( $ibdmar_descricao ); ?></textarea>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-link"><?php esc_html_e( 'Link do site', 'ibdmar' ); ?></label>
+						<input type="url" id="ibdmar-link" name="link_site" value="<?php echo esc_attr( $ibdmar_link ); ?>" placeholder="https://">
+					</div>
+				</div>
+
+				<div class="ibdmar-admin__form-col-meta">
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Avatar / logo', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__upload">
+							<?php if ( $ibdmar_avatar_id ) : ?>
+								<?php echo wp_get_attachment_image( $ibdmar_avatar_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
+							<?php else : ?>
+								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
+							<?php endif; ?>
+							<input type="file" name="avatar" accept="image/*">
+						</div>
+					</div>
+
+					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__form-submit"><?php esc_html_e( 'Salvar', 'ibdmar' ); ?></button>
+				</div>
+			</div>
+		</form>
+	</main>
+</div>
+<?php
+get_footer( 'blank' );

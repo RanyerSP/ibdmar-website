@@ -1,0 +1,119 @@
+<?php
+/**
+ * Template Name: Administrativo — Episódio (Formulário)
+ *
+ * Formulário de episódio do Podcast Ao Mar! — mesmo padrão de
+ * page-admin-publicacao-form.php. Cria/edita um post real do CPT
+ * 'publicacao' (backend do Marcelo), sempre com 'tipo_publicacao' fixada em
+ * "Podcast". O botão Spotify em /podcast/ usa o link fixo do show
+ * (IBDMAR_SPOTIFY_PODCAST_URL) — não há campo por episódio para isso.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	wp_safe_redirect( home_url( '/administrativo/' ) );
+	exit;
+}
+
+$ibdmar_current_user = wp_get_current_user();
+$ibdmar_post_id       = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
+$ibdmar_post          = $ibdmar_post_id ? get_post( $ibdmar_post_id ) : null;
+$ibdmar_editing       = $ibdmar_post && 'publicacao' === $ibdmar_post->post_type;
+
+$ibdmar_titulo       = $ibdmar_editing ? $ibdmar_post->post_title : '';
+$ibdmar_convidado    = $ibdmar_editing ? $ibdmar_post->post_excerpt : '';
+$ibdmar_duracao      = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'duracao', $ibdmar_post_id ) : '';
+$ibdmar_numero_ep    = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'numero_episodio', $ibdmar_post_id ) : '';
+$ibdmar_link_youtube = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'link_youtube', $ibdmar_post_id ) : '';
+$ibdmar_status       = $ibdmar_editing ? $ibdmar_post->post_status : 'draft';
+$ibdmar_capa_id      = $ibdmar_editing ? get_post_thumbnail_id( $ibdmar_post_id ) : 0;
+
+get_header( 'blank' );
+?>
+<div class="ibdmar-admin">
+	<?php get_template_part( 'template-parts/admin/sidebar', null, array( 'active' => 'podcast' ) ); ?>
+
+	<main class="ibdmar-admin__main">
+		<header class="ibdmar-admin__topbar">
+			<h1><?php echo $ibdmar_editing ? esc_html__( 'Editar Episódio', 'ibdmar' ) : esc_html__( 'Novo Episódio', 'ibdmar' ); ?></h1>
+			<p class="ibdmar-admin__user"><?php echo esc_html( $ibdmar_current_user->display_name ); ?></p>
+		</header>
+
+		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/podcast/' ) ); ?>">← <?php esc_html_e( 'Voltar para Podcast', 'ibdmar' ); ?></a>
+
+		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+		<?php endif; ?>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
+			<input type="hidden" name="action" value="ibdmar_admin_podcast_save">
+			<input type="hidden" name="post_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
+			<?php wp_nonce_field( 'ibdmar_admin_podcast_save', 'ibdmar_admin_podcast_nonce' ); ?>
+
+			<div class="ibdmar-admin__form-columns">
+				<div class="ibdmar-admin__form-col-main">
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-titulo"><?php esc_html_e( 'Título do episódio', 'ibdmar' ); ?></label>
+						<input type="text" id="ibdmar-titulo" name="titulo" required value="<?php echo esc_attr( $ibdmar_titulo ); ?>" placeholder="<?php esc_attr_e( 'Ex.: Direito do Mar e a Amazônia Azul', 'ibdmar' ); ?>">
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-convidado"><?php esc_html_e( 'Convidado / descrição', 'ibdmar' ); ?></label>
+						<textarea id="ibdmar-convidado" name="convidado" rows="3" placeholder="<?php esc_attr_e( 'Ex.: com Fulano de Tal, pesquisador do IBDMar', 'ibdmar' ); ?>"><?php echo esc_textarea( $ibdmar_convidado ); ?></textarea>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-duracao"><?php esc_html_e( 'Duração', 'ibdmar' ); ?></label>
+						<input type="text" id="ibdmar-duracao" name="duracao" value="<?php echo esc_attr( $ibdmar_duracao ); ?>" placeholder="<?php esc_attr_e( 'Ex.: 42 min', 'ibdmar' ); ?>">
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-numero-episodio"><?php esc_html_e( 'Número do episódio', 'ibdmar' ); ?></label>
+						<input type="number" id="ibdmar-numero-episodio" name="numero_episodio" min="1" value="<?php echo esc_attr( $ibdmar_numero_ep ); ?>" placeholder="<?php esc_attr_e( 'Ex.: 12', 'ibdmar' ); ?>">
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-youtube"><?php esc_html_e( 'Link do YouTube', 'ibdmar' ); ?></label>
+						<input type="url" id="ibdmar-youtube" name="link_youtube" value="<?php echo esc_attr( $ibdmar_link_youtube ); ?>" placeholder="https://">
+						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Opcional. O botão Spotify aparece sempre (link fixo do show); o YouTube só aparece se este campo estiver preenchido.', 'ibdmar' ); ?></p>
+					</div>
+				</div>
+
+				<div class="ibdmar-admin__form-col-meta">
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__upload">
+							<?php if ( $ibdmar_capa_id ) : ?>
+								<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
+							<?php else : ?>
+								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
+							<?php endif; ?>
+							<input type="file" name="capa" accept="image/*">
+						</div>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__pill-choice">
+							<label class="ibdmar-admin__pill-option">
+								<input type="radio" name="status" value="draft" <?php checked( $ibdmar_status, 'draft' ); ?>>
+								<span><?php esc_html_e( 'Rascunho', 'ibdmar' ); ?></span>
+							</label>
+							<label class="ibdmar-admin__pill-option">
+								<input type="radio" name="status" value="publish" <?php checked( $ibdmar_status, 'publish' ); ?>>
+								<span><?php esc_html_e( 'Publicado', 'ibdmar' ); ?></span>
+							</label>
+						</div>
+					</div>
+
+					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__form-submit"><?php esc_html_e( 'Salvar', 'ibdmar' ); ?></button>
+				</div>
+			</div>
+		</form>
+	</main>
+</div>
+<?php
+get_footer( 'blank' );

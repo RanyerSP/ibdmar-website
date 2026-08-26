@@ -38,6 +38,8 @@ function ibdmar_icon( $name, $args = array() ) {
 		'document'     => '<path d="M5 3h10v14l-5-3-5 3z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/>',
 		'people'       => '<circle cx="7" cy="7" r="2.5" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="14" cy="8.5" r="2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M2.5 17c0-3 2-4.5 4.5-4.5s4.5 1.5 4.5 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/><path d="M12 13c2.2 0 4 1.3 4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/>',
 		'badge'        => '<circle cx="10" cy="7.5" r="4.5" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M7 11.3L6 18l4-2 4 2-1-6.7" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/>',
+		'eye'          => '<path d="M2 10s3-5.5 8-5.5 8 5.5 8 5.5-3 5.5-8 5.5-8-5.5-8-5.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.3" fill="none"/>',
+		'eye-off'      => '<path d="M2 10s3-5.5 8-5.5c1.6 0 2.9.5 4 1.2M18 10s-1.3 2.4-3.6 3.9M10 15.5c-5 0-8-5.5-8-5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M8.4 8.4a2.3 2.3 0 003.2 3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/><path d="M3 3l14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
 	);
 
 	if ( ! isset( $paths[ $name ] ) ) {

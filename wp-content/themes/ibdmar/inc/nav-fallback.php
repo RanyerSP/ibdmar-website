@@ -134,11 +134,11 @@ function ibdmar_nav_fallback_items() {
 			'label'    => __( 'Eventos', 'ibdmar' ),
 			'url'      => get_post_type_archive_link( 'evento' ) ? get_post_type_archive_link( 'evento' ) : '#',
 			'children' => array(
+				// O item "Galeria" que o Figma (305:705) listava aqui foi
+				// removido a pedido do Ranyer (2026-08-23) — a galeria só
+				// existe mesmo dentro da página de um congresso específico,
+				// não como página própria; "Congressos" já leva pra lá.
 				array( 'label' => __( 'Congressos', 'ibdmar' ), 'url' => get_post_type_archive_link( 'evento' ) ? get_post_type_archive_link( 'evento' ) : '#' ),
-				// O Figma (305:705) lista "Galeria" como item separado, mas só
-				// desenhou a galeria DE UM evento específico (129:2), não uma
-				// página de galerias gerais — aponta pro mesmo arquivo por ora.
-				array( 'label' => __( 'Galeria', 'ibdmar' ), 'url' => get_post_type_archive_link( 'evento' ) ? get_post_type_archive_link( 'evento' ) : '#' ),
 			),
 		),
 		array(

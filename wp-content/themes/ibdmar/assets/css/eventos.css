@@ -7,22 +7,6 @@
 	justify-content: center;
 }
 
-/* Meta do evento (local/data + Inscreva-se) — dados reais do backend
-   (data_inicio/data_fim/link_inscricao, mu-plugin do Marcelo). */
-.ibdmar-evento-meta {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	flex-wrap: wrap;
-	gap: var(--sp-16);
-}
-
-.ibdmar-evento-meta__text {
-	margin: 0;
-	font: var(--text-body-emphasis);
-	color: var(--color-text-secondary);
-}
-
 /* Congressos */
 
 .ibdmar-congress-list {
@@ -73,28 +57,30 @@
 	color: var(--color-text-secondary);
 }
 
-/* Galeria de fotos */
+/* Galeria de fotos — grade de 5 colunas, 266×180, raio 10px (Figma node
+   129:63, conferido em 2026-08-23). */
 
 .ibdmar-photo-grid {
-	display: grid;
-	grid-template-columns: repeat(5, 1fr);
+	display: flex;
+	flex-wrap: wrap;
 	gap: var(--sp-16);
 	margin-top: var(--sp-24);
 }
 
 .ibdmar-photo-grid__img {
-	width: 100%;
+	width: calc((100% - 4 * var(--sp-16)) / 5);
 	height: 180px;
 	object-fit: cover;
-	border-radius: 8px;
+	border-radius: 10px;
+	background: var(--color-brand-primary-light);
 }
 
-/* Documentos */
+/* Documentos — linha com fundo subtle, raio 12px (Figma node 129:74). */
 
 .ibdmar-doc-list {
 	display: flex;
 	flex-direction: column;
-	gap: var(--sp-8);
+	gap: 14px;
 	margin-top: var(--sp-24);
 }
 
@@ -102,9 +88,9 @@
 	display: flex;
 	align-items: center;
 	gap: var(--sp-16);
-	padding: var(--sp-16);
-	border-radius: 8px;
-	background: var(--color-surface-primary);
+	padding: 18px 20px;
+	border-radius: 12px;
+	background: var(--color-background-subtle);
 	border: 1px solid var(--color-border-default);
 	text-decoration: none;
 }
@@ -135,9 +121,57 @@
 	color: var(--color-text-tertiary);
 }
 
+/* Colaborações Temporárias — bloco mais estreito (1096px) e centralizado
+   dentro do container de 1440px, cards 258px com logo 90px (Figma node
+   130:83, conferido em 2026-08-23). */
+
+.ibdmar-evento-colab {
+	max-width: 1096px;
+	margin-inline: auto;
+}
+
+.ibdmar-evento-colab__lead {
+	margin: 0 0 var(--sp-24);
+	font: var(--text-body-default);
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-evento-colab-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 20px;
+}
+
+.ibdmar-evento-colab-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	width: 258px;
+	padding: 24px 20px 20px;
+	border: 1px solid var(--color-border-default);
+	border-radius: 14px;
+	background: var(--color-surface-primary);
+}
+
+.ibdmar-evento-colab-card__logo {
+	display: block;
+	width: 100%;
+	height: 90px;
+	border-radius: 8px;
+	object-fit: contain;
+	background: var(--color-border-default);
+}
+
+.ibdmar-evento-colab-card__name {
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+	text-align: center;
+}
+
 @media (max-width: 1279px) {
-	.ibdmar-photo-grid {
-		grid-template-columns: repeat(3, 1fr);
+	.ibdmar-photo-grid__img {
+		width: calc((100% - 2 * var(--sp-16)) / 3);
 	}
 }
 
@@ -150,7 +184,11 @@
 		width: 100%;
 	}
 
-	.ibdmar-photo-grid {
-		grid-template-columns: repeat(2, 1fr);
+	.ibdmar-photo-grid__img {
+		width: calc((100% - var(--sp-16)) / 2);
+	}
+
+	.ibdmar-evento-colab-card {
+		width: 100%;
 	}
 }

@@ -1,0 +1,182 @@
+<?php
+/**
+ * Template Name: Administrativo — Livro (Formulário)
+ *
+ * Formulário de Livro do Catálogo de Publicações — mesmo padrão de
+ * page-admin-noticia-form.php. Cria/edita um post real do CPT 'publicacao'
+ * (backend do Marcelo), sempre com a taxonomia 'tipo_publicacao' fixada em
+ * "Livro" (esta tela não cobre Podcast/Revista — decisão do Ranyer,
+ * 2026-08-22, ver ibdmar-project memory).
+ *
+ * Inclui um preview ao vivo (JS puro, sem lib externa) que replica o card
+ * real do Catálogo (.ibdmar-book-card em page-livros.php) — pedido explícito
+ * do Ranyer pra ver "como a imagem vai aparecer na tela" antes de salvar.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	wp_safe_redirect( home_url( '/administrativo/' ) );
+	exit;
+}
+
+$ibdmar_current_user = wp_get_current_user();
+$ibdmar_post_id       = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
+$ibdmar_post          = $ibdmar_post_id ? get_post( $ibdmar_post_id ) : null;
+$ibdmar_editing       = $ibdmar_post && 'publicacao' === $ibdmar_post->post_type;
+
+$ibdmar_titulo  = $ibdmar_editing ? $ibdmar_post->post_title : '';
+$ibdmar_autor   = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'autor', $ibdmar_post_id ) : '';
+$ibdmar_link    = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'link_externo', $ibdmar_post_id ) : '';
+$ibdmar_pdf_url = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'arquivo_pdf', $ibdmar_post_id ) : '';
+$ibdmar_status  = $ibdmar_editing ? $ibdmar_post->post_status : 'draft';
+$ibdmar_capa_id = $ibdmar_editing ? get_post_thumbnail_id( $ibdmar_post_id ) : 0;
+$ibdmar_capa_url = $ibdmar_capa_id ? wp_get_attachment_image_url( $ibdmar_capa_id, 'medium' ) : '';
+
+get_header( 'blank' );
+?>
+<div class="ibdmar-admin">
+	<?php get_template_part( 'template-parts/admin/sidebar', null, array( 'active' => 'publicacoes' ) ); ?>
+
+	<main class="ibdmar-admin__main">
+		<header class="ibdmar-admin__topbar">
+			<h1><?php echo $ibdmar_editing ? esc_html__( 'Editar Livro', 'ibdmar' ) : esc_html__( 'Novo Livro', 'ibdmar' ); ?></h1>
+			<p class="ibdmar-admin__user"><?php echo esc_html( $ibdmar_current_user->display_name ); ?></p>
+		</header>
+
+		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/publicacoes/' ) ); ?>">← <?php esc_html_e( 'Voltar para Publicações', 'ibdmar' ); ?></a>
+
+		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+		<?php endif; ?>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
+			<input type="hidden" name="action" value="ibdmar_admin_publicacao_save">
+			<input type="hidden" name="post_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
+			<?php wp_nonce_field( 'ibdmar_admin_publicacao_save', 'ibdmar_admin_publicacao_nonce' ); ?>
+
+			<div class="ibdmar-admin__form-columns">
+				<div class="ibdmar-admin__form-col-main">
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-titulo"><?php esc_html_e( 'Título do livro', 'ibdmar' ); ?></label>
+						<input type="text" id="ibdmar-titulo" name="titulo" required value="<?php echo esc_attr( $ibdmar_titulo ); ?>" placeholder="<?php esc_attr_e( 'Ex.: Direito do Mar: Fronteiras e Governança', 'ibdmar' ); ?>">
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-autor"><?php esc_html_e( 'Autor', 'ibdmar' ); ?></label>
+						<input type="text" id="ibdmar-autor" name="autor" value="<?php echo esc_attr( $ibdmar_autor ); ?>" placeholder="<?php esc_attr_e( 'Ex.: João da Silva', 'ibdmar' ); ?>">
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-resumo"><?php esc_html_e( 'Resumo (excerpt)', 'ibdmar' ); ?></label>
+						<textarea id="ibdmar-resumo" name="resumo" rows="3" placeholder="<?php esc_attr_e( 'Texto curto exibido no card do Catálogo', 'ibdmar' ); ?>"><?php echo esc_textarea( $ibdmar_editing ? $ibdmar_post->post_excerpt : '' ); ?></textarea>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label for="ibdmar-link"><?php esc_html_e( 'Link externo (Comprar)', 'ibdmar' ); ?></label>
+						<input type="url" id="ibdmar-link" name="link_externo" value="<?php echo esc_attr( $ibdmar_link ); ?>" placeholder="https://">
+						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Opcional. Se preenchido, o botão "Comprar" aparece ao lado do "Baixar PDF" (os dois podem coexistir).', 'ibdmar' ); ?></p>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'PDF do livro', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__upload">
+							<?php if ( $ibdmar_pdf_url ) : ?>
+								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( $ibdmar_pdf_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( basename( wp_parse_url( $ibdmar_pdf_url, PHP_URL_PATH ) ) ); ?></a></p>
+							<?php else : ?>
+								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhum PDF enviado', 'ibdmar' ); ?></span>
+							<?php endif; ?>
+							<input type="file" name="pdf" accept="application/pdf">
+						</div>
+						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Gera o botão "Baixar PDF" no Catálogo. Enviar um novo arquivo substitui o atual; deixar em branco mantém o existente.', 'ibdmar' ); ?></p>
+					</div>
+				</div>
+
+				<div class="ibdmar-admin__form-col-meta">
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__upload">
+							<?php if ( $ibdmar_capa_id ) : ?>
+								<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
+							<?php else : ?>
+								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
+							<?php endif; ?>
+							<input type="file" name="capa" accept="image/*" id="ibdmar-capa-input">
+						</div>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__pill-choice">
+							<label class="ibdmar-admin__pill-option">
+								<input type="radio" name="status" value="draft" <?php checked( $ibdmar_status, 'draft' ); ?>>
+								<span><?php esc_html_e( 'Rascunho', 'ibdmar' ); ?></span>
+							</label>
+							<label class="ibdmar-admin__pill-option">
+								<input type="radio" name="status" value="publish" <?php checked( $ibdmar_status, 'publish' ); ?>>
+								<span><?php esc_html_e( 'Publicado', 'ibdmar' ); ?></span>
+							</label>
+						</div>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Como vai aparecer no Catálogo', 'ibdmar' ); ?></label>
+						<div class="ibdmar-admin__card-preview">
+							<div class="ibdmar-admin__card-preview-media">
+								<?php $ibdmar_preview_img_class = 'ibdmar-admin__card-preview-img' . ( $ibdmar_capa_url ? '' : ' is-empty' );
+								$ibdmar_preview_placeholder_class = 'ibdmar-admin__card-preview-placeholder' . ( $ibdmar_capa_url ? '' : ' is-empty' );
+								?>
+								<img id="ibdmar-preview-img" src="<?php echo esc_url( $ibdmar_capa_url ); ?>" alt="" class="<?php echo esc_attr( $ibdmar_preview_img_class ); ?>">
+								<span id="ibdmar-preview-placeholder" class="<?php echo esc_attr( $ibdmar_preview_placeholder_class ); ?>"><?php esc_html_e( 'Sem capa', 'ibdmar' ); ?></span>
+							</div>
+							<div class="ibdmar-admin__card-preview-body">
+								<p class="ibdmar-admin__card-preview-title" id="ibdmar-preview-titulo"><?php echo esc_html( $ibdmar_titulo ? $ibdmar_titulo : __( 'Título do livro', 'ibdmar' ) ); ?></p>
+								<p class="ibdmar-admin__card-preview-autor" id="ibdmar-preview-autor"><?php echo esc_html( $ibdmar_autor ); ?></p>
+							</div>
+						</div>
+						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Atualiza sozinho conforme você preenche o formulário — é exatamente o card que vai aparecer em /livros/.', 'ibdmar' ); ?></p>
+					</div>
+
+					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__form-submit"><?php esc_html_e( 'Salvar', 'ibdmar' ); ?></button>
+				</div>
+			</div>
+		</form>
+	</main>
+</div>
+<script>
+( function () {
+	var tituloInput = document.getElementById( 'ibdmar-titulo' );
+	var autorInput = document.getElementById( 'ibdmar-autor' );
+	var capaInput = document.getElementById( 'ibdmar-capa-input' );
+	var previewTitulo = document.getElementById( 'ibdmar-preview-titulo' );
+	var previewAutor = document.getElementById( 'ibdmar-preview-autor' );
+	var previewImg = document.getElementById( 'ibdmar-preview-img' );
+	var previewPlaceholder = document.getElementById( 'ibdmar-preview-placeholder' );
+
+	if ( tituloInput && previewTitulo ) {
+		tituloInput.addEventListener( 'input', function () {
+			previewTitulo.textContent = tituloInput.value || '<?php echo esc_js( __( 'Título do livro', 'ibdmar' ) ); ?>';
+		} );
+	}
+	if ( autorInput && previewAutor ) {
+		autorInput.addEventListener( 'input', function () {
+			previewAutor.textContent = autorInput.value;
+		} );
+	}
+	if ( capaInput && previewImg ) {
+		capaInput.addEventListener( 'change', function () {
+			if ( capaInput.files && capaInput.files[0] ) {
+				previewImg.src = URL.createObjectURL( capaInput.files[0] );
+				previewImg.classList.remove( 'is-empty' );
+				if ( previewPlaceholder ) {
+					previewPlaceholder.classList.remove( 'is-empty' );
+				}
+			}
+		} );
+	}
+} )();
+</script>
+<?php
+get_footer( 'blank' );

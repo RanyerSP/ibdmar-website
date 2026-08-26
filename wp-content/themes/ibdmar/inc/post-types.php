@@ -53,8 +53,8 @@ function ibdmar_register_post_types() {
 			'labels'       => array(
 				'name'          => __( 'Conselho Fiscal', 'ibdmar' ),
 				'singular_name' => __( 'Membro do Conselho Fiscal', 'ibdmar' ),
-				'add_new_item'  => __( 'Adicionar Membro', 'ibdmar' ),
-				'edit_item'     => __( 'Editar Membro', 'ibdmar' ),
+				'add_new_item'  => __( 'Adicionar Membro do Conselho Fiscal', 'ibdmar' ),
+				'edit_item'     => __( 'Editar Membro do Conselho Fiscal', 'ibdmar' ),
 			),
 			'public'       => true,
 			'menu_icon'    => 'dashicons-groups',

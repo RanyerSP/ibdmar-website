@@ -1,0 +1,110 @@
+<?php
+/**
+ * Handlers de salvar/excluir do formulário próprio de Livros
+ * (page-admin-publicacao-form.php / page-admin-publicacoes.php).
+ *
+ * Mesmo padrão nonce+admin-post.php de inc/admin-noticias.php. Sempre fixa a
+ * taxonomia 'tipo_publicacao' em "Livro" — esta tela não cria Podcast/Revista.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function ibdmar_admin_publicacao_save_handler() {
+	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
+	}
+
+	if ( ! isset( $_POST['ibdmar_admin_publicacao_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_publicacao_nonce'] ) ), 'ibdmar_admin_publicacao_save' ) ) {
+		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+	}
+
+	$ibdmar_post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
+	$ibdmar_titulo  = isset( $_POST['titulo'] ) ? sanitize_text_field( wp_unslash( $_POST['titulo'] ) ) : '';
+	$ibdmar_status  = isset( $_POST['status'] ) && 'publish' === $_POST['status'] ? 'publish' : 'draft';
+	$ibdmar_resumo  = isset( $_POST['resumo'] ) ? sanitize_textarea_field( wp_unslash( $_POST['resumo'] ) ) : '';
+	$ibdmar_autor   = isset( $_POST['autor'] ) ? sanitize_text_field( wp_unslash( $_POST['autor'] ) ) : '';
+	$ibdmar_link    = isset( $_POST['link_externo'] ) ? esc_url_raw( wp_unslash( $_POST['link_externo'] ) ) : '';
+
+	if ( '' === $ibdmar_titulo ) {
+		wp_safe_redirect( home_url( '/administrativo/publicacoes/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
+		exit;
+	}
+
+	$ibdmar_postarr = array(
+		'post_type'    => 'publicacao',
+		'post_title'   => $ibdmar_titulo,
+		'post_excerpt' => $ibdmar_resumo,
+		'post_status'  => $ibdmar_status,
+	);
+
+	$ibdmar_is_new = ! $ibdmar_post_id || 'publicacao' !== get_post_type( $ibdmar_post_id );
+
+	if ( $ibdmar_is_new ) {
+		$ibdmar_post_id = wp_insert_post( $ibdmar_postarr, true );
+	} else {
+		$ibdmar_postarr['ID'] = $ibdmar_post_id;
+		wp_update_post( $ibdmar_postarr );
+	}
+
+	if ( is_wp_error( $ibdmar_post_id ) || ! $ibdmar_post_id ) {
+		wp_safe_redirect( home_url( '/administrativo/publicacoes/formulario/?ibdmar_erro=1' ) );
+		exit;
+	}
+
+	if ( $ibdmar_is_new && function_exists( 'pll_default_language' ) && function_exists( 'PLL' ) ) {
+		PLL()->model->post->set_language( $ibdmar_post_id, pll_default_language() );
+	}
+
+	wp_set_object_terms( $ibdmar_post_id, array( 'livro' ), 'tipo_publicacao', false );
+
+	if ( function_exists( 'update_field' ) ) {
+		update_field( 'autor', $ibdmar_autor, $ibdmar_post_id );
+		update_field( 'link_externo', $ibdmar_link, $ibdmar_post_id );
+	}
+
+	if ( ! empty( $_FILES['capa']['name'] ) ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		$ibdmar_capa_attach_id = media_handle_upload( 'capa', $ibdmar_post_id );
+		if ( ! is_wp_error( $ibdmar_capa_attach_id ) ) {
+			set_post_thumbnail( $ibdmar_post_id, $ibdmar_capa_attach_id );
+		}
+	}
+
+	if ( ! empty( $_FILES['pdf']['name'] ) ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		$ibdmar_pdf_attach_id = media_handle_upload( 'pdf', $ibdmar_post_id );
+		if ( ! is_wp_error( $ibdmar_pdf_attach_id ) && function_exists( 'update_field' ) ) {
+			update_field( 'arquivo_pdf', $ibdmar_pdf_attach_id, $ibdmar_post_id );
+		}
+	}
+
+	wp_safe_redirect( home_url( '/administrativo/publicacoes/?ibdmar_status=salvo' ) );
+	exit;
+}
+add_action( 'admin_post_ibdmar_admin_publicacao_save', 'ibdmar_admin_publicacao_save_handler' );
+
+function ibdmar_admin_publicacao_delete_handler() {
+	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
+	}
+
+	$ibdmar_post_id = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
+
+	if ( ! $ibdmar_post_id || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), 'ibdmar_admin_publicacao_delete_' . $ibdmar_post_id ) ) {
+		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+	}
+
+	if ( 'publicacao' === get_post_type( $ibdmar_post_id ) ) {
+		wp_trash_post( $ibdmar_post_id );
+	}
+
+	wp_safe_redirect( home_url( '/administrativo/publicacoes/?ibdmar_status=excluido' ) );
+	exit;
+}
+add_action( 'admin_post_ibdmar_admin_publicacao_delete', 'ibdmar_admin_publicacao_delete_handler' );

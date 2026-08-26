@@ -30,8 +30,9 @@ get_template_part(
 	'template-parts/sections/subpage-hero',
 	null,
 	array(
-		'title' => __( 'Congressos', 'ibdmar' ),
-		'image' => 'subpage-hero-eventos.jpg',
+		'title'  => __( 'Congressos', 'ibdmar' ),
+		'parent' => array( 'label' => __( 'Eventos', 'ibdmar' ) ),
+		'image'  => 'subpage-hero-eventos.jpg',
 	)
 );
 
@@ -109,7 +110,7 @@ $ibdmar_ano_ativo = isset( $_GET['ano_evento'] ) ? sanitize_text_field( wp_unsla
 							<h3 class="ibdmar-congress-row__title"><?php the_title(); ?></h3>
 							<p class="ibdmar-congress-row__desc"><?php echo esc_html( wp_trim_words( get_the_excerpt(), 24 ) ); ?></p>
 							<a href="<?php the_permalink(); ?>" class="ibdmar-btn ibdmar-btn--primary">
-								<?php esc_html_e( 'Ver galeria e anais', 'ibdmar' ); ?>
+								<?php esc_html_e( 'Ver galeria', 'ibdmar' ); ?>
 							</a>
 						</div>
 					</article>

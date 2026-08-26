@@ -8,18 +8,21 @@
  * O Figma mostra números de exemplo ("12 publicadas", "Marcelo Pena" como
  * usuário logado, uma lista de rascunhos fictícia) — nada disso é real, é
  * mockup. Esta tela usa dado real do WordPress em todo lugar:
- *   - Cards de resumo: contagem real de posts publicados por CPT.
- *   - "Mensagens sem resposta": real, via o novo CPT 'mensagem_contato'
+ *   - Cards de resumo: contagem real de posts publicados por CPT, linkando
+ *     pras telas administrativas próprias já construídas (não mais wp-admin
+ *     genérico — atualizado em 2026-08-23 conforme cada seção ganhou tela).
+ *   - "Mensagens sem resposta": real, via o CPT 'mensagem_contato'
  *     (inc/contact-form.php) alimentado pelo formulário Fale Conosco real.
  *   - "Rascunhos Pendentes": query real de post_status=draft.
- *   - "Associados pendentes": reinterpretado como associado em rascunho
- *     (não existe conceito de "aprovação" no schema real do Marcelo) —
- *     decisão documentada na memória do projeto, não inventada por acaso.
+ *   - "Associados pendentes": query real de post_status=pending — corrigido
+ *     em 2026-08-23 (antes usava 'draft' como aproximação, porque não havia
+ *     fluxo de aprovação real ainda; agora /cadastro/ já cria o post com
+ *     post_status=pending de verdade, ver inc/associado.php).
  *   - O alerta "link quebrado" do Figma foi omitido de propósito — não há
  *     como checar isso sem um crawler real, não ia inventar um número.
- *   - Sidebar linka direto pras telas reais de wp-admin de cada CPT (não
- *     duplica CRUD que o wp-admin nativo já resolve) — "Parceiros" do
- *     Figma não tem CPT real correspondente, por isso não tem item aqui.
+ *   - Sidebar linka pras telas administrativas próprias quando existem, ou
+ *     wp-admin genérico pro que ainda não tem tela — "Parceiros" do Figma
+ *     não tem CPT real correspondente, por isso não tem item aqui.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -52,22 +55,22 @@ $ibdmar_cards = array(
 			ibdmar_admin_count_tax( 'livro' ),
 			ibdmar_admin_count_tax( 'podcast' )
 		),
-		'link'  => admin_url( 'edit.php?post_type=publicacao' ),
+		'link'  => home_url( '/administrativo/publicacoes/' ),
 	),
 	array(
 		'label' => __( 'Eventos', 'ibdmar' ),
 		'desc'  => sprintf( _n( '%d evento cadastrado', '%d eventos cadastrados', ibdmar_admin_count( 'evento' ), 'ibdmar' ), ibdmar_admin_count( 'evento' ) ),
-		'link'  => admin_url( 'edit.php?post_type=evento' ),
+		'link'  => home_url( '/administrativo/eventos/' ),
 	),
 	array(
 		'label' => __( 'Associados', 'ibdmar' ),
 		'desc'  => sprintf( _n( '%d associado ativo', '%d associados ativos', ibdmar_admin_count( 'associado' ), 'ibdmar' ), ibdmar_admin_count( 'associado' ) ),
-		'link'  => admin_url( 'edit.php?post_type=associado' ),
+		'link'  => home_url( '/administrativo/associados/' ),
 	),
 	array(
 		'label' => __( 'Rede Internacional', 'ibdmar' ),
 		'desc'  => sprintf( _n( '%d instituição parceira', '%d instituições parceiras', ibdmar_admin_count( 'membro_rede' ), 'ibdmar' ), ibdmar_admin_count( 'membro_rede' ) ),
-		'link'  => admin_url( 'edit.php?post_type=membro_rede' ),
+		'link'  => home_url( '/administrativo/rede/' ),
 	),
 );
 
@@ -104,16 +107,16 @@ $ibdmar_msgs_pendentes = new WP_Query(
 if ( $ibdmar_msgs_pendentes->found_posts > 0 ) {
 	$ibdmar_alertas[] = array(
 		'texto' => sprintf( _n( '%d mensagem de contato sem resposta há mais de 48h', '%d mensagens de contato sem resposta há mais de 48h', $ibdmar_msgs_pendentes->found_posts, 'ibdmar' ), $ibdmar_msgs_pendentes->found_posts ),
-		'link'  => admin_url( 'edit.php?post_type=mensagem_contato' ),
+		'link'  => home_url( '/administrativo/mensagens/?situacao=pendente' ),
 		'link_label' => __( 'Ver mensagens', 'ibdmar' ),
 	);
 }
 
-$ibdmar_assoc_rascunho = ibdmar_admin_count( 'associado', 'draft' );
-if ( $ibdmar_assoc_rascunho > 0 ) {
+$ibdmar_assoc_pendente = ibdmar_admin_count( 'associado', 'pending' );
+if ( $ibdmar_assoc_pendente > 0 ) {
 	$ibdmar_alertas[] = array(
-		'texto' => sprintf( _n( '%d associado em rascunho, pendente de publicação', '%d associados em rascunho, pendentes de publicação', $ibdmar_assoc_rascunho, 'ibdmar' ), $ibdmar_assoc_rascunho ),
-		'link'  => admin_url( 'edit.php?post_type=associado&post_status=draft' ),
+		'texto' => sprintf( _n( '%d associado em análise, aguardando aprovação', '%d associados em análise, aguardando aprovação', $ibdmar_assoc_pendente, 'ibdmar' ), $ibdmar_assoc_pendente ),
+		'link'  => home_url( '/administrativo/associados/?situacao=em-analise' ),
 		'link_label' => __( 'Ver associados', 'ibdmar' ),
 	);
 }

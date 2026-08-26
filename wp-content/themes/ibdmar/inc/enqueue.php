@@ -25,7 +25,7 @@ function ibdmar_enqueue_assets() {
 	// page-login.php NÃO entra aqui (mudou 2026-08-15, alinhando com o Figma
 	// real node 460:305): usa o chrome público normal, mesmo padrão das
 	// outras páginas internas — ver o bloco $ibdmar_subpage_templates abaixo.
-	if ( is_page_template( array( 'page-admin-login.php', 'page-admin-dashboard.php', 'page-admin-noticias.php', 'page-admin-noticia-form.php' ) ) ) {
+	if ( is_page_template( array( 'page-admin-login.php', 'page-admin-dashboard.php', 'page-admin-noticias.php', 'page-admin-noticia-form.php', 'page-admin-publicacoes.php', 'page-admin-publicacao-form.php', 'page-admin-podcast.php', 'page-admin-podcast-form.php', 'page-admin-eventos.php', 'page-admin-evento-form.php', 'page-admin-rede.php', 'page-admin-rede-form.php', 'page-admin-associados.php', 'page-admin-associado-form.php', 'page-admin-mensagens.php', 'page-admin-mensagem-form.php', 'page-admin-institucional.php', 'page-admin-institucional-form.php' ) ) ) {
 		$css_files['ibdmar-administrativo'] = '/assets/css/administrativo.css';
 		$last_handle = null;
 		foreach ( $css_files as $handle => $path ) {

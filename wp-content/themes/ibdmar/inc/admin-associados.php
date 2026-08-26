@@ -1,0 +1,93 @@
+<?php
+/**
+ * Handlers de Associados — fila de aprovação (page-admin-associado-form.php
+ * / page-admin-associados.php). Mesmo padrão nonce+admin-post.php das
+ * outras seções. CPT real 'associado' do backend do Marcelo — só edita
+ * cadastros já criados pelo fluxo público /cadastro/ (page-cadastro.php),
+ * não cria novos do zero: um associado sempre precisa de um usuário WP
+ * vinculado (campo 'usuario_vinculado'), que só o próprio cadastro público
+ * cria. Mapeamento de status real em inc/associado.php.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+function ibdmar_admin_associado_save_handler() {
+	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
+	}
+
+	$ibdmar_post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
+
+	if ( ! $ibdmar_post_id || 'associado' !== get_post_type( $ibdmar_post_id ) || ! isset( $_POST['ibdmar_admin_associado_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_associado_nonce'] ) ), 'ibdmar_admin_associado_save_' . $ibdmar_post_id ) ) {
+		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+	}
+
+	$ibdmar_nome       = isset( $_POST['nome'] ) ? sanitize_text_field( wp_unslash( $_POST['nome'] ) ) : '';
+	$ibdmar_situacao   = isset( $_POST['situacao'] ) && 'publish' === $_POST['situacao'] ? 'publish' : 'pending';
+	$ibdmar_categoria  = isset( $_POST['categoria_associado'] ) ? sanitize_text_field( wp_unslash( $_POST['categoria_associado'] ) ) : '';
+	$ibdmar_pagamento  = isset( $_POST['status_pagamento'] ) && 'adimplente' === $_POST['status_pagamento'] ? 'adimplente' : 'inadimplente';
+	$ibdmar_cpf        = isset( $_POST['cpf'] ) ? sanitize_text_field( wp_unslash( $_POST['cpf'] ) ) : '';
+	$ibdmar_telefone   = isset( $_POST['telefone'] ) ? sanitize_text_field( wp_unslash( $_POST['telefone'] ) ) : '';
+	$ibdmar_numero     = isset( $_POST['numero_associado'] ) ? sanitize_text_field( wp_unslash( $_POST['numero_associado'] ) ) : '';
+	$ibdmar_desde      = isset( $_POST['associado_desde'] ) ? sanitize_text_field( wp_unslash( $_POST['associado_desde'] ) ) : '';
+	$ibdmar_anuidade   = isset( $_POST['anuidade_validade'] ) ? sanitize_text_field( wp_unslash( $_POST['anuidade_validade'] ) ) : '';
+
+	if ( '' === $ibdmar_nome ) {
+		wp_safe_redirect( home_url( '/administrativo/associados/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
+		exit;
+	}
+
+	wp_update_post(
+		array(
+			'ID'          => $ibdmar_post_id,
+			'post_title'  => $ibdmar_nome,
+			'post_status' => $ibdmar_situacao,
+		)
+	);
+
+	if ( function_exists( 'update_field' ) ) {
+		update_field( 'categoria_associado', $ibdmar_categoria, $ibdmar_post_id );
+		update_field( 'status_pagamento', $ibdmar_pagamento, $ibdmar_post_id );
+		update_field( 'cpf', $ibdmar_cpf, $ibdmar_post_id );
+		update_field( 'telefone', $ibdmar_telefone, $ibdmar_post_id );
+		update_field( 'numero_associado', $ibdmar_numero, $ibdmar_post_id );
+		update_field( 'associado_desde', str_replace( '-', '', $ibdmar_desde ), $ibdmar_post_id );
+		update_field( 'anuidade_validade', str_replace( '-', '', $ibdmar_anuidade ), $ibdmar_post_id );
+	}
+
+	if ( ! empty( $_FILES['comprovante']['name'] ) ) {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		$ibdmar_comprovante_id = media_handle_upload( 'comprovante', $ibdmar_post_id );
+		if ( ! is_wp_error( $ibdmar_comprovante_id ) && function_exists( 'update_field' ) ) {
+			update_field( 'comprovante', $ibdmar_comprovante_id, $ibdmar_post_id );
+		}
+	}
+
+	wp_safe_redirect( home_url( '/administrativo/associados/?ibdmar_status=salvo' ) );
+	exit;
+}
+add_action( 'admin_post_ibdmar_admin_associado_save', 'ibdmar_admin_associado_save_handler' );
+
+function ibdmar_admin_associado_delete_handler() {
+	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
+	}
+
+	$ibdmar_post_id = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
+
+	if ( ! $ibdmar_post_id || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), 'ibdmar_admin_associado_delete_' . $ibdmar_post_id ) ) {
+		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+	}
+
+	if ( 'associado' === get_post_type( $ibdmar_post_id ) ) {
+		wp_trash_post( $ibdmar_post_id );
+	}
+
+	wp_safe_redirect( home_url( '/administrativo/associados/?ibdmar_status=excluido' ) );
+	exit;
+}
+add_action( 'admin_post_ibdmar_admin_associado_delete', 'ibdmar_admin_associado_delete_handler' );
