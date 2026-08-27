@@ -45,15 +45,22 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 		$confirmar  = isset( $_POST['confirmar_senha'] ) ? wp_unslash( $_POST['confirmar_senha'] ) : '';
 		$aceite     = ! empty( $_POST['aceite_termos'] );
 
+		$ibdmar_erro_senha = ibdmar_validar_forca_senha( $senha );
+
 		if ( ! $nome || ! is_email( $email ) || ! $senha ) {
 			$ibdmar_cadastro_erro = __( 'Preencha nome, e-mail e senha.', 'ibdmar' );
 		} elseif ( $senha !== $confirmar ) {
 			$ibdmar_cadastro_erro = __( 'As senhas não coincidem.', 'ibdmar' );
+		} elseif ( $ibdmar_erro_senha ) {
+			$ibdmar_cadastro_erro = $ibdmar_erro_senha;
+		} elseif ( ! ibdmar_validar_cpf( $cpf ) ) {
+			$ibdmar_cadastro_erro = __( 'CPF inválido. Confira os números digitados.', 'ibdmar' );
 		} elseif ( ! $aceite ) {
 			$ibdmar_cadastro_erro = __( 'É preciso aceitar os termos para continuar.', 'ibdmar' );
 		} elseif ( email_exists( $email ) ) {
 			$ibdmar_cadastro_erro = __( 'Já existe uma conta com este e-mail.', 'ibdmar' );
 		} else {
+			$cpf = ibdmar_normalizar_cpf( $cpf );
 			$user_id = wp_insert_user(
 				array(
 					'user_login'   => $email,
@@ -81,10 +88,14 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 					update_field( 'telefone', $telefone, $associado_id );
 				}
 
-				wp_set_current_user( $user_id );
-				wp_set_auth_cookie( $user_id );
+				// Confirmação de e-mail: a conta nasce inativa e recebe um link
+				// de ativação. Não logamos automaticamente — o usuário só entra
+				// após confirmar o e-mail (ver inc/auth-security.php). Depois de
+				// confirmar, o login normal cai em /minha-area/ pela regra de
+				// redirect de sempre.
+				ibdmar_iniciar_verificacao_email( $user_id );
 
-				wp_safe_redirect( ibdmar_nav_translated_url( 'minha-area', '/minha-area/' ) );
+				wp_safe_redirect( add_query_arg( 'ibdmar_cadastro', 'confirmar-email', $ibdmar_entrar_url ) );
 				exit;
 			}
 		}

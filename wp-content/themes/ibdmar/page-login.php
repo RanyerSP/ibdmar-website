@@ -59,7 +59,15 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_login_nonce'
 		$user = wp_signon( $creds, is_ssl() );
 
 		if ( is_wp_error( $user ) ) {
-			$ibdmar_login_erro = __( 'E-mail ou senha incorretos.', 'ibdmar' );
+			// Bloqueio por tentativas e e-mail não confirmado têm mensagem
+			// própria (inc/auth-security.php); os demais casos ficam no
+			// genérico para não revelar se o e-mail existe ou não.
+			$ibdmar_codigos_proprios = array( 'ibdmar_rate_limited', 'ibdmar_email_nao_verificado' );
+			if ( array_intersect( $ibdmar_codigos_proprios, $user->get_error_codes() ) ) {
+				$ibdmar_login_erro = $user->get_error_message();
+			} else {
+				$ibdmar_login_erro = __( 'E-mail ou senha incorretos.', 'ibdmar' );
+			}
 		} else {
 			wp_safe_redirect( ibdmar_post_login_redirect_url( $user->ID ) );
 			exit;
@@ -87,6 +95,25 @@ get_template_part(
 		<div class="ibdmar-login-card">
 			<h2 class="ibdmar-login-card__title"><?php esc_html_e( 'Acesse sua conta', 'ibdmar' ); ?></h2>
 			<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Entre com seu e-mail e senha cadastrados.', 'ibdmar' ); ?></p>
+
+			<?php
+			// Avisos vindos do fluxo de confirmação de e-mail (parâmetros de URL).
+			$ibdmar_aviso = '';
+			if ( isset( $_GET['ibdmar_cadastro'] ) && 'confirmar-email' === $_GET['ibdmar_cadastro'] ) {
+				$ibdmar_aviso = __( 'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme para poder entrar.', 'ibdmar' );
+			} elseif ( isset( $_GET['ibdmar_verificado'] ) && '1' === $_GET['ibdmar_verificado'] ) {
+				$ibdmar_aviso = __( 'E-mail confirmado com sucesso! Agora é só entrar.', 'ibdmar' );
+			}
+			$ibdmar_verif_falhou = isset( $_GET['ibdmar_verificado'] ) && '0' === $_GET['ibdmar_verificado'];
+			?>
+
+			<?php if ( $ibdmar_aviso ) : ?>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--success"><?php echo esc_html( $ibdmar_aviso ); ?></p>
+			<?php endif; ?>
+
+			<?php if ( $ibdmar_verif_falhou ) : ?>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php esc_html_e( 'Link de confirmação inválido ou expirado. Tente entrar para reenviar.', 'ibdmar' ); ?></p>
+			<?php endif; ?>
 
 			<?php if ( $ibdmar_login_erro ) : ?>
 				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_login_erro ); ?></p>
