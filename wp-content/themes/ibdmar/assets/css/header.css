@@ -318,10 +318,21 @@
 	   acordeão (já funcional via nav.js), CTA real + idiomas no rodapé do
 	   painel. Fica em fluxo normal (não position:fixed) — como o header não é
 	   sticky, um min-height:100vh no próprio painel já cobre a tela toda sem
-	   precisar calcular a altura exata do header em cada breakpoint. */
-	.ibdmar-nav.is-open .ibdmar-nav__list {
+	   precisar calcular a altura exata do header em cada breakpoint.
+	   Bug real encontrado 2026-08-27 (auditoria de responsividade): o fundo
+	   azul estava só na <ul> (.ibdmar-nav__list), não no <nav> pai. O CTA
+	   "Associe-se" e o seletor de idiomas ficam FORA da <ul> (são irmãos dela
+	   dentro do <nav>, ver .ibdmar-nav__mobile-extra), então herdavam o fundo
+	   branco do body — o CTA destoava visualmente e os links de idioma
+	   (texto branco, pensado pro fundo escuro) ficavam brancos sobre branco,
+	   invisíveis e inacessíveis. Movendo fundo+altura pro <nav> pai (que
+	   envolve <ul> + .mobile-extra) cobre o painel inteiro de uma vez. */
+	.ibdmar-nav.is-open {
 		min-height: 100vh;
 		background: var(--color-brand-primary);
+	}
+
+	.ibdmar-nav.is-open .ibdmar-nav__list {
 		padding: 0 0 var(--sp-32);
 	}
 
