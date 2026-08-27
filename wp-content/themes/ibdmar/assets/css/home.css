@@ -13,6 +13,12 @@
 /* Hero */
 
 .ibdmar-hero {
+	/* Overlay uniforme por cima da foto (--ibdmar-hero-bg, setada inline no
+	   template) — garante contraste do texto branco em qualquer recorte que
+	   o background-size:cover mostrar, em vez de depender só do
+	   escurecimento fixo já aplicado na própria imagem (ver comentário em
+	   hero-home.php sobre o bug encontrado no mobile real). */
+	background-image: linear-gradient(rgba(16, 40, 61, 0.5), rgba(16, 40, 61, 0.5)), var(--ibdmar-hero-bg);
 	background-color: var(--color-brand-primary);
 	background-size: cover;
 	background-position: center;
