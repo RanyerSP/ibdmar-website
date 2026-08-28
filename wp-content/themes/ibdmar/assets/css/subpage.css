@@ -41,6 +41,14 @@
 /* Subpage Hero */
 
 .ibdmar-subpage-hero {
+	/* Mesmo padrão do Hero da Home (ver home.css): overlay uniforme via CSS
+	   em vez de depender do escurecimento embutido em cada uma das 8 fotos
+	   (elas são naturalmente claras — confirmado inspecionando os arquivos
+	   antes desta mudança, 2026-08-27). O "escuro e achatado" reportado pela
+	   equipe do Instituto era o corte agressivo de uma caixa baixa, não um
+	   filtro escuro demais — ver min-height abaixo. */
+	background-image: linear-gradient(rgba(16, 40, 61, 0.28), rgba(16, 40, 61, 0.28)), var(--ibdmar-hero-bg);
+	background-color: var(--color-brand-primary);
 	background-size: cover;
 	background-position: center;
 	background-repeat: no-repeat;
@@ -51,7 +59,7 @@
 	flex-direction: column;
 	justify-content: center;
 	gap: var(--sp-16);
-	min-height: 290px;
+	min-height: 520px;
 	padding-block: var(--sp-32);
 }
 
@@ -661,6 +669,13 @@
 }
 
 @media (max-width: 767px) {
+	/* Mesmo padrão do Hero da Home no mobile (ver home.css) — antes desta
+	   mudança (2026-08-27) o hero de página interna não tinha nenhuma
+	   variação de altura por breakpoint. */
+	.ibdmar-subpage-hero__inner {
+		min-height: 320px;
+	}
+
 	.ibdmar-people-grid,
 	.ibdmar-pilares-grid {
 		grid-template-columns: 1fr;

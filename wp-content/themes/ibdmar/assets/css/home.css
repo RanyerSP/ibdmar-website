@@ -18,7 +18,7 @@
 	   o background-size:cover mostrar, em vez de depender só do
 	   escurecimento fixo já aplicado na própria imagem (ver comentário em
 	   hero-home.php sobre o bug encontrado no mobile real). */
-	background-image: linear-gradient(rgba(16, 40, 61, 0.5), rgba(16, 40, 61, 0.5)), var(--ibdmar-hero-bg);
+	background-image: linear-gradient(rgba(16, 40, 61, 0.28), rgba(16, 40, 61, 0.28)), var(--ibdmar-hero-bg);
 	background-color: var(--color-brand-primary);
 	background-size: cover;
 	background-position: center;
@@ -30,7 +30,7 @@
 	flex-direction: column;
 	justify-content: center;
 	gap: var(--sp-16);
-	min-height: 440px;
+	min-height: 520px;
 	padding-block: var(--sp-48);
 	/* No Figma o texto do hero começa ~224px à direita da borda do container
 	   (medido em 2026-08-09, node 74:58 renderizado) — bem mais indentado que
@@ -374,7 +374,7 @@
 	   vs 440px) e o texto não é indentado — o recuo de 224px do desktop não
 	   existe nesse breakpoint no Figma. */
 	.ibdmar-hero__inner {
-		min-height: 240px;
+		min-height: 320px;
 		padding-left: var(--sp-24);
 		padding-block: var(--sp-32);
 	}
