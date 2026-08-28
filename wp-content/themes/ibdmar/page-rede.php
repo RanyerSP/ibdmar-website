@@ -44,7 +44,7 @@ get_template_part(
 <section class="ibdmar-page-section">
 	<div class="ibdmar-container">
 		<p class="ibdmar-page-section__eyebrow"><?php esc_html_e( 'Sobre a Rede', 'ibdmar' ); ?></p>
-		<h2 class="ibdmar-page-section__title" style="text-align:left;"><?php esc_html_e( 'O que é a Rede IBDMar', 'ibdmar' ); ?></h2>
+		<h2 class="ibdmar-page-section__title" style="text-align:left;"><?php esc_html_e( 'O que é a Rede IBDMAR', 'ibdmar' ); ?></h2>
 		<div class="ibdmar-page-section__lead">
 			<?php echo $ibdmar_sobre_rede ? wp_kses_post( $ibdmar_sobre_rede ) : '<p>' . esc_html__( 'Conteúdo em edição.', 'ibdmar' ) . '</p>'; ?>
 		</div>

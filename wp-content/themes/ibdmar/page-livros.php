@@ -44,7 +44,7 @@ get_template_part(
 <section class="ibdmar-page-section">
 	<div class="ibdmar-container">
 		<p class="ibdmar-page-section__lead">
-			<?php esc_html_e( 'Obras publicadas e apoiadas pelo IBDMar sobre o Direito do Mar e temas correlatos.', 'ibdmar' ); ?>
+			<?php esc_html_e( 'Obras publicadas e apoiadas pelo IBDMAR sobre o Direito do Mar e temas correlatos.', 'ibdmar' ); ?>
 		</p>
 
 		<?php if ( $ibdmar_livros->have_posts() ) : ?>

@@ -94,7 +94,7 @@ while ( have_posts() ) :
 
 	<section class="ibdmar-page-cta">
 		<div class="ibdmar-container">
-			<p class="ibdmar-page-cta__eyebrow"><?php esc_html_e( 'Sobre o IBDMar', 'ibdmar' ); ?></p>
+			<p class="ibdmar-page-cta__eyebrow"><?php esc_html_e( 'Sobre o IBDMAR', 'ibdmar' ); ?></p>
 			<h2 class="ibdmar-page-cta__title"><?php esc_html_e( 'Conheça o Instituto', 'ibdmar' ); ?></h2>
 			<p class="ibdmar-page-cta__desc"><?php esc_html_e( 'Volte para a página do Instituto: quem somos, história, missão, diretoria e membros.', 'ibdmar' ); ?></p>
 			<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'instituto', '/instituto/' ) ); ?>" class="ibdmar-btn">

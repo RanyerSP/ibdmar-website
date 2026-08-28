@@ -46,7 +46,7 @@ get_template_part(
 	'template-parts/sections/subpage-hero',
 	null,
 	array(
-		'title' => __( 'Associe-se ao IBDMar', 'ibdmar' ),
+		'title' => __( 'Associe-se ao IBDMAR', 'ibdmar' ),
 		'image' => 'subpage-hero-associados.jpg',
 	)
 );

@@ -73,7 +73,7 @@ get_template_part(
 			<div class="ibdmar-doc-download">
 				<?php echo ibdmar_icon( 'file', array( 'size' => 28 ) ); ?>
 				<div class="ibdmar-doc-download__meta">
-					<p class="ibdmar-doc-download__title"><?php esc_html_e( 'Estatuto Social do IBDMar — 2024', 'ibdmar' ); ?></p>
+					<p class="ibdmar-doc-download__title"><?php esc_html_e( 'Estatuto Social do IBDMAR — 2024', 'ibdmar' ); ?></p>
 					<p class="ibdmar-doc-download__size">PDF · <?php echo esc_html( size_format( filesize( get_attached_file( $ibdmar_arquivo['id'] ) ) ) ); ?></p>
 				</div>
 				<a href="<?php echo esc_url( $ibdmar_arquivo['url'] ); ?>" class="ibdmar-btn ibdmar-btn--secondary" download>
@@ -93,7 +93,7 @@ get_template_part(
 <?php if ( ! empty( $ibdmar_portarias ) ) : ?>
 <section class="ibdmar-page-section ibdmar-page-section--subtle">
 	<div class="ibdmar-container">
-		<p class="ibdmar-page-section__lead"><?php esc_html_e( 'Banco de documentos oficiais do IBDMar. Clique para visualizar ou baixar.', 'ibdmar' ); ?></p>
+		<p class="ibdmar-page-section__lead"><?php esc_html_e( 'Banco de documentos oficiais do IBDMAR. Clique para visualizar ou baixar.', 'ibdmar' ); ?></p>
 		<div class="ibdmar-doc-list">
 			<?php foreach ( $ibdmar_portarias as $ibdmar_portaria ) : ?>
 				<?php
@@ -126,7 +126,7 @@ get_template_part(
 
 <section class="ibdmar-page-cta">
 	<div class="ibdmar-container">
-		<p class="ibdmar-page-cta__eyebrow"><?php esc_html_e( 'Sobre o IBDMar', 'ibdmar' ); ?></p>
+		<p class="ibdmar-page-cta__eyebrow"><?php esc_html_e( 'Sobre o IBDMAR', 'ibdmar' ); ?></p>
 		<h2 class="ibdmar-page-cta__title"><?php esc_html_e( 'Conheça o Instituto', 'ibdmar' ); ?></h2>
 		<p class="ibdmar-page-cta__desc"><?php esc_html_e( 'Volte para a página do Instituto: quem somos, história, missão, diretoria e membros.', 'ibdmar' ); ?></p>
 		<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'instituto', '/instituto/' ) ); ?>" class="ibdmar-btn">

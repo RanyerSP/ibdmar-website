@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="ibdmar-header__utility">
 		<div class="ibdmar-container ibdmar-header__utility-inner">
 			<p class="ibdmar-header__tag">
-				<?php esc_html_e( 'IBDMar | BILOS · Brazilian Institute for the Law of the Sea', 'ibdmar' ); ?>
+				<?php esc_html_e( 'IBDMAR | BILOS · Brazilian Institute for the Law of the Sea', 'ibdmar' ); ?>
 			</p>
 
 			<div class="ibdmar-header__utility-right">

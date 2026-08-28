@@ -38,7 +38,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						>
 						<div>
 							<p class="ibdmar-footer__newsletter-title">
-								IBDMar <span class="ibdmar-footer__accent"><?php esc_html_e( 'à Proa', 'ibdmar' ); ?></span>
+								IBDMAR <span class="ibdmar-footer__accent"><?php esc_html_e( 'à Proa', 'ibdmar' ); ?></span>
 							</p>
 							<p class="ibdmar-footer__muted">
 								<?php esc_html_e( 'Newsletter do Instituto Brasileiro de Direito do Mar', 'ibdmar' ); ?>
@@ -78,7 +78,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-chip.png' ); ?>"
 							alt="" width="46" height="46"
 						>
-						<p class="ibdmar-footer__brand-name">IBDMar | BILOS</p>
+						<p class="ibdmar-footer__brand-name">IBDMAR | BILOS</p>
 					</div>
 
 					<p class="ibdmar-footer__muted">
@@ -122,7 +122,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="ibdmar-footer__bottom">
 			<div class="ibdmar-container ibdmar-footer__bottom-inner">
 				<p class="ibdmar-footer__copy">
-					&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> IBDMar | BILOS — <?php esc_html_e( 'Todos os direitos reservados.', 'ibdmar' ); ?>
+					&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> IBDMAR | BILOS — <?php esc_html_e( 'Todos os direitos reservados.', 'ibdmar' ); ?>
 				</p>
 				<nav class="ibdmar-footer__lgpd" aria-label="<?php esc_attr_e( 'Links legais', 'ibdmar' ); ?>">
 					<a href="<?php echo esc_url( home_url( '/politica-de-privacidade/' ) ); ?>"><?php esc_html_e( 'Política de Privacidade', 'ibdmar' ); ?></a>

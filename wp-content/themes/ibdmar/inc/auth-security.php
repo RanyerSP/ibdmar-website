@@ -190,10 +190,10 @@ function ibdmar_iniciar_verificacao_email( $user_id ) {
 		home_url( '/entrar/' )
 	);
 
-	$assunto = __( 'Confirme seu e-mail — IBDMar', 'ibdmar' );
+	$assunto = __( 'Confirme seu e-mail — IBDMAR', 'ibdmar' );
 	$corpo   = sprintf(
 		/* translators: %s: link de confirmação */
-		__( "Olá,\n\nPara ativar sua conta no IBDMar, confirme seu e-mail clicando no link abaixo:\n\n%s\n\nSe você não fez este cadastro, ignore esta mensagem.", 'ibdmar' ),
+		__( "Olá,\n\nPara ativar sua conta no IBDMAR, confirme seu e-mail clicando no link abaixo:\n\n%s\n\nSe você não fez este cadastro, ignore esta mensagem.", 'ibdmar' ),
 		esc_url_raw( $link )
 	);
 

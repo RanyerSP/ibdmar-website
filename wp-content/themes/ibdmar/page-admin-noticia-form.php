@@ -71,7 +71,7 @@ get_header( 'blank' );
 				<div class="ibdmar-admin__form-col-main">
 					<div class="ibdmar-admin__field">
 						<label for="ibdmar-titulo"><?php esc_html_e( 'Título da notícia', 'ibdmar' ); ?></label>
-						<input type="text" id="ibdmar-titulo" name="titulo" required value="<?php echo esc_attr( $ibdmar_titulo ); ?>" placeholder="<?php esc_attr_e( 'Ex.: IBDMar participa de congresso internacional', 'ibdmar' ); ?>">
+						<input type="text" id="ibdmar-titulo" name="titulo" required value="<?php echo esc_attr( $ibdmar_titulo ); ?>" placeholder="<?php esc_attr_e( 'Ex.: IBDMAR participa de congresso internacional', 'ibdmar' ); ?>">
 					</div>
 
 					<div class="ibdmar-admin__field">

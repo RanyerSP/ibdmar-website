@@ -62,7 +62,7 @@ get_header( 'blank' );
 
 					<div class="ibdmar-admin__field">
 						<label for="ibdmar-convidado"><?php esc_html_e( 'Convidado / descrição', 'ibdmar' ); ?></label>
-						<textarea id="ibdmar-convidado" name="convidado" rows="3" placeholder="<?php esc_attr_e( 'Ex.: com Fulano de Tal, pesquisador do IBDMar', 'ibdmar' ); ?>"><?php echo esc_textarea( $ibdmar_convidado ); ?></textarea>
+						<textarea id="ibdmar-convidado" name="convidado" rows="3" placeholder="<?php esc_attr_e( 'Ex.: com Fulano de Tal, pesquisador do IBDMAR', 'ibdmar' ); ?>"><?php echo esc_textarea( $ibdmar_convidado ); ?></textarea>
 					</div>
 
 					<div class="ibdmar-admin__field">

@@ -220,7 +220,7 @@ get_template_part(
 <section class="ibdmar-page-section ibdmar-page-section--subtle">
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Apoios Permanentes', 'ibdmar' ); ?></h2>
-		<p class="ibdmar-page-section__lead"><?php esc_html_e( 'Instituições que sustentam continuamente as atividades do IBDMar.', 'ibdmar' ); ?></p>
+		<p class="ibdmar-page-section__lead"><?php esc_html_e( 'Instituições que sustentam continuamente as atividades do IBDMAR.', 'ibdmar' ); ?></p>
 		<div class="ibdmar-support-grid">
 			<?php foreach ( $ibdmar_apoios as $ibdmar_apoio ) : ?>
 				<div class="ibdmar-support-card">
@@ -241,7 +241,7 @@ get_template_part(
 	<div class="ibdmar-container">
 		<p class="ibdmar-page-cta__eyebrow"><?php esc_html_e( 'Documentos Oficiais', 'ibdmar' ); ?></p>
 		<h2 class="ibdmar-page-cta__title"><?php esc_html_e( 'Estatuto, Portarias e Comunicados', 'ibdmar' ); ?></h2>
-		<p class="ibdmar-page-cta__desc"><?php esc_html_e( 'Acesse o estatuto do IBDMar e todas as portarias e comunicados oficiais em uma página dedicada.', 'ibdmar' ); ?></p>
+		<p class="ibdmar-page-cta__desc"><?php esc_html_e( 'Acesse o estatuto do IBDMAR e todas as portarias e comunicados oficiais em uma página dedicada.', 'ibdmar' ); ?></p>
 		<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'estatuto', '/estatuto/' ) ); ?>" class="ibdmar-btn">
 			<?php esc_html_e( 'Acessar página', 'ibdmar' ); ?>
 			<?php echo ibdmar_icon( 'arrow-right', array( 'size' => 16 ) ); ?>

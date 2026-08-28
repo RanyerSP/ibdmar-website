@@ -121,7 +121,7 @@ get_template_part(
 	<div class="ibdmar-container">
 		<div class="ibdmar-login-card">
 			<h2 class="ibdmar-login-card__title"><?php esc_html_e( 'Criar conta de associado', 'ibdmar' ); ?></h2>
-			<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Seu cadastro fica em análise até a equipe do IBDMar confirmar.', 'ibdmar' ); ?></p>
+			<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Seu cadastro fica em análise até a equipe do IBDMAR confirmar.', 'ibdmar' ); ?></p>
 
 			<?php if ( $ibdmar_cadastro_erro ) : ?>
 				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_cadastro_erro ); ?></p>
