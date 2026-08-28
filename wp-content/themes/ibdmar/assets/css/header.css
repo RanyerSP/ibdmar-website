@@ -11,6 +11,20 @@
  * "Responsivo & Handoff" (node 159:2) ainda.
  */
 
+.ibdmar-header {
+	/* Header "congelado" (pedido do Ranyer, 2026-08-27, inspirado no padrão
+	   do wwf.org.br): sticky em vez de fixed — continua ocupando seu espaço
+	   normal no fluxo do documento até o scroll passar por ele, então não
+	   precisa de nenhum padding-top compensatório espalhado pelos templates
+	   (a altura do header varia por breakpoint: banda utilitária some no
+	   mobile, logo muda de 130px/90px/44px). z-index abaixo do banner de
+	   cookies (900, fixo na base) e acima de qualquer conteúdo de página
+	   (nada mais no tema usa z-index de página nesse nível). */
+	position: sticky;
+	top: 0;
+	z-index: 50;
+}
+
 .ibdmar-header__utility {
 	background: var(--color-background-subtle);
 	border-bottom: 1px solid var(--color-border-subtle);
