@@ -8,6 +8,12 @@
  *   Sec. Vídeos fundo      = #48808c (--color-background-accent)
  *   Vídeo thumb fundo      = #145e6e (--color-secondary)
  *   Sec. Galerias fundo    = #4c5f74 (--color-text-secondary)
+ *
+ * 2026-08-28: a seção "Vídeos" (node 78:39, canal do YouTube) virou "Podcast"
+ * (Spotify) por pedido do Ranyer/equipe do Instituto — mudança deliberada,
+ * não fidelidade ao Figma (que ainda especifica YouTube nesse node). Cores
+ * e breakpoints da seção mantidos idênticos, só o conteúdo/classes mudaram
+ * (.ibdmar-section-podcast* e .ibdmar-podcast-card*).
  */
 
 /* Hero */
@@ -181,14 +187,16 @@
 	gap: var(--sp-8);
 }
 
-/* Vídeos */
+/* Podcast (Spotify) — antes "Vídeos" (canal do YouTube), trocado por pedido
+   do Ranyer/equipe do Instituto (2026-08-28). Classes renomeadas junto pra
+   não deixar um nome "videos" mostrando conteúdo de podcast. */
 
-.ibdmar-section-videos {
+.ibdmar-section-podcast {
 	background: var(--color-background-accent);
 	padding-block: var(--sp-48);
 }
 
-.ibdmar-section-videos__channel {
+.ibdmar-section-podcast__channel {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -197,42 +205,50 @@
 	margin-bottom: var(--sp-32);
 }
 
-.ibdmar-section-videos__channel-info {
+.ibdmar-section-podcast__channel-info {
 	display: flex;
 	align-items: center;
 	gap: var(--sp-16);
 }
 
-.ibdmar-section-videos__channel-info img {
+.ibdmar-section-podcast__icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
 	border-radius: 50%;
+	background: var(--color-surface-primary);
+	color: var(--color-secondary);
+	flex-shrink: 0;
 }
 
-.ibdmar-section-videos__channel-name {
+.ibdmar-section-podcast__channel-name {
 	margin: 0;
 	font: var(--text-h5);
 	color: var(--color-text-inverse);
 }
 
-.ibdmar-section-videos__channel-meta {
+.ibdmar-section-podcast__channel-meta {
 	margin: 0;
 	font: var(--text-caption);
 	color: rgba(255, 255, 255, 0.8);
 }
 
-.ibdmar-section-videos__carousel {
+.ibdmar-section-podcast__carousel {
 	display: grid;
 	grid-template-columns: repeat(4, 1fr);
 	gap: var(--sp-16);
 }
 
-.ibdmar-video-card {
+.ibdmar-podcast-card {
 	display: block;
 	text-decoration: none;
 	color: var(--color-text-inverse);
 	scroll-snap-align: start;
 }
 
-.ibdmar-video-card__thumb {
+.ibdmar-podcast-card__thumb {
 	position: relative;
 	display: flex;
 	align-items: center;
@@ -243,7 +259,13 @@
 	background: var(--color-secondary);
 }
 
-.ibdmar-video-card__thumb-img {
+/* Usada tanto pra foto real do episódio quanto pro fallback (capa do
+   Spotify, quando o episódio ainda não tem foto própria) — mesmo
+   tratamento visual pros dois casos, preenchendo o card inteiro. Uma
+   primeira versão do fallback usava object-fit:contain só pra ele (media
+   sobrando fundo sólido nas laterais), mas ficou "estranho" (2026-08-29,
+   Ranyer) — voltou a ser sempre cover, igual em todos os cards. */
+.ibdmar-podcast-card__thumb-img {
 	position: absolute;
 	inset: 0;
 	width: 100%;
@@ -252,7 +274,15 @@
 	border-radius: 8px;
 }
 
-.ibdmar-video-card__play {
+/* A capa do Spotify é quadrada (300x300) com 3 blocos empilhados: crédito
+   pequeno no topo, círculo/concha no meio, "Ao Mar! podcast" embaixo. Corte
+   central (padrão) mostrava só o círculo, sem nenhum texto — ajustado pra
+   enquadrar mais pra baixo e mostrar o nome "Ao Mar!" (2026-08-29). */
+.ibdmar-podcast-card__thumb-img--capa-spotify {
+	object-position: center 72%;
+}
+
+.ibdmar-podcast-card__play {
 	position: relative;
 	z-index: 1;
 	display: flex;
@@ -265,21 +295,25 @@
 	color: var(--color-secondary);
 }
 
-.ibdmar-video-card__play svg {
+.ibdmar-podcast-card__play svg {
 	margin-left: 2px;
 }
 
-.ibdmar-video-card__title {
+.ibdmar-podcast-card__title {
 	display: block;
 	margin-bottom: var(--sp-4);
 	font: var(--text-body-emphasis);
 	color: var(--color-text-inverse);
 }
 
-.ibdmar-video-card__source {
+.ibdmar-podcast-card__source {
 	display: block;
 	font: var(--text-caption);
 	color: rgba(255, 255, 255, 0.8);
+}
+
+.ibdmar-section-podcast__empty {
+	color: var(--color-text-inverse);
 }
 
 /* Galerias */
@@ -336,7 +370,7 @@
    tablet (300/230/270/230/300, ver "Layout fidelity correction pass" em
    memória de projeto) — só troca o wrap por scroll, não precisa remedir. */
 @media (max-width: 1279px) {
-	.ibdmar-section-videos__carousel {
+	.ibdmar-section-podcast__carousel {
 		display: flex;
 		flex-wrap: nowrap;
 		overflow-x: auto;
@@ -344,7 +378,7 @@
 		padding-bottom: var(--sp-8); /* espaço pra scrollbar não colar no conteúdo */
 	}
 
-	.ibdmar-video-card {
+	.ibdmar-podcast-card {
 		flex: 0 0 270px;
 	}
 
@@ -361,11 +395,12 @@
 		grid-template-columns: 1fr;
 	}
 
-	/* Home mobile (node 159:4) não inclui Vídeos nem Galerias — só
+	/* Home mobile (node 159:4) não inclui Vídeos/Podcast nem Galerias — só
 	   Topbar/Hero/Notícias/Redes/Footer. Decisão de conteúdo do próprio
 	   Figma (a altura do frame bate exatamente sem essas seções), não uma
-	   omissão — mantém a home mobile mais curta e leve. */
-	.ibdmar-section-videos,
+	   omissão — mantém a home mobile mais curta e leve. Mesma decisão vale
+	   pra seção de Podcast que substituiu a de Vídeos (2026-08-28). */
+	.ibdmar-section-podcast,
 	.ibdmar-section-galerias {
 		display: none;
 	}

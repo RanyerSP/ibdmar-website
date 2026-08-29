@@ -1,0 +1,117 @@
+<?php
+/**
+ * "Podcast Ao Mar!" — antes essa seção mostrava o carrossel de vídeos do
+ * YouTube (Figma node 78:39). Trocada por pedido do Ranyer/equipe do
+ * Instituto (2026-08-28): a seção passa a divulgar o podcast no Spotify,
+ * não o YouTube. O Figma original não previa isso — node 78:39 é mesmo um
+ * carrossel de canal do YouTube — então essa é uma mudança deliberada de
+ * produto, não uma correção de fidelidade ao Figma.
+ *
+ * Reaproveita os episódios reais do CPT 'publicacao' (tipo_publicacao =
+ * podcast) que /podcast/ já usa (page-podcast.php), mesmo padrão "consumir,
+ * não possuir" do resto do tema — sem inventar nenhum embed do Spotify (não
+ * existe padrão de embed por episódio no tema, só o link fixo do show,
+ * IBDMAR_SPOTIFY_PODCAST_URL, em functions.php — não há URL por episódio).
+ *
+ * Os cards linkam direto pro Spotify (mesma URL do botão "Ouvir no
+ * Spotify"), não pra página interna do episódio (`single-publicacao.php`)
+ * — testado 2026-08-29: o Ranyer clicou esperando ir direto pro Spotify e
+ * caiu numa página interna sem nenhuma imagem de fundo (single-publicacao
+ * não tem hero/foto, é só texto), o que pareceu "uma tela estranha". Como
+ * não existe URL por episódio no Spotify (só a do show), manda pra lá.
+ *
+ * assets/images/podcast-ao-mar-cover.jpg: capa oficial real do programa,
+ * baixada do endpoint público open.spotify.com/oembed (sem chave de API,
+ * `thumbnail_url` da resposta) e comitada como asset estático. Usada só
+ * dentro de .ibdmar-podcast-card (fundo do "thumb"), como fallback quando
+ * o episódio ainda não tem foto própria cadastrada — pedido explícito do
+ * Ranyer 2026-08-29, depois de uma primeira tentativa espalhando a mesma
+ * imagem pelo fundo da seção inteira e pelo ícone, que ele não queria.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$ibdmar_podcast_cover = esc_url( IBDMAR_THEME_URI . '/assets/images/podcast-ao-mar-cover.jpg' );
+
+$ibdmar_episodios = new WP_Query(
+	array(
+		'post_type'      => 'publicacao',
+		'posts_per_page' => 4,
+		'orderby'        => 'date',
+		'order'          => 'DESC',
+		'tax_query'      => array(
+			array(
+				'taxonomy' => 'tipo_publicacao',
+				'field'    => 'slug',
+				'terms'    => 'podcast',
+			),
+		),
+	)
+);
+?>
+<section class="ibdmar-section-podcast">
+	<div class="ibdmar-container">
+		<div class="ibdmar-section-podcast__channel">
+			<div class="ibdmar-section-podcast__channel-info">
+				<span class="ibdmar-section-podcast__icon" aria-hidden="true"><?php echo ibdmar_icon( 'spotify', array( 'size' => 28 ) ); ?></span>
+				<div>
+					<p class="ibdmar-section-podcast__channel-name"><?php esc_html_e( 'Podcast Ao Mar!', 'ibdmar' ); ?></p>
+					<p class="ibdmar-section-podcast__channel-meta">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %d: número real de episódios publicados */
+								1 === $ibdmar_episodios->found_posts
+									? __( 'Podcast oficial do IBDMAR · %d episódio no Spotify', 'ibdmar' )
+									: __( 'Podcast oficial do IBDMAR · %d episódios no Spotify', 'ibdmar' ),
+								$ibdmar_episodios->found_posts
+							)
+						);
+						?>
+					</p>
+				</div>
+			</div>
+			<a href="<?php echo esc_url( IBDMAR_SPOTIFY_PODCAST_URL ); ?>" target="_blank" rel="noopener" class="ibdmar-btn ibdmar-btn--primary">
+				<?php esc_html_e( 'Ouvir no Spotify', 'ibdmar' ); ?>
+			</a>
+		</div>
+
+		<?php if ( $ibdmar_episodios->have_posts() ) : ?>
+			<div class="ibdmar-section-podcast__carousel">
+				<?php while ( $ibdmar_episodios->have_posts() ) : $ibdmar_episodios->the_post(); ?>
+					<?php
+					$ibdmar_duracao   = get_field( 'duracao' );
+					$ibdmar_numero_ep = get_field( 'numero_episodio' );
+					?>
+					<a href="<?php echo esc_url( IBDMAR_SPOTIFY_PODCAST_URL ); ?>" target="_blank" rel="noopener" class="ibdmar-podcast-card">
+						<span class="ibdmar-podcast-card__thumb">
+							<?php if ( has_post_thumbnail() ) : ?>
+								<?php the_post_thumbnail( 'medium', array( 'class' => 'ibdmar-podcast-card__thumb-img' ) ); ?>
+							<?php else : ?>
+								<img src="<?php echo $ibdmar_podcast_cover; ?>" alt="" class="ibdmar-podcast-card__thumb-img ibdmar-podcast-card__thumb-img--capa-spotify">
+							<?php endif; ?>
+							<span class="ibdmar-podcast-card__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
+						</span>
+						<span class="ibdmar-podcast-card__title"><?php the_title(); ?></span>
+						<?php if ( $ibdmar_numero_ep || $ibdmar_duracao ) : ?>
+							<span class="ibdmar-podcast-card__source">
+								<?php
+								if ( $ibdmar_numero_ep ) {
+									echo esc_html( sprintf( __( 'EP %s', 'ibdmar' ), $ibdmar_numero_ep ) );
+									echo $ibdmar_duracao ? ' · ' . esc_html( $ibdmar_duracao ) : '';
+								} else {
+									echo esc_html( $ibdmar_duracao );
+								}
+								?>
+							</span>
+						<?php endif; ?>
+					</a>
+				<?php endwhile; wp_reset_postdata(); ?>
+			</div>
+		<?php else : ?>
+			<p class="ibdmar-section-podcast__empty"><?php esc_html_e( 'Nenhum episódio cadastrado ainda.', 'ibdmar' ); ?></p>
+		<?php endif; ?>
+	</div>
+</section>
