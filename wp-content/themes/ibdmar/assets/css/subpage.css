@@ -115,6 +115,26 @@
 	margin: 0 0 var(--sp-16);
 }
 
+/* Corpo de texto substancial (Quem Somos/Nossa História/Nossa Missão do
+   Instituto — vários parágrafos reais, não um blurb de 1 frase como Rede/
+   Estatuto usam com __lead). Bate com o Figma (node 263:67/263:100):
+   largura cheia do container, alinhado à esquerda, sem centralizar — o
+   __lead centralizado/900px ficava "desorganizado" pra texto desse
+   tamanho (achado 2026-08-28, revisão pedida pelo Ranyer/equipe do
+   Instituto). */
+.ibdmar-page-section__body {
+	font: var(--text-body-large);
+	color: var(--color-text-secondary);
+}
+
+.ibdmar-page-section__body p {
+	margin: 0 0 var(--sp-16);
+}
+
+.ibdmar-page-section__body p:last-child {
+	margin-bottom: 0;
+}
+
 .ibdmar-page-section--subtle {
 	background: var(--color-background-subtle);
 }
@@ -205,33 +225,12 @@
 	color: var(--color-secondary);
 }
 
-/* Conselho Fiscal */
+/* Conselho Fiscal — mesmo cartão da Diretoria (.ibdmar-people-grid/__card),
+   reaproveitado; só precisa do espaçamento entre as duas sub-seções, que
+   antes vinha de um style="margin-top" solto no HTML (2026-08-28). */
 
-.ibdmar-council-list {
-	max-width: 1096px;
-	margin: var(--sp-24) auto 0;
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-8);
-}
-
-.ibdmar-council-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: var(--sp-16);
-	border-radius: 8px;
-	background: var(--color-background-subtle);
-}
-
-.ibdmar-council-row__name {
-	font: var(--text-body-emphasis);
-	color: var(--color-text-heading);
-}
-
-.ibdmar-council-row__type {
-	font: var(--text-caption);
-	color: var(--color-secondary);
+.ibdmar-institucional-subsection {
+	margin-top: var(--sp-48);
 }
 
 /* Pilares (reaproveita o card de 3 colunas também usado nos memoriais) */
@@ -683,10 +682,5 @@
 
 	.ibdmar-support-grid {
 		grid-template-columns: repeat(2, 1fr);
-	}
-
-	.ibdmar-council-row {
-		flex-wrap: wrap;
-		gap: var(--sp-4);
 	}
 }

@@ -59,7 +59,10 @@ function ibdmar_register_post_types() {
 			'public'       => true,
 			'menu_icon'    => 'dashicons-groups',
 			'has_archive'  => false,
-			'supports'     => array( 'title' ),
+			// 'thumbnail' adicionado 2026-08-28 (pedido do Ranyer/equipe do
+			// Instituto: Conselho Fiscal passa a mostrar foto de cada
+			// membro, igual à Diretoria — antes só tinha 'title').
+			'supports'     => array( 'title', 'thumbnail' ),
 			'show_in_rest' => true,
 		)
 	);

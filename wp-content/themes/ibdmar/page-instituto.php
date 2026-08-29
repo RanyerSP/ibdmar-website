@@ -75,7 +75,7 @@ get_template_part(
 <section id="quem-somos" class="ibdmar-page-section">
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Quem Somos', 'ibdmar' ); ?></h2>
-		<div class="ibdmar-page-section__lead">
+		<div class="ibdmar-page-section__body">
 			<?php echo $ibdmar_quem_somos ? wp_kses_post( $ibdmar_quem_somos ) : '<p>' . esc_html__( 'Conteúdo em edição.', 'ibdmar' ) . '</p>'; ?>
 		</div>
 	</div>
@@ -84,7 +84,7 @@ get_template_part(
 <section id="historia-missao" class="ibdmar-page-section ibdmar-page-section--subtle">
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Nossa História', 'ibdmar' ); ?></h2>
-		<div class="ibdmar-page-section__lead">
+		<div class="ibdmar-page-section__body">
 			<?php echo $ibdmar_historia ? wp_kses_post( $ibdmar_historia ) : '<p>' . esc_html__( 'Conteúdo em edição.', 'ibdmar' ) . '</p>'; ?>
 		</div>
 	</div>
@@ -93,7 +93,7 @@ get_template_part(
 <section class="ibdmar-page-section">
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Nossa Missão', 'ibdmar' ); ?></h2>
-		<div class="ibdmar-page-section__lead">
+		<div class="ibdmar-page-section__body">
 			<?php echo $ibdmar_missao ? wp_kses_post( $ibdmar_missao ) : '<p>' . esc_html__( 'Conteúdo em edição.', 'ibdmar' ) . '</p>'; ?>
 		</div>
 
@@ -117,7 +117,7 @@ get_template_part(
 <?php if ( ! empty( $ibdmar_diretoria ) ) : ?>
 <section id="diretoria" class="ibdmar-page-section ibdmar-page-section--subtle">
 	<div class="ibdmar-container">
-		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Diretoria', 'ibdmar' ); ?></h2>
+		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Diretoria Executiva', 'ibdmar' ); ?></h2>
 		<div class="ibdmar-people-grid">
 			<?php foreach ( $ibdmar_diretoria as $ibdmar_membro ) : ?>
 				<div class="ibdmar-people-card">
@@ -144,17 +144,26 @@ get_template_part(
 		</div>
 
 		<?php if ( ! empty( $ibdmar_conselho ) ) : ?>
-			<h2 class="ibdmar-page-section__title" style="margin-top: var(--sp-48);"><?php esc_html_e( 'Conselho Fiscal', 'ibdmar' ); ?></h2>
-			<div class="ibdmar-council-list">
-				<?php foreach ( $ibdmar_conselho as $ibdmar_conselheiro ) : ?>
-					<?php $ibdmar_cf_tipo = get_field( 'tipo', $ibdmar_conselheiro->ID ); ?>
-					<div class="ibdmar-council-row">
-						<span class="ibdmar-council-row__name"><?php echo esc_html( get_the_title( $ibdmar_conselheiro ) ); ?></span>
-						<span class="ibdmar-council-row__type">
-							<?php echo 'suplente' === $ibdmar_cf_tipo ? esc_html__( 'Suplente', 'ibdmar' ) : esc_html__( 'Titular', 'ibdmar' ); ?>
-						</span>
-					</div>
-				<?php endforeach; ?>
+			<div id="conselho-fiscal" class="ibdmar-institucional-subsection">
+				<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Conselho Fiscal', 'ibdmar' ); ?></h2>
+				<div class="ibdmar-people-grid">
+					<?php foreach ( $ibdmar_conselho as $ibdmar_conselheiro ) : ?>
+						<?php $ibdmar_cf_tipo = get_field( 'tipo', $ibdmar_conselheiro->ID ); ?>
+						<div class="ibdmar-people-card">
+							<?php if ( has_post_thumbnail( $ibdmar_conselheiro->ID ) ) : ?>
+								<?php echo get_the_post_thumbnail( $ibdmar_conselheiro->ID, 'medium', array( 'class' => 'ibdmar-people-card__photo' ) ); ?>
+							<?php else : ?>
+								<span class="ibdmar-people-card__photo" aria-hidden="true"></span>
+							<?php endif; ?>
+							<div class="ibdmar-people-card__body">
+								<p class="ibdmar-people-card__name"><?php echo esc_html( get_the_title( $ibdmar_conselheiro ) ); ?></p>
+								<p class="ibdmar-people-card__role">
+									<?php echo 'suplente' === $ibdmar_cf_tipo ? esc_html__( 'Suplente', 'ibdmar' ) : esc_html__( 'Titular', 'ibdmar' ); ?>
+								</p>
+							</div>
+						</div>
+					<?php endforeach; ?>
+				</div>
 			</div>
 		<?php endif; ?>
 	</div>

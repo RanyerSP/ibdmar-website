@@ -39,7 +39,7 @@ function ibdmar_institucional_config() {
 		'conselho_fiscal'     => array(
 			'label'          => __( 'Conselho Fiscal', 'ibdmar' ),
 			'label_singular' => __( 'Membro do Conselho Fiscal', 'ibdmar' ),
-			'thumbnail'      => false,
+			'thumbnail'      => true,
 			'editor'         => false,
 			'has_ordem'      => true,
 			'fields'         => array(
