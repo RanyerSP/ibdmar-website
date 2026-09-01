@@ -12,20 +12,24 @@ Custom Post Types (CPTs) via ACF.
 
 ## O que este repositório contém
 
-Só o tema, em `wp-content/themes/ibdmar/`. O WordPress em si, plugins de
-terceiros e o mu-plugin `ibdmar-cpts.php` (que define os CPTs e os grupos de
-campos ACF — Notícias, Eventos, Publicações/Podcast, Associados, Rede, Diretoria,
-Conselho Fiscal, Portarias, Comunicados, etc.) **não fazem parte deste repo**:
-esse mu-plugin é mantido por fora, e qualquer alteração de schema precisa ser
-colada manualmente no arquivo real (não pode ser editado diretamente por
-automação neste projeto).
+O tema, em `wp-content/themes/ibdmar/`, e o mu-plugin `ibdmar-cpts.php`, em
+`wp-content/mu-plugins/` (define os CPTs e os grupos de campos ACF —
+Notícias, Eventos, Publicações/Podcast, Associados, Rede, Diretoria, Conselho
+Fiscal, Portarias, Comunicados, etc.) — versionado a partir de 2026-08-31
+(commit `743c4b9`, PR #2). Antes disso ele só existia direto no servidor, sem
+histórico; qualquer edição de schema feita fora do repo (direto no arquivo do
+Hostinger) diverge silenciosamente da versão versionada, então **sempre
+editar aqui e aplicar via deploy** (ver seção "Deploy para produção" abaixo),
+não direto no servidor.
+
+O WordPress em si e plugins de terceiros continuam fora do repo.
 
 ## Ambientes
 
 | Ambiente | URL | Como funciona |
 |---|---|---|
 | Desenvolvimento | `ibdmar-local.local` | Local (by Flywheel), cópia do tema em `Local Sites/ibdmar-local/app/public/wp-content/themes/ibdmar` — **não é a mesma pasta** deste repo, precisa sincronizar manualmente após cada edição |
-| Produção (homolog) | `homolog.ibdmar.org` | Hostinger, hospedagem compartilhada — sem SSH/git, deploy é manual via zip + Extract no Gerenciador de Arquivos do hPanel |
+| Produção (homolog) | `homolog.ibdmar.org` | Hostinger, hospedagem compartilhada — SSH habilitado (porta 65002), deploy via `~/deploy-homolog.sh` no servidor (`git pull` + rsync pro tema e mu-plugin); ver seção "Deploy para produção" |
 
 Design de referência: Figma (arquivo `IBDMAR`, chave `sI2XI9rIPZIHU8XyJrcQRg`).
 
@@ -52,29 +56,37 @@ anexos nativos do WordPress (`post_parent`), não com repeaters.
 
 ## Deploy para produção (Hostinger)
 
-Sem SSH/git no servidor. O processo é:
+Desde 2026-09-01, deploy via SSH + git (antes era zip + Extract manual pelo
+Gerenciador de Arquivos do hPanel — evitar voltar a esse fluxo, o script
+abaixo substitui os 2 passos manuais que ele exigia).
 
-1. Gerar um zip só com os arquivos alterados do tema (sem entradas de diretório).
-2. Enviar pelo Gerenciador de Arquivos do hPanel (`srv1198-files.hstgr.io`).
-3. Selecionar o zip → **Extrair** (não confundir com "Compactar") → preencher
-   "Choose folder name" com `.` (extrai no lugar / mescla com a pasta `ibdmar/`
-   existente) → marcar "Overwrite existing files" → Extrair.
-4. Conferir pela listagem de arquivos (datas/tamanhos), nunca confiar só na UI.
+```
+ssh -i ~/.ssh/id_ed25519_ibdmar_hostinger -p 65002 u779460663@185.245.180.192 "bash ~/deploy-homolog.sh"
+```
+
+O script (`~/deploy-homolog.sh`, no servidor) faz `git pull origin main` num
+clone do repo em `~/repo-ibdmar-website` (fora do `public_html`, não fica
+exposto na web) e depois `rsync` pro tema e o mu-plugin:
+
+- `wp-content/themes/ibdmar/` → sincroniza com `--delete` (arquivo removido
+  no Git também some do servidor).
+- `wp-content/mu-plugins/ibdmar-cpts.php` → só esse arquivo, sem `--delete`
+  (a pasta tem `hostinger-auto-updates.php`, que não é nosso e não deve ser
+  tocado).
+
+Acesso SSH: hPanel → site → Avançado → Acesso SSH (usuário `u779460663`,
+nível conta — vale para todos os sites do plano). Cada pessoa usa a própria
+chave SSH (gerada localmente, só a **pública** vai cadastrada em hPanel →
+Acesso SSH → Chaves SSH — a privada nunca sai da máquina de quem a gerou).
+O acesso do servidor ao GitHub é via uma Deploy Key **somente leitura**
+cadastrada no repo (`Settings → Deploy keys`), compartilhada entre quem tiver
+acesso SSH à conta — não precisa de uma por pessoa.
+
+Deploy é sempre manual (não há webhook/CI disparando em cada push): rodar só
+depois de testar no Local e ter confirmação, mesmo checkpoint que o resto do
+fluxo de mudanças de frontend já segue.
 
 Páginas novas do WordPress (quando um novo template de admin precisa de rota)
 podem ser criadas em lote via REST API (`wp/v2/pages`) usando o nonce
 disponível em qualquer tela `wp-admin/post-new.php`, mais rápido que criar uma
 por uma pela UI.
-
-## Pendências conhecidas
-
-O mu-plugin de produção (`wp-content/mu-plugins/ibdmar-cpts.php` no Hostinger)
-ainda não tem 2 extensões de schema que o tema já espera:
-
-- **Publicação/Podcast**: campos `arquivo_pdf`, `link_youtube`, `numero_episodio`.
-- **Associado**: campos `cpf`, `telefone`, `numero_associado`, `associado_desde`,
-  `anuidade_validade`, `comprovante`.
-
-Sem esses campos, as telas correspondentes funcionam normalmente mas exibem
-esses valores em branco — nada quebra, só falta a extensão de schema no
-mu-plugin (aplicação manual, feita pelo responsável pelo arquivo).
