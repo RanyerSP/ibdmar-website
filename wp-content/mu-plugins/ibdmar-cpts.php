@@ -2,6 +2,32 @@
 /**
  * Plugin Name: IBDMar — CPTs, Taxonomias e REST
  * Description: Registra os Custom Post Types, taxonomias, campos ACF e endpoints REST do site headless do IBDMar. Ver IDM/wordpress-data-model.md.
+ *
+ * 2026-08-31: arquivo unificado a partir de 2 versões que divergiram por ser
+ * mantido fora do repo (ver README) — a que rodava no Local/foi criada por
+ * Claude/Ranyer (tinha o CPT `membro_rede` da página Rede + campos extras de
+ * Podcast/Associado) e a que o Marcelo versionou pela 1ª vez em
+ * `add-mu-plugin-schema` (743c4b9, 30/08 — tinha rate-limit de login,
+ * dedupe de e-mail case-insensitive e fallback de idioma no newsletter, que
+ * o Local não tinha). Por pedido do Ranyer, as mudanças do Marcelo têm
+ * preferência nos pontos em que as duas versões configuravam a mesma coisa
+ * de formas diferentes (ex.: `field_pub_pdf` — aqui ficou a versão dele,
+ * mais abrangente: "Revista ou Livro", não só "Livro"). O `membro_rede`
+ * (CPT + campos) foi mantido porque é aditivo — o Marcelo nunca mexeu nele,
+ * só nunca chegou a ter essa versão do arquivo. Confirmado 2026-08-31 que
+ * homolog está rodando a versão do Marcelo (sem `membro_rede` —
+ * wp-admin/edit.php?post_type=membro_rede dava "Invalid post type") e que
+ * não há posts órfãos (0 linhas em wp_posts), então não há dado a recuperar,
+ * só o CPT a re-registrar.
+ *
+ * Testando este merge no Local apareceu um 3º conflito que a análise
+ * original não tinha pego (só dá pra ver rodando): o rate-limit de login
+ * do Marcelo duplicava — literalmente com o mesmo nome de constante — a
+ * proteção que o tema já tem em `inc/auth-security.php` desde 2026-08-26
+ * (commit c9d3fdd), quebrando o admin com "Constant ... already defined".
+ * Resolvido removendo a camada duplicada daqui (ver comentário na função
+ * `ibdmar_login`) — a proteção continua ativa, só que só no tema, que é
+ * quem primeiro a implementou e cobre esse endpoint automaticamente.
  */
 
 defined('ABSPATH') || exit;
@@ -210,6 +236,28 @@ add_action('init', function () {
         'has_archive' => false,
     ]);
 
+    // Adicionado por Claude a pedido do Ranyer, 2026-08-12: o frontend já
+    // tem a página "Rede" (instituições parceiras internacionais) pronta,
+    // mas não havia CPT nenhum pra isso no backend. Segue o mesmo padrão
+    // dos outros CPTs deste arquivo (nada de repeater/gallery, tudo
+    // compatível com ACF free). Fields abaixo, junto dos outros
+    // acf_add_local_field_group(). Restaurado no merge de 2026-08-31 (não
+    // existia na versão que o Marcelo capturou — ver nota no topo do arquivo).
+    register_post_type('membro_rede', [
+        'labels' => [
+            'name' => 'Membros da Rede',
+            'singular_name' => 'Membro da Rede',
+            'add_new_item' => 'Adicionar Membro da Rede',
+            'edit_item' => 'Editar Membro da Rede',
+        ],
+        'public' => true,
+        'show_in_rest' => true,
+        'rest_base' => 'membro_rede',
+        'menu_icon' => 'dashicons-networking',
+        'supports' => ['title', 'thumbnail'],
+        'has_archive' => false,
+    ]);
+
     register_post_type('assinante_newsletter', [
         'labels' => [
             'name' => 'Assinantes da Newsletter',
@@ -399,6 +447,20 @@ add_action('acf/init', function () {
         'show_in_rest' => 1,
     ]);
 
+    // Restaurado no merge de 2026-08-31 — não existia na versão do Marcelo
+    // (ver nota no topo do arquivo), aditivo, não conflita com nada que ele mudou.
+    acf_add_local_field_group([
+        'key' => 'group_membro_rede',
+        'title' => 'Detalhes do Membro da Rede',
+        'fields' => [
+            ['key' => 'field_membro_rede_pais', 'label' => 'País', 'name' => 'pais', 'type' => 'text'],
+            ['key' => 'field_membro_rede_descricao', 'label' => 'Descrição', 'name' => 'descricao', 'type' => 'text'],
+            ['key' => 'field_membro_rede_link', 'label' => 'Link do site', 'name' => 'link_site', 'type' => 'url'],
+        ],
+        'location' => [[['param' => 'post_type', 'operator' => '==', 'value' => 'membro_rede']]],
+        'show_in_rest' => 1,
+    ]);
+
     acf_add_local_field_group([
         'key' => 'group_associado',
         'title' => 'Detalhes do Associado',
@@ -473,7 +535,7 @@ add_filter('acf/location/rule_match/page', function ($match, $rule, $options) {
 // ============================================================
 
 add_action('rest_api_init', function () {
-    $cpts_traduzidos = ['noticia', 'diretoria', 'memorial', 'publicacao', 'video', 'evento', 'page', 'area_atuacao', 'portaria', 'beneficio_associado'];
+    $cpts_traduzidos = ['noticia', 'diretoria', 'memorial', 'publicacao', 'video', 'evento', 'page', 'area_atuacao', 'portaria', 'beneficio_associado', 'membro_rede'];
 
     foreach ($cpts_traduzidos as $post_type) {
         add_filter("rest_{$post_type}_query", 'ibdmar_filtrar_query_por_idioma', 10, 2);
@@ -553,32 +615,20 @@ add_action('rest_api_init', function () {
  * e devolve uma Application Password nova, pra guardar no front e usar como
  * "Authorization: Basic base64(username:token)" nas chamadas seguintes
  * (inclui /associado/me e os endpoints nativos wp/v2/* de quem tiver permissão).
+ *
+ * Rate-limit por IP: o Marcelo tinha adicionado uma camada própria aqui
+ * (transient, 5 tentativas/5min), mas ela duplicava — com o mesmo nome de
+ * constante, `IBDMAR_LOGIN_MAX_TENTATIVAS`, causando warning de redeclaração —
+ * a proteção que o tema já tem em `inc/auth-security.php` (filtro nativo
+ * `authenticate`, adicionado 2026-08-26, commit c9d3fdd). Como esta função
+ * chama `wp_authenticate()` diretamente, ela já passa pelo filtro do tema e
+ * já fica protegida sem precisar de nada extra aqui — por isso a camada
+ * redundante foi removida no merge de 2026-08-31 (achado testando no Local).
  */
-/**
- * Rate limit simples via transient: N tentativas falhas por IP dentro da janela
- * bloqueiam novas tentativas. Esse endpoint é público e chama wp_authenticate
- * diretamente, então sem isso dava pra forçar senha por brute-force sem travar
- * (diferente do wp-login.php, que plugins de lockout costumam proteger).
- */
-const IBDMAR_LOGIN_MAX_TENTATIVAS = 5;
-const IBDMAR_LOGIN_JANELA_SEGUNDOS = 300;
-
-function ibdmar_login_chave_rate_limit()
-{
-    return 'ibdmar_login_tentativas_' . md5($_SERVER['REMOTE_ADDR'] ?? 'desconhecido');
-}
-
 function ibdmar_login(WP_REST_Request $request)
 {
     if (!class_exists('WP_Application_Passwords') || !wp_is_application_passwords_available()) {
         return new WP_Error('application_passwords_indisponivel', 'Application Passwords não está disponível neste site (exige HTTPS).', ['status' => 500]);
-    }
-
-    $chave_limite = ibdmar_login_chave_rate_limit();
-    $tentativas = (int) get_transient($chave_limite);
-
-    if ($tentativas >= IBDMAR_LOGIN_MAX_TENTATIVAS) {
-        return new WP_Error('muitas_tentativas', 'Muitas tentativas de login. Tente novamente em alguns minutos.', ['status' => 429]);
     }
 
     $username = sanitize_user($request->get_param('username'));
@@ -587,11 +637,8 @@ function ibdmar_login(WP_REST_Request $request)
     $user = wp_authenticate($username, $password);
 
     if (is_wp_error($user)) {
-        set_transient($chave_limite, $tentativas + 1, IBDMAR_LOGIN_JANELA_SEGUNDOS);
         return new WP_Error('credenciais_invalidas', 'Usuário ou senha inválidos.', ['status' => 401]);
     }
-
-    delete_transient($chave_limite);
 
     $nome_app = 'ibdmar-front';
 
