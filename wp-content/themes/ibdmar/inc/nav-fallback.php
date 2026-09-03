@@ -154,11 +154,16 @@ function ibdmar_nav_fallback_items() {
 				array( 'label' => __( 'Cadastro', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'cadastro', '/cadastro/' ) ),
 			),
 		),
-		array(
-			'label'    => __( 'Rede', 'ibdmar' ),
-			'url'      => ibdmar_nav_translated_url( 'rede', '/rede/' ),
-			'children' => array(),
-		),
+		/* "Rede" escondida do menu a pedido do Ranyer (2026-09-02) — temporário,
+		   pra usar de novo no futuro. Não apagar: só descomentar quando
+		   quiser trazer de volta. A página /rede/ em si (post ID 24 em
+		   homolog) foi despublicada (draft) junto, no mesmo pedido — ver
+		   ibdmar-project memory. */
+		// array(
+		// 	'label'    => __( 'Rede', 'ibdmar' ),
+		// 	'url'      => ibdmar_nav_translated_url( 'rede', '/rede/' ),
+		// 	'children' => array(),
+		// ),
 	);
 }
 
@@ -198,3 +203,25 @@ function ibdmar_nav_fallback() {
 	ibdmar_nav_fallback_render_items( ibdmar_nav_fallback_items() );
 	echo '</ul>';
 }
+
+/**
+ * Enquanto a página Rede Internacional está em rascunho (ver comentário
+ * acima, 2026-09-02), o WordPress tenta "ajudar" quem acessa /rede/ direto
+ * redirecionando pro post "Rede" do CPT beneficio_associado (ID 36 — um
+ * benefício de Associado sem nenhuma relação, mesma slug por coincidência).
+ * Achado testando o próprio esconder-a-página; o Ranyer preferiu 404 normal
+ * a cair em conteúdo errado. Cancela só esse redirecionamento específico —
+ * remover este filtro junto quando a página voltar a ser publicada.
+ */
+add_filter(
+	'redirect_canonical',
+	function ( $redirect_url, $requested_url ) {
+		$path = untrailingslashit( (string) wp_parse_url( $requested_url, PHP_URL_PATH ) );
+		if ( '/rede' === $path ) {
+			return false;
+		}
+		return $redirect_url;
+	},
+	10,
+	2
+);
