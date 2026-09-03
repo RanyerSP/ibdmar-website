@@ -15,7 +15,7 @@
  * e breakpoints da seção mantidos idênticos, só o conteúdo/classes mudaram
  * (.ibdmar-section-podcast* e .ibdmar-podcast-card*).
  * 2026-09-02: Vídeos voltou pra Home, abaixo do Podcast (não substituindo
- * mais) — classes próprias .ibdmar-section-videos*/.ibdmar-video-card*,
+ * mais) — classes próprias .ibdmar-section-videos* e .ibdmar-video-card*,
  * mesma receita visual (ver videos-home.php).
  */
 
@@ -323,7 +323,7 @@
    front-page.php e videos-home.php). Mesmo node do Figma (78:39) e mesma
    cor de fundo que a seção de Podcast usa hoje, então reaproveita a receita
    visual inteira só trocando o prefixo de classe pra não colidir com
-   .ibdmar-section-podcast*/.ibdmar-podcast-card*. */
+   .ibdmar-section-podcast* e .ibdmar-podcast-card*. */
 
 .ibdmar-section-videos {
 	background: var(--color-background-accent);
