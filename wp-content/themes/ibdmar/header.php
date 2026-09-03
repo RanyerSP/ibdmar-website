@@ -66,10 +66,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="ibdmar-header__logo-band">
 		<div class="ibdmar-container ibdmar-header__logo-inner">
 			<a class="ibdmar-header__logo" href="<?php echo esc_url( home_url( '/' ) ); ?>">
+				<?php
+				/**
+				 * Até 2026-09-02, logo-ibdmar.png era um recorte de 278×102px de um
+				 * screenshot da tela (Sprint 2) — desfocava porque o CSS exibe a
+				 * 130px de altura no desktop, já maior que o arquivo, e mais ainda
+				 * em telas Retina/HiDPI. Reexportado direto do Figma (fileKey
+				 * sI2XI9rIPZIHU8XyJrcQRg, node 61:2) como imagem original de
+				 * 1489×551px — a logo em si é raster no Figma (não existe versão
+				 * vetorial), mas essa é a maior resolução disponível na fonte, dá
+				 * bastante margem pra exibir maior sem desfocar. Continua opaca
+				 * (fundo branco, sem transparência) — mesma limitação de antes se
+				 * um dia for reusada sobre fundo escuro.
+				 */
+				?>
 				<img
 					src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>"
 					alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>"
-					width="278" height="102"
+					width="1489" height="551"
 				>
 			</a>
 
