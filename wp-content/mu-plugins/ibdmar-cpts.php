@@ -381,6 +381,7 @@ add_action('acf/init', function () {
             ['key' => 'field_pub_duracao', 'label' => 'Duração (Podcast)', 'name' => 'duracao', 'type' => 'text', 'instructions' => 'Preencher só se o tipo (taxonomia) for Podcast'],
             ['key' => 'field_pub_numero_episodio', 'label' => 'Número do episódio (Podcast)', 'name' => 'numero_episodio', 'type' => 'number', 'instructions' => 'Preencher só se o tipo (taxonomia) for Podcast'],
             ['key' => 'field_pub_link_youtube', 'label' => 'Link do YouTube (Podcast)', 'name' => 'link_youtube', 'type' => 'url', 'instructions' => 'Preencher só se o tipo (taxonomia) for Podcast'],
+            ['key' => 'field_pub_link_spotify', 'label' => 'Link do Spotify (Podcast)', 'name' => 'link_spotify', 'type' => 'url', 'instructions' => 'Opcional — preencher só se o tipo (taxonomia) for Podcast. Se vazio, usa o link fixo do programa (botão "Ouvir no Spotify").'],
             ['key' => 'field_pub_edicao', 'label' => 'Edição/Volume (Revista)', 'name' => 'edicao_volume', 'type' => 'text', 'instructions' => 'Preencher só se o tipo (taxonomia) for Revista'],
             ['key' => 'field_pub_autor', 'label' => 'Autor (Livro)', 'name' => 'autor', 'type' => 'text', 'instructions' => 'Preencher só se o tipo (taxonomia) for Livro'],
             ['key' => 'field_pub_pdf', 'label' => 'PDF', 'name' => 'arquivo_pdf', 'type' => 'file', 'return_format' => 'url', 'instructions' => 'Preencher só se o tipo (taxonomia) for Revista ou Livro'],

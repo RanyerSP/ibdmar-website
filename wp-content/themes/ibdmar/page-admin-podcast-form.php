@@ -5,8 +5,10 @@
  * Formulário de episódio do Podcast Ao Mar! — mesmo padrão de
  * page-admin-publicacao-form.php. Cria/edita um post real do CPT
  * 'publicacao' (backend do Marcelo), sempre com 'tipo_publicacao' fixada em
- * "Podcast". O botão Spotify em /podcast/ usa o link fixo do show
- * (IBDMAR_SPOTIFY_PODCAST_URL) — não há campo por episódio para isso.
+ * "Podcast". O botão Spotify usa o link do episódio (campo 'link_spotify',
+ * adicionado 2026-09-02) quando preenchido; se vazio, cai no link fixo do
+ * show (IBDMAR_SPOTIFY_PODCAST_URL, em functions.php) — mesmo padrão de
+ * fallback já usado pelas seções que consomem 'publicacao'.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,6 +30,7 @@ $ibdmar_convidado    = $ibdmar_editing ? $ibdmar_post->post_excerpt : '';
 $ibdmar_duracao      = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'duracao', $ibdmar_post_id ) : '';
 $ibdmar_numero_ep    = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'numero_episodio', $ibdmar_post_id ) : '';
 $ibdmar_link_youtube = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'link_youtube', $ibdmar_post_id ) : '';
+$ibdmar_link_spotify = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'link_spotify', $ibdmar_post_id ) : '';
 $ibdmar_status       = $ibdmar_editing ? $ibdmar_post->post_status : 'draft';
 $ibdmar_capa_id      = $ibdmar_editing ? get_post_thumbnail_id( $ibdmar_post_id ) : 0;
 
@@ -76,9 +79,15 @@ get_header( 'blank' );
 					</div>
 
 					<div class="ibdmar-admin__field">
+						<label for="ibdmar-spotify"><?php esc_html_e( 'Link do Spotify', 'ibdmar' ); ?></label>
+						<input type="url" id="ibdmar-spotify" name="link_spotify" value="<?php echo esc_attr( $ibdmar_link_spotify ); ?>" placeholder="https://open.spotify.com/episode/...">
+						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Opcional. Se vazio, o botão Spotify usa o link fixo do programa (todos os episódios juntos).', 'ibdmar' ); ?></p>
+					</div>
+
+					<div class="ibdmar-admin__field">
 						<label for="ibdmar-youtube"><?php esc_html_e( 'Link do YouTube', 'ibdmar' ); ?></label>
 						<input type="url" id="ibdmar-youtube" name="link_youtube" value="<?php echo esc_attr( $ibdmar_link_youtube ); ?>" placeholder="https://">
-						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Opcional. O botão Spotify aparece sempre (link fixo do show); o YouTube só aparece se este campo estiver preenchido.', 'ibdmar' ); ?></p>
+						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Opcional. O botão YouTube só aparece se este campo estiver preenchido.', 'ibdmar' ); ?></p>
 					</div>
 				</div>
 

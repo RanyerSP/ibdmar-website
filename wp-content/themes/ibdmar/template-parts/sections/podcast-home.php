@@ -13,12 +13,13 @@
  * existe padrão de embed por episódio no tema, só o link fixo do show,
  * IBDMAR_SPOTIFY_PODCAST_URL, em functions.php — não há URL por episódio).
  *
- * Os cards linkam direto pro Spotify (mesma URL do botão "Ouvir no
- * Spotify"), não pra página interna do episódio (`single-publicacao.php`)
- * — testado 2026-08-29: o Ranyer clicou esperando ir direto pro Spotify e
- * caiu numa página interna sem nenhuma imagem de fundo (single-publicacao
- * não tem hero/foto, é só texto), o que pareceu "uma tela estranha". Como
- * não existe URL por episódio no Spotify (só a do show), manda pra lá.
+ * Os cards linkam direto pro Spotify, não pra página interna do episódio
+ * (`single-publicacao.php`) — testado 2026-08-29: o Ranyer clicou esperando
+ * ir direto pro Spotify e caiu numa página interna sem nenhuma imagem de
+ * fundo (single-publicacao não tem hero/foto, é só texto), o que pareceu
+ * "uma tela estranha". Usa o link do episódio (campo 'link_spotify',
+ * 2026-09-02) quando cadastrado; senão cai no link fixo do show
+ * (IBDMAR_SPOTIFY_PODCAST_URL).
  *
  * assets/images/podcast-ao-mar-cover.jpg: capa oficial real do programa,
  * baixada do endpoint público open.spotify.com/oembed (sem chave de API,
@@ -84,8 +85,9 @@ $ibdmar_episodios = new WP_Query(
 					<?php
 					$ibdmar_duracao   = get_field( 'duracao' );
 					$ibdmar_numero_ep = get_field( 'numero_episodio' );
+					$ibdmar_link_card = get_field( 'link_spotify' ) ?: IBDMAR_SPOTIFY_PODCAST_URL;
 					?>
-					<a href="<?php echo esc_url( IBDMAR_SPOTIFY_PODCAST_URL ); ?>" target="_blank" rel="noopener" class="ibdmar-podcast-card">
+					<a href="<?php echo esc_url( $ibdmar_link_card ); ?>" target="_blank" rel="noopener" class="ibdmar-podcast-card">
 						<span class="ibdmar-podcast-card__thumb">
 							<?php if ( has_post_thumbnail() ) : ?>
 								<?php the_post_thumbnail( 'medium', array( 'class' => 'ibdmar-podcast-card__thumb-img' ) ); ?>

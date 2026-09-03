@@ -8,9 +8,11 @@
  * taxonomia 'tipo_publicacao' (termo "Podcast"). 'duracao' (texto) vem do
  * schema original do Marcelo; 'link_youtube' e 'numero_episodio' foram
  * adicionados de forma aditiva em 2026-08-22 pra aproximar do Figma (botões
- * separados Spotify/YouTube + "EP N") — o botão Spotify usa o link fixo do
- * show (IBDMAR_SPOTIFY_PODCAST_URL, em functions.php), o YouTube só aparece
- * se o campo estiver preenchido. Ver ibdmar-project memory (2026-08-22).
+ * separados Spotify/YouTube + "EP N") — o YouTube só aparece se o campo
+ * estiver preenchido. O Spotify usa o link do episódio ('link_spotify',
+ * 2026-09-02) quando cadastrado, senão cai no link fixo do show
+ * (IBDMAR_SPOTIFY_PODCAST_URL, em functions.php). Ver ibdmar-project
+ * memory (2026-08-22 e 2026-09-02).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -57,6 +59,7 @@ get_template_part(
 					$ibdmar_episodios->the_post();
 					$ibdmar_duracao      = function_exists( 'get_field' ) ? get_field( 'duracao' ) : '';
 					$ibdmar_link_youtube = function_exists( 'get_field' ) ? get_field( 'link_youtube' ) : '';
+					$ibdmar_link_spotify = function_exists( 'get_field' ) ? get_field( 'link_spotify' ) : '';
 					$ibdmar_numero_ep    = function_exists( 'get_field' ) ? get_field( 'numero_episodio' ) : '';
 					?>
 					<article class="ibdmar-episode-row">
@@ -77,7 +80,7 @@ get_template_part(
 								<p class="ibdmar-episode-row__convidado"><?php echo esc_html( wp_trim_words( get_the_excerpt(), 20 ) ); ?></p>
 							<?php endif; ?>
 							<div class="ibdmar-episode-row__links">
-								<a href="<?php echo esc_url( IBDMAR_SPOTIFY_PODCAST_URL ); ?>" class="ibdmar-chip" target="_blank" rel="noopener">▶ Spotify</a>
+								<a href="<?php echo esc_url( $ibdmar_link_spotify ?: IBDMAR_SPOTIFY_PODCAST_URL ); ?>" class="ibdmar-chip" target="_blank" rel="noopener">▶ Spotify</a>
 								<?php if ( $ibdmar_link_youtube ) : ?>
 									<a href="<?php echo esc_url( $ibdmar_link_youtube ); ?>" class="ibdmar-chip" target="_blank" rel="noopener">▶ YouTube</a>
 								<?php endif; ?>

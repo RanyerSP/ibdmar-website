@@ -26,6 +26,7 @@ while ( have_posts() ) :
 	$ibdmar_edicao          = function_exists( 'get_field' ) ? get_field( 'edicao_volume' ) : '';
 	$ibdmar_link            = function_exists( 'get_field' ) ? get_field( 'link_externo' ) : '';
 	$ibdmar_link_youtube    = function_exists( 'get_field' ) ? get_field( 'link_youtube' ) : '';
+	$ibdmar_link_spotify    = function_exists( 'get_field' ) ? get_field( 'link_spotify' ) : '';
 	$ibdmar_numero_episodio = function_exists( 'get_field' ) ? get_field( 'numero_episodio' ) : '';
 
 	if ( 'podcast' === $ibdmar_tipo_slug ) {
@@ -75,7 +76,7 @@ while ( have_posts() ) :
 
 			<div class="ibdmar-article__actions">
 				<?php if ( 'podcast' === $ibdmar_tipo_slug ) : ?>
-					<a href="<?php echo esc_url( IBDMAR_SPOTIFY_PODCAST_URL ); ?>" class="ibdmar-btn ibdmar-btn--secondary" target="_blank" rel="noopener">▶ Spotify</a>
+					<a href="<?php echo esc_url( $ibdmar_link_spotify ?: IBDMAR_SPOTIFY_PODCAST_URL ); ?>" class="ibdmar-btn ibdmar-btn--secondary" target="_blank" rel="noopener">▶ Spotify</a>
 					<?php if ( $ibdmar_link_youtube ) : ?>
 						<a href="<?php echo esc_url( $ibdmar_link_youtube ); ?>" class="ibdmar-btn ibdmar-btn--outline" target="_blank" rel="noopener">▶ YouTube</a>
 					<?php endif; ?>

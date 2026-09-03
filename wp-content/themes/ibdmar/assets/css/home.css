@@ -14,6 +14,9 @@
  * não fidelidade ao Figma (que ainda especifica YouTube nesse node). Cores
  * e breakpoints da seção mantidos idênticos, só o conteúdo/classes mudaram
  * (.ibdmar-section-podcast* e .ibdmar-podcast-card*).
+ * 2026-09-02: Vídeos voltou pra Home, abaixo do Podcast (não substituindo
+ * mais) — classes próprias .ibdmar-section-videos*/.ibdmar-video-card*,
+ * mesma receita visual (ver videos-home.php).
  */
 
 /* Hero */
@@ -316,6 +319,115 @@
 	color: var(--color-text-inverse);
 }
 
+/* Vídeos (YouTube) — restaurada 2026-09-02 abaixo do Podcast (ver
+   front-page.php e videos-home.php). Mesmo node do Figma (78:39) e mesma
+   cor de fundo que a seção de Podcast usa hoje, então reaproveita a receita
+   visual inteira só trocando o prefixo de classe pra não colidir com
+   .ibdmar-section-podcast*/.ibdmar-podcast-card*. */
+
+.ibdmar-section-videos {
+	background: var(--color-background-accent);
+	padding-block: var(--sp-48);
+}
+
+.ibdmar-section-videos__channel {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-24);
+	margin-bottom: var(--sp-32);
+}
+
+.ibdmar-section-videos__channel-info {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+}
+
+.ibdmar-section-videos__channel-info img {
+	border-radius: 50%;
+}
+
+.ibdmar-section-videos__channel-name {
+	margin: 0;
+	font: var(--text-h5);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-section-videos__channel-meta {
+	margin: 0;
+	font: var(--text-caption);
+	color: rgba(255, 255, 255, 0.8);
+}
+
+.ibdmar-section-videos__carousel {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: var(--sp-16);
+}
+
+.ibdmar-video-card {
+	display: block;
+	text-decoration: none;
+	color: var(--color-text-inverse);
+	scroll-snap-align: start;
+}
+
+.ibdmar-video-card__thumb {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 152px;
+	margin-bottom: var(--sp-8);
+	border-radius: 8px;
+	background: var(--color-secondary);
+}
+
+.ibdmar-video-card__thumb-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 8px;
+}
+
+.ibdmar-video-card__play {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 50%;
+	background: var(--color-surface-primary);
+	color: var(--color-secondary);
+}
+
+.ibdmar-video-card__play svg {
+	margin-left: 2px;
+}
+
+.ibdmar-video-card__title {
+	display: block;
+	margin-bottom: var(--sp-4);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-video-card__source {
+	display: block;
+	font: var(--text-caption);
+	color: rgba(255, 255, 255, 0.8);
+}
+
+.ibdmar-section-videos__empty {
+	color: var(--color-text-inverse);
+}
+
 /* Galerias */
 
 .ibdmar-section-galerias {
@@ -382,6 +494,18 @@
 		flex: 0 0 270px;
 	}
 
+	.ibdmar-section-videos__carousel {
+		display: flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+		padding-bottom: var(--sp-8);
+	}
+
+	.ibdmar-video-card {
+		flex: 0 0 270px;
+	}
+
 	.ibdmar-gallery-tiles {
 		flex-wrap: nowrap;
 		overflow-x: auto;
@@ -399,8 +523,10 @@
 	   Topbar/Hero/Notícias/Redes/Footer. Decisão de conteúdo do próprio
 	   Figma (a altura do frame bate exatamente sem essas seções), não uma
 	   omissão — mantém a home mobile mais curta e leve. Mesma decisão vale
-	   pra seção de Podcast que substituiu a de Vídeos (2026-08-28). */
+	   pra Podcast (2026-08-28) e pra Vídeos, restaurada ao lado dele
+	   (2026-09-02). */
 	.ibdmar-section-podcast,
+	.ibdmar-section-videos,
 	.ibdmar-section-galerias {
 		display: none;
 	}

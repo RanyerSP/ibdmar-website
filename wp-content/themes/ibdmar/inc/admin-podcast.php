@@ -27,6 +27,7 @@ function ibdmar_admin_podcast_save_handler() {
 	$ibdmar_duracao      = isset( $_POST['duracao'] ) ? sanitize_text_field( wp_unslash( $_POST['duracao'] ) ) : '';
 	$ibdmar_numero_ep    = isset( $_POST['numero_episodio'] ) ? absint( $_POST['numero_episodio'] ) : '';
 	$ibdmar_link_youtube = isset( $_POST['link_youtube'] ) ? esc_url_raw( wp_unslash( $_POST['link_youtube'] ) ) : '';
+	$ibdmar_link_spotify = isset( $_POST['link_spotify'] ) ? esc_url_raw( wp_unslash( $_POST['link_spotify'] ) ) : '';
 
 	if ( '' === $ibdmar_titulo ) {
 		wp_safe_redirect( home_url( '/administrativo/podcast/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
@@ -63,6 +64,7 @@ function ibdmar_admin_podcast_save_handler() {
 	if ( function_exists( 'update_field' ) ) {
 		update_field( 'duracao', $ibdmar_duracao, $ibdmar_post_id );
 		update_field( 'link_youtube', $ibdmar_link_youtube, $ibdmar_post_id );
+		update_field( 'link_spotify', $ibdmar_link_spotify, $ibdmar_post_id );
 		update_field( 'numero_episodio', $ibdmar_numero_ep, $ibdmar_post_id );
 	}
 

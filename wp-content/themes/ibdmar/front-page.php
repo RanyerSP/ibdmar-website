@@ -14,6 +14,7 @@ get_header();
 get_template_part( 'template-parts/sections/hero-home' );
 get_template_part( 'template-parts/sections/noticias-home' );
 get_template_part( 'template-parts/sections/podcast-home' );
+get_template_part( 'template-parts/sections/videos-home' );
 get_template_part( 'template-parts/sections/galerias-home' );
 
 get_footer();
