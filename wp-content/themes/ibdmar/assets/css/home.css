@@ -5,9 +5,8 @@
  *   Hero kicker            = #c7d9ff (--color-brand-primary-light)
  *   Notícias eyebrow/regra = #145e6e (--color-secondary)
  *   Placeholder de imagem  = #c7d9ff (--color-brand-primary-light)
- *   Sec. Vídeos fundo      = #48808c (--color-background-accent)
- *   Vídeo thumb fundo      = #145e6e (--color-secondary)
- *   Sec. Galerias fundo    = #4c5f74 (--color-text-secondary)
+ *   Sec. Podcast fundo     = #48808c (--color-background-accent)
+ *   Vídeo/Podcast thumb fundo = #145e6e (--color-secondary)
  *
  * 2026-08-28: a seção "Vídeos" (node 78:39, canal do YouTube) virou "Podcast"
  * (Spotify) por pedido do Ranyer/equipe do Instituto — mudança deliberada,
@@ -16,7 +15,11 @@
  * (.ibdmar-section-podcast* e .ibdmar-podcast-card*).
  * 2026-09-02: Vídeos voltou pra Home, abaixo do Podcast (não substituindo
  * mais) — classes próprias .ibdmar-section-videos* e .ibdmar-video-card*,
- * mesma receita visual (ver videos-home.php).
+ * mesma receita visual (ver videos-home.php), mas com cor de fundo própria
+ * (--color-text-secondary, #4c5f74 — o token que a extinta seção Galerias
+ * usava) pra não ficar igual ao Podcast logo acima. Seção "Galerias IBDMAR"
+ * (node 78:81) removida da Home a pedido do Ranyer — o template-part e o
+ * CSS dela saíram do tema (só tinha dado placeholder, nunca ficou real).
  */
 
 /* Hero */
@@ -326,7 +329,10 @@
    .ibdmar-section-podcast* e .ibdmar-podcast-card*. */
 
 .ibdmar-section-videos {
-	background: var(--color-background-accent);
+	/* Cor própria (2026-09-02), diferente do teal do Podcast logo acima —
+	   pedido do Ranyer pra diferenciar as duas seções visualmente. Reusa o
+	   token que a seção de Galerias usava antes de ser removida da Home. */
+	background: var(--color-text-secondary);
 	padding-block: var(--sp-48);
 }
 
@@ -428,59 +434,9 @@
 	color: var(--color-text-inverse);
 }
 
-/* Galerias */
-
-.ibdmar-section-galerias {
-	background: var(--color-text-secondary);
-	padding-block: var(--sp-48);
-}
-
-.ibdmar-section-galerias__title {
-	text-align: center;
-	margin: 0 0 var(--sp-32);
-	font: var(--text-h3);
-	color: var(--color-text-inverse);
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-}
-
-.ibdmar-gallery-tiles {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--sp-16);
-}
-
-.ibdmar-gallery-tile {
-	display: flex;
-	align-items: flex-end;
-	flex: 0 0 230px;
-	height: 200px;
-	padding: var(--sp-16);
-	border-radius: 8px;
-	background: var(--color-tile-dark);
-	text-decoration: none;
-	scroll-snap-align: start;
-}
-
-.ibdmar-gallery-tile--lg {
-	flex-basis: 300px;
-}
-
-.ibdmar-gallery-tile--md {
-	flex-basis: 270px;
-}
-
-.ibdmar-gallery-tile__label {
-	color: var(--color-text-inverse);
-	font: var(--text-body-emphasis);
-}
-
-/* Tablet (768–1279px): Vídeos e Galerias viram carrossel de rolagem
-   horizontal, fiel aos nodes 160:112/160:154 (o frame "Carousel"/"Tiles" do
-   Figma é mais largo que os 768px do container — rola, não quebra linha).
-   Os tiles de Galeria já usam exatamente as larguras fixas medidas no
-   tablet (300/230/270/230/300, ver "Layout fidelity correction pass" em
-   memória de projeto) — só troca o wrap por scroll, não precisa remedir. */
+/* Tablet (768–1279px): Podcast e Vídeos viram carrossel de rolagem
+   horizontal, fiel ao node 160:112 (o frame "Carousel" do Figma é mais
+   largo que os 768px do container — rola, não quebra linha). */
 @media (max-width: 1279px) {
 	.ibdmar-section-podcast__carousel {
 		display: flex;
@@ -505,13 +461,6 @@
 	.ibdmar-video-card {
 		flex: 0 0 270px;
 	}
-
-	.ibdmar-gallery-tiles {
-		flex-wrap: nowrap;
-		overflow-x: auto;
-		scroll-snap-type: x proximity;
-		padding-bottom: var(--sp-8);
-	}
 }
 
 @media (max-width: 767px) {
@@ -519,15 +468,15 @@
 		grid-template-columns: 1fr;
 	}
 
-	/* Home mobile (node 159:4) não inclui Vídeos/Podcast nem Galerias — só
+	/* Home mobile (node 159:4) não inclui Vídeos/Podcast — só
 	   Topbar/Hero/Notícias/Redes/Footer. Decisão de conteúdo do próprio
 	   Figma (a altura do frame bate exatamente sem essas seções), não uma
 	   omissão — mantém a home mobile mais curta e leve. Mesma decisão vale
 	   pra Podcast (2026-08-28) e pra Vídeos, restaurada ao lado dele
-	   (2026-09-02). */
+	   (2026-09-02). Galerias foi removida da Home inteira (2026-09-02, ver
+	   comentário de topo do arquivo). */
 	.ibdmar-section-podcast,
-	.ibdmar-section-videos,
-	.ibdmar-section-galerias {
+	.ibdmar-section-videos {
 		display: none;
 	}
 

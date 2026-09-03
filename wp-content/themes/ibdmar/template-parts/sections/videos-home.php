@@ -8,13 +8,17 @@
  *
  * Restaurada 2026-09-02 — tinha sido trocada pela seção "Podcast Ao Mar!"
  * (Spotify) em 2026-08-28 (ver podcast-home.php), mas o Ranyer pediu de
- * volta as duas juntas na Home: Notícias → Podcast → Vídeos → Galerias
- * (ver front-page.php). Diferença real em relação à versão original: o
- * texto do cabeçalho tinha um número de inscritos digitado à mão ("799
- * inscritos") — tirado aqui porque não há como confirmar o valor atual sem
- * inventar (não existe integração com a API do YouTube neste tema); o
- * número de vídeos agora é real, calculado via found_posts (mesmo padrão já
- * usado pela contagem de episódios em podcast-home.php), não digitado.
+ * volta as duas juntas na Home: Notícias → Podcast → Vídeos (ver
+ * front-page.php — Galerias foi removida da Home no mesmo pedido).
+ * Diferenças reais em relação à versão original:
+ * - Texto do cabeçalho tinha um número de inscritos digitado à mão ("799
+ *   inscritos") — tirado aqui porque não há como confirmar o valor atual
+ *   sem inventar (não existe integração com a API do YouTube neste tema);
+ *   o número de vídeos agora é real, calculado via found_posts (mesmo
+ *   padrão já usado pela contagem de episódios em podcast-home.php).
+ * - Duração do vídeo (campo 'duracao') não aparece mais no card — pedido
+ *   do Ranyer 2026-09-02. O campo ACF continua existindo no CPT 'video'
+ *   (não removido do schema), só não é mais lido/exibido nesta seção.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -66,7 +70,6 @@ $ibdmar_videos_query = new WP_Query(
 					// devolve o HTML do embed já renderizado (iframe) — aqui precisamos da
 					// URL crua pra montar o link "abrir no YouTube", não o embed.
 					$ibdmar_video_url = get_field( 'url_youtube', get_the_ID(), false );
-					$ibdmar_duracao   = get_field( 'duracao' );
 					if ( ! $ibdmar_video_url ) {
 						continue;
 					}
@@ -84,9 +87,6 @@ $ibdmar_videos_query = new WP_Query(
 							<span class="ibdmar-video-card__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</span>
 						<span class="ibdmar-video-card__title"><?php the_title(); ?></span>
-						<?php if ( $ibdmar_duracao ) : ?>
-							<span class="ibdmar-video-card__source"><?php echo esc_html( $ibdmar_duracao ); ?></span>
-						<?php endif; ?>
 					</a>
 				<?php endwhile; wp_reset_postdata(); ?>
 			</div>
