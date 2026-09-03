@@ -1,0 +1,119 @@
+<?php
+/**
+ * Template Name: Nova Senha
+ *
+ * Segunda metade do fluxo de "Esqueci a senha" (ver page-esqueci-senha.php)
+ * — recebe o link que o e-mail manda (?key=...&login=...) e deixa a pessoa
+ * definir uma senha nova, sem nunca passar pelo wp-login.php.
+ *
+ * check_password_reset_key() e reset_password() são as mesmas funções
+ * nativas do WP (wp-includes/user.php) que o wp-login.php usa — só a casca
+ * visual muda. A chave é reconferida de novo no POST (não só no GET inicial)
+ * porque um link só pode ser usado uma vez; se alguém atualizar a página
+ * depois de já ter trocado a senha, a segunda tentativa tem que falhar do
+ * jeito certo, não silenciosamente.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$ibdmar_entrar_url  = ibdmar_nav_translated_url( 'entrar', '/entrar/' );
+$ibdmar_esqueci_url = home_url( '/esqueci-senha/' );
+
+$ibdmar_key   = isset( $_REQUEST['key'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['key'] ) ) : '';
+$ibdmar_login = isset( $_REQUEST['login'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['login'] ) ) : '';
+
+$ibdmar_erro         = '';
+$ibdmar_ok           = false;
+$ibdmar_key_invalida = ( '' === $ibdmar_key || '' === $ibdmar_login || is_wp_error( check_password_reset_key( $ibdmar_key, $ibdmar_login ) ) );
+
+if ( $ibdmar_key_invalida ) {
+	$ibdmar_erro = __( 'Este link é inválido ou já expirou. Solicite um novo.', 'ibdmar' );
+} elseif ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_nova_senha_nonce'] ) ) {
+	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_nova_senha_nonce'] ) ), 'ibdmar_nova_senha_' . $ibdmar_key ) ) {
+		$ibdmar_erro = __( 'Sessão expirada, tente novamente.', 'ibdmar' );
+	} else {
+		$ibdmar_senha      = isset( $_POST['senha'] ) ? wp_unslash( $_POST['senha'] ) : '';
+		$ibdmar_confirmar  = isset( $_POST['confirmar_senha'] ) ? wp_unslash( $_POST['confirmar_senha'] ) : '';
+		$ibdmar_erro_forca = ibdmar_validar_forca_senha( $ibdmar_senha );
+
+		if ( $ibdmar_senha !== $ibdmar_confirmar ) {
+			$ibdmar_erro = __( 'As senhas não coincidem.', 'ibdmar' );
+		} elseif ( $ibdmar_erro_forca ) {
+			$ibdmar_erro = $ibdmar_erro_forca;
+		} else {
+			// Reconfere a chave logo antes de usar — evita reaproveitar um link já
+			// consumido por uma segunda submissão (ex.: botão voltar + reenviar).
+			$ibdmar_user_final = check_password_reset_key( $ibdmar_key, $ibdmar_login );
+			if ( is_wp_error( $ibdmar_user_final ) ) {
+				$ibdmar_erro         = __( 'Este link é inválido ou já expirou. Solicite um novo.', 'ibdmar' );
+				$ibdmar_key_invalida = true;
+			} else {
+				reset_password( $ibdmar_user_final, $ibdmar_senha );
+				$ibdmar_ok = true;
+			}
+		}
+	}
+}
+
+get_header();
+
+get_template_part(
+	'template-parts/sections/subpage-hero',
+	null,
+	array(
+		'title'  => __( 'Nova Senha', 'ibdmar' ),
+		'parent' => array(
+			'label' => __( 'Login', 'ibdmar' ),
+			'url'   => $ibdmar_entrar_url,
+		),
+	)
+);
+?>
+
+<section class="ibdmar-page-section">
+	<div class="ibdmar-container">
+		<div class="ibdmar-login-card">
+			<h2 class="ibdmar-login-card__title"><?php esc_html_e( 'Definir nova senha', 'ibdmar' ); ?></h2>
+
+			<?php if ( $ibdmar_ok ) : ?>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--success"><?php esc_html_e( 'Senha alterada com sucesso! Já pode entrar com a nova senha.', 'ibdmar' ); ?></p>
+				<p class="ibdmar-login-card__signup">
+					<a href="<?php echo esc_url( $ibdmar_entrar_url ); ?>"><?php esc_html_e( 'Ir para o login', 'ibdmar' ); ?></a>
+				</p>
+			<?php else : ?>
+
+				<?php if ( $ibdmar_erro ) : ?>
+					<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_erro ); ?></p>
+				<?php endif; ?>
+
+				<?php if ( $ibdmar_key_invalida ) : ?>
+					<p class="ibdmar-login-card__signup">
+						<a href="<?php echo esc_url( $ibdmar_esqueci_url ); ?>"><?php esc_html_e( 'Solicitar novo link', 'ibdmar' ); ?></a>
+					</p>
+				<?php else : ?>
+					<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Escolha uma senha nova (mínimo 8 caracteres, com letras e números).', 'ibdmar' ); ?></p>
+					<form class="ibdmar-login-card__form" method="post" action="">
+						<?php wp_nonce_field( 'ibdmar_nova_senha_' . $ibdmar_key, 'ibdmar_nova_senha_nonce' ); ?>
+						<input type="hidden" name="key" value="<?php echo esc_attr( $ibdmar_key ); ?>">
+						<input type="hidden" name="login" value="<?php echo esc_attr( $ibdmar_login ); ?>">
+						<div class="ibdmar-footer__field">
+							<label for="ibdmar-nova-senha"><?php esc_html_e( 'Nova senha', 'ibdmar' ); ?></label>
+							<input type="password" id="ibdmar-nova-senha" name="senha" placeholder="********" required autofocus>
+						</div>
+						<div class="ibdmar-footer__field">
+							<label for="ibdmar-nova-senha-confirmar"><?php esc_html_e( 'Confirmar nova senha', 'ibdmar' ); ?></label>
+							<input type="password" id="ibdmar-nova-senha-confirmar" name="confirmar_senha" placeholder="********" required>
+						</div>
+						<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Salvar nova senha', 'ibdmar' ); ?></button>
+					</form>
+				<?php endif; ?>
+
+			<?php endif; ?>
+		</div>
+	</div>
+</section>
+
+<?php
+get_footer();

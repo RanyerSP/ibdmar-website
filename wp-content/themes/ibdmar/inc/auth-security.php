@@ -11,9 +11,13 @@
  *   2. Força mínima de senha no cadastro.
  *   3. Anti força-bruta: bloqueio temporário por IP após N tentativas.
  *   4. Confirmação de e-mail: conta nasce inativa e só loga após confirmar.
+ *   5. "Esqueci a senha" com a cara do site (page-esqueci-senha.php +
+ *      page-nova-senha.php) em vez do wp-login.php nativo, e redireciona
+ *      quem cair lá por acidente pra tela certa do site.
  *
  * Funções ficam prefixadas com ibdmar_ e são chamadas pelos templates
- * (page-cadastro.php) e por hooks registrados no fim do arquivo.
+ * (page-cadastro.php, page-esqueci-senha.php, page-nova-senha.php) e por
+ * hooks registrados no fim do arquivo.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -265,5 +269,74 @@ function ibdmar_processar_verificacao_email() {
 	}
 
 	wp_safe_redirect( add_query_arg( 'ibdmar_verificado', '0', home_url( '/entrar/' ) ) );
+	exit;
+}
+
+/* =========================================================================
+ * 5. LOGIN SÓ PELO SITE — sem cair no wp-login.php nativo (Ranyer, 2026-09-02)
+ * ========================================================================= */
+
+/**
+ * O e-mail de "esqueci a senha" (disparado por retrieve_password(), chamada
+ * por page-esqueci-senha.php) por padrão manda um link pro wp-login.php cru
+ * (?action=rp). Troca só o link — a geração da chave e toda a validação
+ * continuam sendo 100% do WP (check_password_reset_key() em
+ * page-nova-senha.php confere a mesma chave normalmente).
+ */
+add_filter( 'retrieve_password_message', 'ibdmar_retrieve_password_message', 10, 4 );
+function ibdmar_retrieve_password_message( $message, $key, $user_login, $user_data ) {
+	$link = add_query_arg(
+		array(
+			'key'   => rawurlencode( $key ),
+			'login' => rawurlencode( $user_login ),
+		),
+		home_url( '/nova-senha/' )
+	);
+
+	return sprintf(
+		/* translators: 1: nome do site, 2: link de redefinição de senha */
+		__( "Alguém pediu a redefinição de senha da sua conta em %1\$s.\n\nSe foi você, clique no link abaixo para escolher uma senha nova:\n\n%2\$s\n\nSe você não pediu isso, ignore este e-mail — sua senha continua a mesma.", 'ibdmar' ),
+		wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+		esc_url_raw( $link )
+	);
+}
+
+/**
+ * Quem cai no wp-login.php (direto, por link antigo, ou pelo redirect
+ * automático do WP ao tentar /wp-admin/ sem sessão) é mandado pra tela com
+ * a cara do site em vez de ver a tela crua do WordPress.
+ *
+ * Só intercepta a tela de login "normal" (sem action, ou action=login) —
+ * logout (wp_logout_url(), usado no header/sidebar), o próprio fluxo de
+ * redefinição de senha (?action=lostpassword/rp, mantido de pé como rede de
+ * segurança mesmo sem link nenhum apontando mais pra ele) e o popup de
+ * reautenticação em pleno uso do wp-admin (?interim-login=1) continuam
+ * intocados. Não afeta admin-post.php/admin-ajax.php — são arquivos
+ * totalmente separados do wp-login.php, os formulários do tema que postam
+ * pra lá (Contato, Newsletter, todos os handlers do Administrativo) nunca
+ * passam por este hook.
+ */
+add_action( 'login_init', 'ibdmar_redireciona_login_nativo' );
+function ibdmar_redireciona_login_nativo() {
+	if ( is_user_logged_in() || ! empty( $_REQUEST['interim-login'] ) ) {
+		return;
+	}
+
+	$acao = isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : 'login';
+	if ( 'login' !== $acao ) {
+		return;
+	}
+
+	// redirect_to aponta pro wp-admin (dashboard nativo em si, ou uma das
+	// telas que a sidebar do Administrativo ainda usa direto — Mídia,
+	// Usuários, Configurações) sempre que o WP tentou levar alguém pra lá
+	// sem sessão (auth_redirect()) — cenário só de staff, então manda pra
+	// tela de login própria do Administrativo em vez da genérica.
+	$redirect_to = isset( $_REQUEST['redirect_to'] ) ? wp_unslash( $_REQUEST['redirect_to'] ) : '';
+	$destino     = ( false !== strpos( $redirect_to, '/wp-admin/' ) )
+		? home_url( '/administrativo/' )
+		: home_url( '/entrar/' );
+
+	wp_safe_redirect( $destino );
 	exit;
 }

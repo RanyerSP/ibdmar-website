@@ -134,7 +134,7 @@ get_template_part(
 						</button>
 					</div>
 				</div>
-				<a class="ibdmar-login-card__forgot" href="<?php echo esc_url( wp_lostpassword_url() ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
+				<a class="ibdmar-login-card__forgot" href="<?php echo esc_url( home_url( '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
 				<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>
 			</form>
 
