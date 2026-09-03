@@ -141,8 +141,11 @@
 .ibdmar-header__logo img {
 	/* Pedido do Ranyer (2026-08-09): maior que os 102px medidos no Figma
 	   (node 0:21), pra ficar mais legível — fidelidade cede pra legibilidade
-	   aqui de propósito. */
-	height: 130px;
+	   aqui de propósito. Aumentada de novo em 2026-09-02 (pedido do Ranyer,
+	   depois de trocar o arquivo pela versão em alta resolução do Figma,
+	   1489×551px — dá margem de sobra pra crescer sem desfocar, mesmo em
+	   tela Retina 3x: 150px×3 = 450px, abaixo dos 551px disponíveis). */
+	height: 150px;
 	width: auto;
 }
 
@@ -423,7 +426,7 @@
    pouco menor pra não ficar apertada antes do nav virar hambúrguer. */
 @media (min-width: 768px) and (max-width: 1279px) {
 	.ibdmar-header__logo img {
-		height: 90px;
+		height: 104px;
 	}
 }
 
@@ -436,7 +439,7 @@
 	}
 
 	.ibdmar-header__logo img {
-		height: 44px;
+		height: 50px;
 	}
 
 	.ibdmar-header__logo-inner {
