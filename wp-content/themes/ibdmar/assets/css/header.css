@@ -144,8 +144,9 @@
 	   aqui de propósito. Aumentada de novo em 2026-09-02 (pedido do Ranyer,
 	   depois de trocar o arquivo pela versão em alta resolução do Figma,
 	   1489×551px — dá margem de sobra pra crescer sem desfocar, mesmo em
-	   tela Retina 3x: 150px×3 = 450px, abaixo dos 551px disponíveis). */
-	height: 150px;
+	   tela Retina 3x: 142px×3 = 426px, abaixo dos 551px disponíveis).
+	   Ajustada um pouco pra baixo no mesmo dia, a pedido do Ranyer. */
+	height: 142px;
 	width: auto;
 }
 
@@ -426,7 +427,7 @@
    pouco menor pra não ficar apertada antes do nav virar hambúrguer. */
 @media (min-width: 768px) and (max-width: 1279px) {
 	.ibdmar-header__logo img {
-		height: 104px;
+		height: 98px;
 	}
 }
 
@@ -439,7 +440,7 @@
 	}
 
 	.ibdmar-header__logo img {
-		height: 50px;
+		height: 47px;
 	}
 
 	.ibdmar-header__logo-inner {
