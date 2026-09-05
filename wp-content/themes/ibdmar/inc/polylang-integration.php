@@ -48,6 +48,7 @@ add_filter(
 		$post_types['evento_documento']    = 'evento_documento';
 		$post_types['evento_colaboracao']  = 'evento_colaboracao';
 		$post_types['comunicado']          = 'comunicado';
+		$post_types['parceiro']            = 'parceiro';
 		$post_types['video']               = 'video';
 		return $post_types;
 	}

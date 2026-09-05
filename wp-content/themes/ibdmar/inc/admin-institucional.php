@@ -112,6 +112,19 @@ function ibdmar_institucional_config() {
 				array( 'name' => 'arquivo', 'label' => __( 'Arquivo (PDF)', 'ibdmar' ), 'type' => 'file' ),
 			),
 		),
+		// Adicionado 2026-09-05 a pedido da Letícia (Instituto) — nova
+		// página pública /parceiros/ (page-parceiros.php).
+		'parceiro'            => array(
+			'label'          => __( 'Parceiros', 'ibdmar' ),
+			'label_singular' => __( 'Parceiro', 'ibdmar' ),
+			'thumbnail'      => true,
+			'editor'         => false,
+			'has_ordem'      => true,
+			'fields'         => array(
+				array( 'name' => 'link_site', 'label' => __( 'Link do site', 'ibdmar' ), 'type' => 'url' ),
+				array( 'name' => 'descricao', 'label' => __( 'Descrição curta', 'ibdmar' ), 'type' => 'text' ),
+			),
+		),
 	);
 }
 

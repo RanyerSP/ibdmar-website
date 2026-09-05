@@ -146,6 +146,47 @@ function ibdmar_acf_apoio_permanente_fields() {
 	);
 }
 
+add_action( 'acf/init', 'ibdmar_acf_parceiro_fields' );
+
+function ibdmar_acf_parceiro_fields() {
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_ibdmar_parceiro',
+			'title'    => __( 'Parceiro — Detalhes', 'ibdmar' ),
+			'fields'   => array(
+				array(
+					'key'   => 'field_ibdmar_parceiro_link',
+					'label' => __( 'Link do site', 'ibdmar' ),
+					'name'  => 'link_site',
+					'type'  => 'url',
+				),
+				array(
+					'key'   => 'field_ibdmar_parceiro_descricao',
+					'label' => __( 'Descrição curta', 'ibdmar' ),
+					'name'  => 'descricao',
+					'type'  => 'text',
+				),
+				array(
+					'key'           => 'field_ibdmar_parceiro_ordem',
+					'label'         => __( 'Ordem de exibição', 'ibdmar' ),
+					'name'          => 'ordem',
+					'type'          => 'number',
+					'default_value' => 0,
+				),
+			),
+			'location' => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'parceiro',
+					),
+				),
+			),
+		)
+	);
+}
+
 // Livro/Episódio ACF field groups removidos 2026-08-15 — 'livro'/'episodio'
 // não são mais registrados pelo tema, o CPT real 'publicacao' do backend do
 // Marcelo já cobre autor/duracao/edicao_volume/link_externo. Ver

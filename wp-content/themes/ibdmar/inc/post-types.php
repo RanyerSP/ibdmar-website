@@ -84,6 +84,27 @@ function ibdmar_register_post_types() {
 		)
 	);
 
+	// 'parceiro' criado 2026-09-05 a pedido da Letícia (Instituto) — nova
+	// página /parceiros/, mesmo padrão dos CPTs de lista simples acima
+	// (título + capa + campos ACF próprios), gerenciável pela tela
+	// Institucional já existente (inc/admin-institucional.php).
+	register_post_type(
+		'parceiro',
+		array(
+			'labels'       => array(
+				'name'          => __( 'Parceiros', 'ibdmar' ),
+				'singular_name' => __( 'Parceiro', 'ibdmar' ),
+				'add_new_item'  => __( 'Adicionar Parceiro', 'ibdmar' ),
+				'edit_item'     => __( 'Editar Parceiro', 'ibdmar' ),
+			),
+			'public'       => true,
+			'menu_icon'    => 'dashicons-networking',
+			'has_archive'  => false,
+			'supports'     => array( 'title', 'thumbnail' ),
+			'show_in_rest' => true,
+		)
+	);
+
 	register_post_type(
 		'evento_documento',
 		array(

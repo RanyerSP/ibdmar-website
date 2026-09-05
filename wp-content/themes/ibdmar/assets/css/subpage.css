@@ -402,6 +402,62 @@
 	color: var(--color-text-heading);
 }
 
+/* Parceiros (page-parceiros.php) — mesmo card já validado da Rede
+   Internacional (.ibdmar-rede-*, node Figma 459:3521: avatar circular +
+   nome + descrição + link "Visitar site ↗"), só sem o campo país. Ver nota
+   no topo de page-parceiros.php sobre por que isso foi ajustado. */
+
+.ibdmar-partner-grid {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: var(--sp-24);
+	margin-top: var(--sp-24);
+}
+
+.ibdmar-partner-card {
+	padding: var(--sp-24);
+	border-radius: 12px;
+	background: var(--color-surface-primary);
+}
+
+.ibdmar-partner-card__top {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--sp-16);
+	margin-bottom: var(--sp-16);
+}
+
+.ibdmar-partner-card__avatar {
+	flex-shrink: 0;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--color-brand-primary-light);
+}
+
+.ibdmar-partner-card__name {
+	margin: 0;
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-partner-card__desc {
+	margin: 0 0 var(--sp-16);
+	color: var(--color-text-secondary);
+}
+
+.ibdmar-partner-card__link {
+	font: var(--text-caption);
+	font-weight: 700;
+	color: var(--color-secondary);
+	text-decoration: none;
+}
+
+.ibdmar-partner-card__link:hover {
+	text-decoration: underline;
+}
+
 /* CTA de rodapé de página (ex.: Instituto → Estatuto, Memoriais → Instituto) */
 
 .ibdmar-page-cta {
@@ -409,6 +465,13 @@
 	padding-block: var(--sp-48);
 	text-align: center;
 	color: var(--color-text-inverse);
+}
+
+/* Separador quando 2 CTAs iguais ficam empilhados (ex.: Instituto → Parceiros
+   + Instituto → Estatuto) — sem isso os dois blocos da mesma cor se fundem
+   visualmente num só. */
+.ibdmar-page-cta + .ibdmar-page-cta {
+	border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .ibdmar-page-cta__eyebrow {
@@ -448,6 +511,10 @@
 
 	.ibdmar-support-grid {
 		grid-template-columns: repeat(3, 1fr);
+	}
+
+	.ibdmar-partner-grid {
+		grid-template-columns: repeat(2, 1fr);
 	}
 
 	.ibdmar-contact-grid {
@@ -682,5 +749,9 @@
 
 	.ibdmar-support-grid {
 		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.ibdmar-partner-grid {
+		grid-template-columns: 1fr;
 	}
 }
