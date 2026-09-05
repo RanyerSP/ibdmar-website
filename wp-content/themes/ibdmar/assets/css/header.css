@@ -140,11 +140,14 @@
 
 .ibdmar-header__logo img {
 	/* 2026-09-05: arquivo novo (ver header.php) tem aspecto bem mais largo
-	   (5,73:1 vs 2,70:1 do anterior) — mantida a mesma LARGURA aproximada de
-	   antes (142px × 2,70 ≈ 383px) pra não empurrar o menu, o que no aspecto
-	   novo dá essa altura menor. Ainda com boa margem pra Retina 3x sem
-	   desfocar (67px×3 = 201px, bem abaixo dos 458px disponíveis). */
-	height: 67px;
+	   (5,73:1 vs 2,70:1 do anterior). Primeira tentativa manteve a mesma
+	   LARGURA de antes (383px), o que por causa do aspecto mais achatado
+	   deu uma altura pequena (67px) — Ranyer reportou que ficou "muito
+	   pequeno". Aumentada pra 100px (~573px de largura) pra recuperar
+	   presença visual; o container tem 1488px e o nav ~615px, sobra espaço
+	   de sobra antes de disputar com o menu. Ainda com boa margem pra
+	   Retina 3x (100px×3 = 300px, abaixo dos 458px disponíveis). */
+	height: 100px;
 	width: auto;
 }
 
@@ -425,10 +428,10 @@
    pouco menor pra não ficar apertada antes do nav virar hambúrguer. */
 @media (min-width: 768px) and (max-width: 1279px) {
 	.ibdmar-header__logo img {
-		/* 2026-09-05: mesma largura aproximada de antes (98px × 2,70 ≈ 265px),
-		   recalculada pro aspecto novo do arquivo (ver .ibdmar-header__logo img
-		   acima). */
-		height: 46px;
+		/* 2026-09-05: mesma proporção do ajuste do desktop acima (67px→100px,
+		   ~1,49×) aplicada aqui (46px→69px), pra manter a logo com presença
+		   visual parecida nessa faixa também. */
+		height: 69px;
 	}
 }
 

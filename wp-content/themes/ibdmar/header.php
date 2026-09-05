@@ -56,8 +56,41 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</nav>
 				<?php endif; ?>
 
-				<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ); ?>" class="ibdmar-btn ibdmar-btn--primary ibdmar-header__associado">
-					<?php esc_html_e( 'Associado', 'ibdmar' ); ?>
+				<?php
+				/**
+				 * 2026-09-05 (pedido do Ranyer): botão passa a refletir sessão ativa —
+				 * antes ia sempre pra /entrar/, mesmo já logado. Sem node Figma pra
+				 * esse estado (mesma situação da Minha Área, criada 2026-08-22 sem
+				 * referência direta). Reaproveita a mesma árvore de decisão de
+				 * ibdmar_post_login_redirect_url() (inc/associado.php) — staff vai
+				 * pro painel, associado com cadastro vai pra Minha Área, logado sem
+				 * cadastro (raro) vai terminar o Cadastro; só desconectado continua
+				 * vendo "Associado" → /entrar/.
+				 * "Primeiro nome": o cadastro (page-cadastro.php) só grava
+				 * 'display_name' (nome completo), não há campo first_name separado —
+				 * por isso extrai a 1ª palavra do nome completo em vez de usar
+				 * $user->first_name (que fica sempre vazio nesse sistema).
+				 */
+				$ibdmar_header_user_id = get_current_user_id();
+				if ( $ibdmar_header_user_id ) {
+					$ibdmar_header_user       = wp_get_current_user();
+					$ibdmar_header_nome_partes = explode( ' ', trim( $ibdmar_header_user->display_name ) );
+					$ibdmar_header_label       = $ibdmar_header_nome_partes[0];
+
+					if ( user_can( $ibdmar_header_user_id, 'edit_posts' ) ) {
+						$ibdmar_header_url = home_url( '/administrativo/painel/' );
+					} elseif ( ibdmar_get_associado_post( $ibdmar_header_user_id ) ) {
+						$ibdmar_header_url = ibdmar_nav_translated_url( 'minha-area', '/minha-area/' );
+					} else {
+						$ibdmar_header_url = ibdmar_nav_translated_url( 'cadastro', '/cadastro/' );
+					}
+				} else {
+					$ibdmar_header_url   = ibdmar_nav_translated_url( 'entrar', '/entrar/' );
+					$ibdmar_header_label = __( 'Associado', 'ibdmar' );
+				}
+				?>
+				<a href="<?php echo esc_url( $ibdmar_header_url ); ?>" class="ibdmar-btn ibdmar-btn--primary ibdmar-header__associado">
+					<?php echo esc_html( $ibdmar_header_label ); ?>
 				</a>
 			</div>
 		</div>
