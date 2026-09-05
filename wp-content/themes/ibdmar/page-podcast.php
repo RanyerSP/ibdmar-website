@@ -21,6 +21,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
+// 'tipo_publicacao' é traduzível pelo Polylang (termo próprio por idioma) —
+// resolver por slug PT fixo só funciona em PT, e o Polylang intercepta até
+// get_term_by('slug', ...) filtrando pelo idioma atual, por isso o
+// 'lang' => '' explícito abaixo. Mesmo bug achado e corrigido em
+// page-livros.php (2026-09-05, ver ibdmar-project memory); aplicado aqui
+// preventivamente, mesmo sem episódio traduzido ainda.
+$ibdmar_termos_podcast   = get_terms(
+	array(
+		'taxonomy'   => 'tipo_publicacao',
+		'slug'       => 'podcast',
+		'hide_empty' => false,
+		'lang'       => '',
+	)
+);
+$ibdmar_termo_podcast_id = ! empty( $ibdmar_termos_podcast ) && ! is_wp_error( $ibdmar_termos_podcast ) ? $ibdmar_termos_podcast[0]->term_id : 0;
+if ( $ibdmar_termo_podcast_id && function_exists( 'pll_get_term' ) ) {
+	$ibdmar_termo_podcast_id = pll_get_term( $ibdmar_termo_podcast_id ) ?: $ibdmar_termo_podcast_id;
+}
+
 $ibdmar_episodios = new WP_Query(
 	array(
 		'post_type'      => 'publicacao',
@@ -28,8 +47,8 @@ $ibdmar_episodios = new WP_Query(
 		'tax_query'      => array(
 			array(
 				'taxonomy' => 'tipo_publicacao',
-				'field'    => 'slug',
-				'terms'    => 'podcast',
+				'field'    => 'term_id',
+				'terms'    => $ibdmar_termo_podcast_id,
 			),
 		),
 	)

@@ -36,6 +36,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $ibdmar_podcast_cover = esc_url( IBDMAR_THEME_URI . '/assets/images/podcast-ao-mar-cover.jpg' );
 
+// 'tipo_publicacao' é traduzível pelo Polylang — mesmo fix de page-livros.php
+// e page-podcast.php (2026-09-05, ver ibdmar-project memory), incluindo o
+// 'lang' => '' pra driblar o filtro de idioma do Polylang em get_terms().
+$ibdmar_termos_podcast_home   = get_terms(
+	array(
+		'taxonomy'   => 'tipo_publicacao',
+		'slug'       => 'podcast',
+		'hide_empty' => false,
+		'lang'       => '',
+	)
+);
+$ibdmar_termo_podcast_home_id = ! empty( $ibdmar_termos_podcast_home ) && ! is_wp_error( $ibdmar_termos_podcast_home ) ? $ibdmar_termos_podcast_home[0]->term_id : 0;
+if ( $ibdmar_termo_podcast_home_id && function_exists( 'pll_get_term' ) ) {
+	$ibdmar_termo_podcast_home_id = pll_get_term( $ibdmar_termo_podcast_home_id ) ?: $ibdmar_termo_podcast_home_id;
+}
+
 $ibdmar_episodios = new WP_Query(
 	array(
 		'post_type'      => 'publicacao',
@@ -45,8 +61,8 @@ $ibdmar_episodios = new WP_Query(
 		'tax_query'      => array(
 			array(
 				'taxonomy' => 'tipo_publicacao',
-				'field'    => 'slug',
-				'terms'    => 'podcast',
+				'field'    => 'term_id',
+				'terms'    => $ibdmar_termo_podcast_home_id,
 			),
 		),
 	)

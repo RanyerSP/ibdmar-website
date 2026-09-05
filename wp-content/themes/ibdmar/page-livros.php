@@ -16,6 +16,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
+/**
+ * 'tipo_publicacao' é taxonomia traduzível pelo Polylang (cada idioma tem seu
+ * próprio termo/slug — ex.: "livro" (pt) / "book" (en) / "libro" (es) /
+ * "livre" (fr)). Filtrar direto por slug "livro" só funcionava em PT: o
+ * Polylang restringe a resolução de slug de taxonomias traduzíveis ao idioma
+ * da query, então em qualquer outro idioma o termo "não existia" e a
+ * tax_query retornava 0 resultados. Resolve o termo PT primeiro, depois pede
+ * pro Polylang o equivalente no idioma atual (2026-09-05, achado ao traduzir
+ * o catálogo de Livros). O `get_term_by( 'slug', ... )` sozinho também não
+ * serve pra achar o termo PT original: o Polylang intercepta qualquer busca
+ * por slug numa taxonomia traduzível e já filtra pelo idioma atual da
+ * requisição, então em EN essa busca pelo slug PT "livro" retorna vazio —
+ * precisa do `'lang' => ''` explícito pra desligar esse filtro (mesmo padrão
+ * já documentado em inc/nav-fallback.php pra 'categoria_noticia').
+ */
+$ibdmar_termos_livro  = get_terms(
+	array(
+		'taxonomy'   => 'tipo_publicacao',
+		'slug'       => 'livro',
+		'hide_empty' => false,
+		'lang'       => '',
+	)
+);
+$ibdmar_termo_livro_id = ! empty( $ibdmar_termos_livro ) && ! is_wp_error( $ibdmar_termos_livro ) ? $ibdmar_termos_livro[0]->term_id : 0;
+if ( $ibdmar_termo_livro_id && function_exists( 'pll_get_term' ) ) {
+	$ibdmar_termo_livro_id = pll_get_term( $ibdmar_termo_livro_id ) ?: $ibdmar_termo_livro_id;
+}
+
 $ibdmar_livros = new WP_Query(
 	array(
 		'post_type'      => 'publicacao',
@@ -23,8 +51,8 @@ $ibdmar_livros = new WP_Query(
 		'tax_query'      => array(
 			array(
 				'taxonomy' => 'tipo_publicacao',
-				'field'    => 'slug',
-				'terms'    => 'livro',
+				'field'    => 'term_id',
+				'terms'    => $ibdmar_termo_livro_id,
 			),
 		),
 	)
