@@ -68,22 +68,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<a class="ibdmar-header__logo" href="<?php echo esc_url( home_url( '/' ) ); ?>">
 				<?php
 				/**
-				 * Até 2026-09-02, logo-ibdmar.png era um recorte de 278×102px de um
-				 * screenshot da tela (Sprint 2) — desfocava porque o CSS exibe a
-				 * 130px de altura no desktop, já maior que o arquivo, e mais ainda
-				 * em telas Retina/HiDPI. Reexportado direto do Figma (fileKey
-				 * sI2XI9rIPZIHU8XyJrcQRg, node 61:2) como imagem original de
-				 * 1489×551px — a logo em si é raster no Figma (não existe versão
-				 * vetorial), mas essa é a maior resolução disponível na fonte, dá
-				 * bastante margem pra exibir maior sem desfocar. Continua opaca
-				 * (fundo branco, sem transparência) — mesma limitação de antes se
-				 * um dia for reusada sobre fundo escuro.
+				 * 2026-09-05: substituído pelo arquivo oficial de marca mandado pela
+				 * Letícia (Canva, design "logo PT/EN"), recortado sem espaço extra
+				 * (2623×458, PNG com transparência real). Aspecto bem mais largo/
+				 * achatado (5,73:1) que o arquivo anterior (1489×551, 2,70:1) — o
+				 * antigo vinha de um recorte solto de screenshot que sobrava espaço
+				 * em branco acima/abaixo da logo, não é o formato real da marca.
+				 * Por isso a altura em CSS (.ibdmar-header__logo img) foi reduzida
+				 * junto, senão a logo ficaria larga demais e apertaria o menu.
 				 */
 				?>
 				<img
 					src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>"
 					alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>"
-					width="1489" height="551"
+					width="2623" height="458"
 				>
 			</a>
 
