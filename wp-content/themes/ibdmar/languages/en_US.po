@@ -479,3 +479,32 @@ msgstr ""
 
 msgid "Mensagem enviada com sucesso. Em breve entraremos em contato."
 msgstr "Message sent successfully. We'll be in touch soon."
+
+msgid "Parceiros"
+msgstr "Partners"
+
+msgid ""
+"Instituições, empresas e organizações que colaboram com o IBDMAR na produção"
+" e difusão do Direito do Mar."
+msgstr ""
+"Institutions, companies and organizations that collaborate with IBDMAR in "
+"the production and dissemination of the Law of the Sea."
+
+msgid "Nenhum parceiro cadastrado ainda."
+msgstr "No partners registered yet."
+
+msgid "Parcerias"
+msgstr "Partnerships"
+
+msgid "Conheça nossos Parceiros"
+msgstr "Meet Our Partners"
+
+msgid ""
+"Veja as instituições, empresas e organizações que colaboram com o IBDMAR na "
+"produção e difusão do Direito do Mar."
+msgstr ""
+"See the institutions, companies and organizations that collaborate with "
+"IBDMAR in the production and dissemination of the Law of the Sea."
+
+msgid "Ver parceiros"
+msgstr "View partners"
