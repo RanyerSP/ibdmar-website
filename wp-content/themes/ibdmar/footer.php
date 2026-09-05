@@ -31,10 +31,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 				<div class="ibdmar-footer__newsletter">
 					<div class="ibdmar-footer__newsletter-heading">
+						<?php
+						/**
+						 * 2026-09-05: substituído pelo ícone oficial de marca mandado pela
+						 * Letícia (Canva, design "Banner para newsletter") — recortado em
+						 * círculo com transparência real nos cantos. O anterior (54×70,
+						 * não quadrado) era outro ícone (avião de papel), não o leão-marinho
+						 * que já é a marca real da newsletter há um tempo.
+						 */
+						?>
 						<img
 							class="ibdmar-footer__newsletter-icon"
 							src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/icon-proa.png' ); ?>"
-							alt="" width="54" height="70"
+							alt="" width="353" height="353"
 						>
 						<div>
 							<p class="ibdmar-footer__newsletter-title">
