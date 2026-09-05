@@ -120,6 +120,80 @@
 	font-weight: 700;
 }
 
+/* Dropdown do botão Associado (só quando logado) — 2026-09-05, pedido do
+   Ranyer pra mostrar "mais informações" sem sair da página. Visual
+   reaproveitado 1:1 do submenu do nav (.ibdmar-nav__submenu, mesma sombra/
+   borda/raio/transição) só que ancorado à direita, já que o botão fica na
+   ponta direita da barra utilitária. Só existe em desktop — abaixo de
+   1280px o botão inteiro some (ver @media mais abaixo), então não precisa
+   de JS de toggle por toque, :hover/:focus-within bastam. */
+.ibdmar-header__associado-wrap {
+	position: relative;
+}
+
+.ibdmar-header__associado-menu {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	min-width: 220px;
+	margin-top: var(--sp-8);
+	padding: var(--sp-16);
+	background: var(--color-surface-primary);
+	border: 1px solid var(--color-border-default);
+	border-radius: 8px;
+	box-shadow: 0 12px 24px rgba(16, 40, 61, 0.12);
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(4px);
+	transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+	z-index: 20;
+}
+
+.ibdmar-header__associado-wrap:hover .ibdmar-header__associado-menu,
+.ibdmar-header__associado-wrap:focus-within .ibdmar-header__associado-menu {
+	opacity: 1;
+	visibility: visible;
+	transform: none;
+}
+
+.ibdmar-header__associado-menu-nome {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-header__associado-menu-tag {
+	display: inline-block;
+	margin-bottom: var(--sp-8);
+	padding: 2px var(--sp-8);
+	border-radius: 999px;
+	background: var(--color-background-subtle);
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-header__associado-menu .ibdmar-status-badge {
+	display: inline-flex;
+	margin-bottom: var(--sp-8);
+}
+
+.ibdmar-header__associado-menu-link {
+	display: block;
+	padding: var(--sp-8) 0;
+	font: var(--text-body-default);
+	color: var(--color-text-heading);
+	text-decoration: none;
+	border-top: 1px solid var(--color-border-default);
+}
+
+.ibdmar-header__associado-menu-link:hover {
+	color: var(--color-secondary);
+}
+
+.ibdmar-header__associado-menu-link--logout {
+	color: var(--color-text-tertiary);
+}
+
 .ibdmar-header__logo-band {
 	background: var(--color-surface-primary);
 }
@@ -130,7 +204,12 @@
 	flex-wrap: wrap;
 	justify-content: space-between;
 	gap: var(--sp-24);
-	padding-block: var(--sp-16);
+	/* 2026-09-05 (pedido do Ranyer): a logo em si está no tamanho certo
+	   (100px, ver .ibdmar-header__logo img) — o pedido aqui foi só mais
+	   espaço em branco ao redor dela (a faixa que também tem o nav
+	   Instituto/Notícias/Publicações), sem aumentar a imagem de novo.
+	   padding-block dobrado de 16px pra 32px. */
+	padding-block: var(--sp-32);
 }
 
 .ibdmar-header__logo {

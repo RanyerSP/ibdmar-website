@@ -70,28 +70,66 @@ if ( ! defined( 'ABSPATH' ) ) {
 				 * 'display_name' (nome completo), não há campo first_name separado —
 				 * por isso extrai a 1ª palavra do nome completo em vez de usar
 				 * $user->first_name (que fica sempre vazio nesse sistema).
+				 *
+				 * 2026-09-05, mesmo dia: pedido do Ranyer pra mostrar "mais
+				 * informações" — vira dropdown (só quando logado) com nome
+				 * completo + selo de status (mesmo componente já usado em
+				 * Minha Área, ibdmar_associado_status_badge()) + atalho + Sair,
+				 * sem precisar sair da Home pra isso. Visual 100% reaproveitado
+				 * do submenu do nav (.ibdmar-nav__submenu) — mesma sombra/borda/
+				 * transição, só reposicionado à direita. Só existe em desktop
+				 * (>=1280px, ver @media abaixo) — abaixo disso o botão inteiro já
+				 * fica escondido (decisão anterior, Figma não previa aqui).
 				 */
 				$ibdmar_header_user_id = get_current_user_id();
 				if ( $ibdmar_header_user_id ) {
-					$ibdmar_header_user       = wp_get_current_user();
+					$ibdmar_header_user        = wp_get_current_user();
 					$ibdmar_header_nome_partes = explode( ' ', trim( $ibdmar_header_user->display_name ) );
 					$ibdmar_header_label       = $ibdmar_header_nome_partes[0];
+					$ibdmar_header_badge       = null;
 
 					if ( user_can( $ibdmar_header_user_id, 'edit_posts' ) ) {
-						$ibdmar_header_url = home_url( '/administrativo/painel/' );
-					} elseif ( ibdmar_get_associado_post( $ibdmar_header_user_id ) ) {
-						$ibdmar_header_url = ibdmar_nav_translated_url( 'minha-area', '/minha-area/' );
+						$ibdmar_header_url        = home_url( '/administrativo/painel/' );
+						$ibdmar_header_menu_label = __( 'Painel Administrativo', 'ibdmar' );
+						$ibdmar_header_tag        = __( 'Equipe', 'ibdmar' );
 					} else {
-						$ibdmar_header_url = ibdmar_nav_translated_url( 'cadastro', '/cadastro/' );
+						$ibdmar_header_associado = ibdmar_get_associado_post( $ibdmar_header_user_id );
+						if ( $ibdmar_header_associado ) {
+							$ibdmar_header_url        = ibdmar_nav_translated_url( 'minha-area', '/minha-area/' );
+							$ibdmar_header_menu_label = __( 'Minha Área', 'ibdmar' );
+							$ibdmar_header_tag        = null;
+							$ibdmar_header_badge      = ibdmar_associado_status_badge( $ibdmar_header_associado );
+						} else {
+							$ibdmar_header_url        = ibdmar_nav_translated_url( 'cadastro', '/cadastro/' );
+							$ibdmar_header_menu_label = __( 'Completar Cadastro', 'ibdmar' );
+							$ibdmar_header_tag        = null;
+						}
 					}
+					?>
+					<div class="ibdmar-header__associado-wrap">
+						<a href="<?php echo esc_url( $ibdmar_header_url ); ?>" class="ibdmar-btn ibdmar-btn--primary ibdmar-header__associado">
+							<?php echo esc_html( $ibdmar_header_label ); ?>
+						</a>
+						<div class="ibdmar-header__associado-menu">
+							<p class="ibdmar-header__associado-menu-nome"><?php echo esc_html( $ibdmar_header_user->display_name ); ?></p>
+							<?php if ( $ibdmar_header_tag ) : ?>
+								<span class="ibdmar-header__associado-menu-tag"><?php echo esc_html( $ibdmar_header_tag ); ?></span>
+							<?php elseif ( $ibdmar_header_badge && $ibdmar_header_badge['label'] ) : ?>
+								<span class="ibdmar-status-badge ibdmar-status-badge--<?php echo esc_attr( $ibdmar_header_badge['class'] ); ?>"><?php echo esc_html( $ibdmar_header_badge['label'] ); ?></span>
+							<?php endif; ?>
+							<a href="<?php echo esc_url( $ibdmar_header_url ); ?>" class="ibdmar-header__associado-menu-link"><?php echo esc_html( $ibdmar_header_menu_label ); ?></a>
+							<a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" class="ibdmar-header__associado-menu-link ibdmar-header__associado-menu-link--logout"><?php esc_html_e( 'Sair', 'ibdmar' ); ?></a>
+						</div>
+					</div>
+					<?php
 				} else {
-					$ibdmar_header_url   = ibdmar_nav_translated_url( 'entrar', '/entrar/' );
-					$ibdmar_header_label = __( 'Associado', 'ibdmar' );
+					?>
+					<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ); ?>" class="ibdmar-btn ibdmar-btn--primary ibdmar-header__associado">
+						<?php esc_html_e( 'Associado', 'ibdmar' ); ?>
+					</a>
+					<?php
 				}
 				?>
-				<a href="<?php echo esc_url( $ibdmar_header_url ); ?>" class="ibdmar-btn ibdmar-btn--primary ibdmar-header__associado">
-					<?php echo esc_html( $ibdmar_header_label ); ?>
-				</a>
 			</div>
 		</div>
 	</div>
