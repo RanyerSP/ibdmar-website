@@ -14,6 +14,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<?php
+	/**
+	 * 2026-09-09 (pedido do Ranyer): o <head> não tinha meta description,
+	 * meta author nem Open Graph — nada disso, e o site não usa nenhum
+	 * plugin de SEO (Yoast/RankMath) que supriria isso sozinho. Sem essas
+	 * tags o Google mostra um trecho aleatório da página como descrição, e
+	 * links colados no WhatsApp/LinkedIn saem sem prévia decente.
+	 * "author" = o instituto (dono do conteúdo), não quem programou o site
+	 * — isso é convenção: a tag descreve autoria editorial, crédito de
+	 * desenvolvimento (se quiserem) vai no rodapé, não aqui.
+	 * Descrição: usa o excerpt real da página/post quando existe (só
+	 * excerpt manual, has_excerpt() não conta o auto-gerado), senão cai
+	 * pro texto padrão do instituto.
+	 */
+	$ibdmar_meta_description = __( 'O IBDMAR (BILOS) produz pesquisa e promove diálogo institucional sobre o Direito do Mar, unindo soberania, sustentabilidade e cooperação internacional.', 'ibdmar' );
+	if ( is_singular() && has_excerpt() ) {
+		$ibdmar_meta_description = wp_strip_all_tags( get_the_excerpt() );
+	}
+	$ibdmar_meta_description = wp_trim_words( $ibdmar_meta_description, 30, '…' );
+	?>
+	<meta name="description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
+	<meta name="author" content="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+	<meta property="og:title" content="<?php echo esc_attr( wp_get_document_title() ); ?>">
+	<meta property="og:description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
+	<meta property="og:url" content="<?php echo esc_url( home_url( add_query_arg( null, null ) ) ); ?>">
+	<meta property="og:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>">
 	<link rel="profile" href="https://gmpg.org/xfn/11">
 	<?php wp_head(); ?>
 </head>

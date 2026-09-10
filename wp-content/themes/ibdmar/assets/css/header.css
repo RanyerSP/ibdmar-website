@@ -208,8 +208,17 @@
 	   (100px, ver .ibdmar-header__logo img) — o pedido aqui foi só mais
 	   espaço em branco ao redor dela (a faixa que também tem o nav
 	   Instituto/Notícias/Publicações), sem aumentar a imagem de novo.
-	   padding-block dobrado de 16px pra 32px. */
-	padding-block: var(--sp-32);
+	   padding-block dobrado de 16px pra 32px.
+	   2026-09-06: Ranyer pediu mais espaço ainda + nav maior junto (ver
+	   análise — logo de 100px ao lado de nav em escala de corpo/16px ficava
+	   desequilibrado). Subiu pra 40px (sem token exato na escala --sp-*,
+	   por isso calc(32+8) em vez de inventar um --sp-40 sozinho). Nav
+	   escalada em paralelo logo abaixo (@media min-width:1280px) pra não
+	   só alargar o vazio ao redor de um texto pequeno.
+	   2026-09-06, mesmo dia: Ranyer pediu mais um passo ("pode aumentar
+	   mais?"). Subiu pra 48px — cai certinho em --sp-48, sem precisar de
+	   calc(). Nav subiu junto na mesma proporção, ver @media abaixo. */
+	padding-block: var(--sp-48);
 }
 
 .ibdmar-header__logo {
@@ -353,12 +362,33 @@
 		display: flex;
 		flex-direction: row;
 		align-items: center;
-		gap: var(--sp-24); /* medido no Figma node 284:3: 24px entre itens, não 32 */
+		/* 2026-09-06: gap medido no Figma (node 284:3) era 24px, mas com a
+		   faixa da logo mais alta (ver .ibdmar-header__logo-inner) e a logo
+		   de 100px ao lado, 24px + fonte de corpo (16px) ficava fraco demais
+		   perto da marca — Ranyer pediu que a nav também crescesse junto.
+		   Subiu pra 32px, fora do valor exato do Figma por decisão de
+		   design pós-entrega, não por engano de medição.
+		   Mesmo dia, passo seguinte ("pode aumentar mais?"): 32px→40px, na
+		   mesma proporção do padding-block da faixa (32→48). Sem token
+		   exato, calc(32+8) como já feito no padding-block da faixa. */
+		gap: calc(var(--sp-32) + var(--sp-8));
 		padding: 0;
 	}
 
 	.ibdmar-nav__link {
-		padding-block: var(--sp-8);
+		/* 2026-09-06: fonte subida de 16px (herdada de --text-body-emphasis)
+		   pra 18px e padding-block de 8px pra 12px — mesma razão do gap
+		   acima (equilíbrio com a logo de 100px) e de quebra ganha alvo de
+		   toque mais confortável (~42px de altura clicável, perto do
+		   mínimo de 44px recomendado pela WCAG 2.5.5). Só o font-size é
+		   sobrescrito aqui; peso 600 e família continuam vindo do shorthand
+		   --text-body-emphasis logo acima na cascata (.ibdmar-nav__link,
+		   .ibdmar-nav__sublink).
+		   Mesmo dia, passo seguinte: 18px→20px e padding-block 12px→16px
+		   (--sp-16, token exato) — alvo de clique já passa dos 44px da
+		   WCAG 2.5.5 com folga. */
+		font-size: 20px;
+		padding-block: var(--sp-16);
 	}
 
 	.ibdmar-nav__item--has-children:hover .ibdmar-nav__chevron,
