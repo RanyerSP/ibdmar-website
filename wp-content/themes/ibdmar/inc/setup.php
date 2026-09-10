@@ -29,6 +29,37 @@ function ibdmar_setup() {
 add_action( 'after_setup_theme', 'ibdmar_setup' );
 
 /**
+ * 2026-09-09 (pedido do Ranyer): Título do Site/Slogan (Configurações > Geral)
+ * estavam com "homologacaoibdmar" — sobra de quando o banco foi sincronizado
+ * de/para homolog (ver [[ibdmar_process_rules]], recipe de sync Local<->
+ * homolog de 2026-08-29). Em vez de corrigir só a linha do banco (o que
+ * exigiria SSH+wp-cli escrevendo direto no banco de produção — ação
+ * bloqueada pelo classificador de permissão do Claude Code, e por bom
+ * motivo: escrita direta em banco de produção não passa por git diff nem
+ * tem revert fácil), o valor é fixado aqui no código via
+ * pre_option_blogname/blogdescription. Vantagens: sobe pelo mesmo pipeline
+ * git+rsync já aprovado, fica idêntico em Local/homolog/produção sem
+ * depender de sync manual de banco, e não corre o risco de "esquecer de
+ * trocar" de novo no próximo ambiente.
+ * Trade-off avisado ao Ranyer: o campo em Configurações > Geral continua
+ * existindo e "salva" normalmente no wp-admin, mas o valor ali passa a ser
+ * cosmético — o que aparece no site sempre vem deste filtro, não do banco.
+ * Se um dia quiserem voltar a editar pelo wp-admin, é só remover este bloco.
+ */
+add_filter(
+	'pre_option_blogname',
+	function () {
+		return 'IBDMAR | BILOS';
+	}
+);
+add_filter(
+	'pre_option_blogdescription',
+	function () {
+		return 'Instituto Brasileiro de Direito do Mar';
+	}
+);
+
+/**
  * Loaded on 'wp' (not 'after_setup_theme'/'init') on purpose: Polylang only
  * finalizes which language the current URL maps to once the main query has
  * been parsed, which happens later than theme setup/init. Loading the
