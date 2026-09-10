@@ -44,6 +44,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<meta property="og:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>">
 	<?php
 	/**
+	 * 2026-09-09: Twitter/X Card — sem isso, colar o link no X cai no
+	 * fallback de Open Graph (funciona, mas o card "summary_large_image"
+	 * garante a prévia com imagem grande em vez de miniatura pequena).
+	 * Reaproveita os mesmos textos/imagem já calculados acima pro OG.
+	 */
+	?>
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="<?php echo esc_attr( wp_get_document_title() ); ?>">
+	<meta name="twitter:description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
+	<meta name="twitter:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>">
+	<?php
+	/**
+	 * 2026-09-09: theme-color — pinta a barra de endereço do navegador
+	 * mobile (Android/Chrome) com a cor da marca em vez do cinza padrão.
+	 * Valor hardcoded (meta tag não lê var() de CSS) — precisa ser
+	 * atualizado à mão se --color-brand-primary mudar em tokens.css.
+	 */
+	?>
+	<meta name="theme-color" content="#10283d">
+	<?php
+	/**
 	 * 2026-09-09 (pedido do Ranyer): favicon da aba do navegador — antes
 	 * disso não existia nenhum, o WordPress caía no ícone padrão dele
 	 * ("W" genérico, visto em todo print tirado até aqui). logo-ibdmar-icon.png
@@ -77,6 +98,36 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<link rel="icon" href="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/favicon-512.png' ); ?>" sizes="512x512" type="image/png">
 	<link rel="apple-touch-icon" href="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/apple-touch-icon.png' ); ?>">
 	<link rel="profile" href="https://gmpg.org/xfn/11">
+	<?php
+	/**
+	 * 2026-09-09: dados estruturados (JSON-LD, Organization) — ajuda o
+	 * Google a montar um card de instituição nos resultados de busca
+	 * (nome, logo, redes sociais como "sameAs"). Reaproveita as constantes
+	 * de redes sociais já centralizadas em functions.php (definidas
+	 * 2026-08-22) em vez de repetir as URLs aqui. Filtra null/vazio de
+	 * array_filter porque nem toda constante é uma rede social genuína pro
+	 * schema.org (IBDMAR_LACJLOS_URL é um periódico parceiro, não perfil
+	 * social do instituto — não entra no sameAs).
+	 */
+	$ibdmar_organization_same_as = array_filter(
+		array(
+			defined( 'IBDMAR_INSTAGRAM_URL' ) ? IBDMAR_INSTAGRAM_URL : null,
+			defined( 'IBDMAR_FACEBOOK_URL' ) ? IBDMAR_FACEBOOK_URL : null,
+			defined( 'IBDMAR_LINKEDIN_URL' ) ? IBDMAR_LINKEDIN_URL : null,
+			defined( 'IBDMAR_YOUTUBE_CHANNEL_URL' ) ? IBDMAR_YOUTUBE_CHANNEL_URL : null,
+		)
+	);
+	$ibdmar_organization_schema = array(
+		'@context'   => 'https://schema.org',
+		'@type'      => 'Organization',
+		'name'       => get_bloginfo( 'name' ),
+		'alternateName' => get_bloginfo( 'description' ),
+		'url'        => home_url( '/' ),
+		'logo'       => IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png',
+		'sameAs'     => array_values( $ibdmar_organization_same_as ),
+	);
+	?>
+	<script type="application/ld+json"><?php echo wp_json_encode( $ibdmar_organization_schema ); ?></script>
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
