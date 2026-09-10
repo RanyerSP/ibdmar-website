@@ -42,6 +42,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<meta property="og:description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
 	<meta property="og:url" content="<?php echo esc_url( home_url( add_query_arg( null, null ) ) ); ?>">
 	<meta property="og:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>">
+	<?php
+	/**
+	 * 2026-09-09 (pedido do Ranyer): favicon da aba do navegador — antes
+	 * disso não existia nenhum, o WordPress caía no ícone padrão dele
+	 * ("W" genérico, visto em todo print tirado até aqui). logo-ibdmar-icon.png
+	 * (não usado diretamente aqui, mas mantido em assets/images/ como fonte)
+	 * é um recorte da logo oficial mantendo só o emblema circular (as
+	 * "ondas"), sem o texto "IBDMAR | BILOS" — a versão completa não cabe
+	 * legível no tamanho minúsculo de uma aba.
+	 * Primeira versão usava esse recorte com fundo transparente direto — o
+	 * Ranyer reportou que ficava "todo azul, quase não aparece" (a aba do
+	 * Chrome no tema escuro é escura, e o traço da logo também é azul-
+	 * marinho escuro, sem contraste nenhum). Corrigido gerando um master
+	 * 512×512 com fundo BRANCO sólido (emblema composto por cima via
+	 * alpha_composite, ~6% de padding) e reamostrando pra baixo com Lanczos
+	 * pros tamanhos que navegadores/dispositivos realmente pedem — evita a
+	 * imagem borrada de deixar o navegador redimensionar um PNG grande na
+	 * hora. Em 16px o traço fino da logo perde nitidez (limite físico de
+	 * qualquer arte com linhas finas nesse tamanho, sem o vetor original pra
+	 * engrossar o traço não dá pra melhorar mais que isso), mas em 32px pra
+	 * cima já fica bem reconhecível — e o fundo branco resolve o problema
+	 * real que era a falta de contraste.
+	 * Link direto no tema em vez de "Identidade do Site" do wp-admin (Site
+	 * Icon) de propósito — mesma lógica do Título/Slogan: fica versionado
+	 * no código, sobe pelo pipeline git+rsync já aprovado, sem precisar
+	 * subir mídia pelo wp-admin em produção nem gravar attachment ID no
+	 * banco.
+	 */
+	?>
+	<link rel="icon" href="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/favicon-32x32.png' ); ?>" sizes="32x32" type="image/png">
+	<link rel="icon" href="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/favicon-16x16.png' ); ?>" sizes="16x16" type="image/png">
+	<link rel="icon" href="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/favicon-48x48.png' ); ?>" sizes="48x48" type="image/png">
+	<link rel="icon" href="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/favicon-512.png' ); ?>" sizes="512x512" type="image/png">
+	<link rel="apple-touch-icon" href="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/apple-touch-icon.png' ); ?>">
 	<link rel="profile" href="https://gmpg.org/xfn/11">
 	<?php wp_head(); ?>
 </head>
