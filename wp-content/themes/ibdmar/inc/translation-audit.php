@@ -120,6 +120,7 @@ function ibdmar_render_translation_audit_page() {
 
 	if ( empty( $rows ) ) {
 		echo '<p>' . esc_html__( 'Nada pendente — todo conteúdo publicado tem versão em todos os idiomas.', 'ibdmar' ) . '</p>';
+		ibdmar_render_traducao_automatica_extra();
 		echo '</div>';
 		return;
 	}
@@ -155,5 +156,89 @@ function ibdmar_render_translation_audit_page() {
 	}
 
 	echo '</tbody></table>';
+	ibdmar_render_traducao_automatica_extra();
 	echo '</div>';
+}
+
+/**
+ * Posts publicados automaticamente por ibdmar_traduzir_ao_publicar() no
+ * mu-plugin (ver wp-mu-plugin/ibdmar-cpts.php) — marcados com a meta
+ * `_ibdmar_auto_traduzido`. Não aparecem na tabela acima (já têm tradução),
+ * mas ficam listados aqui pra revisão espontânea, sem bloquear a publicação.
+ */
+function ibdmar_get_traduzidos_automaticamente( $limite = 50 ) {
+	return get_posts(
+		array(
+			'post_type'      => 'any',
+			'post_status'    => 'publish',
+			'posts_per_page' => $limite,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+			'meta_key'       => '_ibdmar_auto_traduzido',
+			'meta_value'     => '1',
+		)
+	);
+}
+
+/**
+ * Posts onde a tradução automática falhou (erro na chamada à API DeepL) —
+ * meta `_ibdmar_traducao_pendente` guarda o idioma que ficou faltando.
+ * Precisa de atenção manual: revisar o log de erro do servidor ou usar
+ * "Traduzir agora" depois de corrigir a causa.
+ */
+function ibdmar_get_traducoes_pendentes() {
+	global $wpdb;
+
+	$post_ids = $wpdb->get_col(
+		"SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_ibdmar_traducao_pendente'"
+	);
+
+	$rows = array();
+	foreach ( $post_ids as $post_id ) {
+		$rows[] = array(
+			'title'     => get_the_title( $post_id ) ?: __( '(sem título)', 'ibdmar' ),
+			'idioma'    => get_post_meta( $post_id, '_ibdmar_traducao_pendente', true ),
+			'edit_link' => get_edit_post_link( $post_id, '' ),
+		);
+	}
+
+	return $rows;
+}
+
+function ibdmar_render_traducao_automatica_extra() {
+	$pendentes = ibdmar_get_traducoes_pendentes();
+
+	if ( $pendentes ) {
+		echo '<h2>' . esc_html__( 'Falhas de tradução automática', 'ibdmar' ) . '</h2>';
+		echo '<p>' . esc_html__( 'A tradução automática (DeepL) falhou pra estes itens — o post original foi publicado normalmente, só a versão traduzida não foi criada. Verificar o log do servidor ou usar "Traduzir agora" depois de corrigir a causa (chave de API, limite de caracteres, etc.).', 'ibdmar' ) . '</p>';
+		echo '<table class="widefat striped">';
+		echo '<thead><tr><th>' . esc_html__( 'Título', 'ibdmar' ) . '</th><th>' . esc_html__( 'Idioma faltando', 'ibdmar' ) . '</th><th>' . esc_html__( 'Ação', 'ibdmar' ) . '</th></tr></thead><tbody>';
+		foreach ( $pendentes as $item ) {
+			echo '<tr>';
+			echo '<td>' . esc_html( $item['title'] ) . '</td>';
+			echo '<td>' . esc_html( $item['idioma'] ) . '</td>';
+			echo '<td>' . ( $item['edit_link'] ? '<a href="' . esc_url( $item['edit_link'] ) . '">' . esc_html__( 'Editar', 'ibdmar' ) . '</a>' : '—' ) . '</td>';
+			echo '</tr>';
+		}
+		echo '</tbody></table>';
+	}
+
+	$auto_traduzidos = ibdmar_get_traduzidos_automaticamente();
+
+	if ( $auto_traduzidos ) {
+		echo '<h2>' . esc_html__( 'Traduzido automaticamente (DeepL)', 'ibdmar' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Publicados direto ao ar pela tradução automática ao publicar o original em português — não bloqueiam nada, mas vale uma revisão espontânea de qualidade.', 'ibdmar' ) . '</p>';
+		echo '<table class="widefat striped">';
+		echo '<thead><tr><th>' . esc_html__( 'Tipo', 'ibdmar' ) . '</th><th>' . esc_html__( 'Título', 'ibdmar' ) . '</th><th>' . esc_html__( 'Idioma', 'ibdmar' ) . '</th><th>' . esc_html__( 'Ação', 'ibdmar' ) . '</th></tr></thead><tbody>';
+		foreach ( $auto_traduzidos as $post ) {
+			$post_type_obj = get_post_type_object( $post->post_type );
+			echo '<tr>';
+			echo '<td>' . esc_html( $post_type_obj ? $post_type_obj->labels->singular_name : $post->post_type ) . '</td>';
+			echo '<td>' . esc_html( get_the_title( $post ) ) . '</td>';
+			echo '<td>' . esc_html( function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post->ID ) : '' ) . '</td>';
+			echo '<td><a href="' . esc_url( get_edit_post_link( $post->ID, '' ) ) . '">' . esc_html__( 'Editar', 'ibdmar' ) . '</a></td>';
+			echo '</tr>';
+		}
+		echo '</tbody></table>';
+	}
 }

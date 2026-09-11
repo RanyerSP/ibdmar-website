@@ -3,31 +3,15 @@
  * Plugin Name: IBDMar — CPTs, Taxonomias e REST
  * Description: Registra os Custom Post Types, taxonomias, campos ACF e endpoints REST do site headless do IBDMar. Ver IDM/wordpress-data-model.md.
  *
- * 2026-08-31: arquivo unificado a partir de 2 versões que divergiram por ser
- * mantido fora do repo (ver README) — a que rodava no Local/foi criada por
- * Claude/Ranyer (tinha o CPT `membro_rede` da página Rede + campos extras de
- * Podcast/Associado) e a que o Marcelo versionou pela 1ª vez em
- * `add-mu-plugin-schema` (743c4b9, 30/08 — tinha rate-limit de login,
- * dedupe de e-mail case-insensitive e fallback de idioma no newsletter, que
- * o Local não tinha). Por pedido do Ranyer, as mudanças do Marcelo têm
- * preferência nos pontos em que as duas versões configuravam a mesma coisa
- * de formas diferentes (ex.: `field_pub_pdf` — aqui ficou a versão dele,
- * mais abrangente: "Revista ou Livro", não só "Livro"). O `membro_rede`
- * (CPT + campos) foi mantido porque é aditivo — o Marcelo nunca mexeu nele,
- * só nunca chegou a ter essa versão do arquivo. Confirmado 2026-08-31 que
- * homolog está rodando a versão do Marcelo (sem `membro_rede` —
- * wp-admin/edit.php?post_type=membro_rede dava "Invalid post type") e que
- * não há posts órfãos (0 linhas em wp_posts), então não há dado a recuperar,
- * só o CPT a re-registrar.
- *
- * Testando este merge no Local apareceu um 3º conflito que a análise
- * original não tinha pego (só dá pra ver rodando): o rate-limit de login
- * do Marcelo duplicava — literalmente com o mesmo nome de constante — a
- * proteção que o tema já tem em `inc/auth-security.php` desde 2026-08-26
- * (commit c9d3fdd), quebrando o admin com "Constant ... already defined".
- * Resolvido removendo a camada duplicada daqui (ver comentário na função
- * `ibdmar_login`) — a proteção continua ativa, só que só no tema, que é
- * quem primeiro a implementou e cobre esse endpoint automaticamente.
+ * 2026-08-31: reconciliado com a versão que rodava em RanyerSP/ibdmar-website
+ * (PR #2, `wp-content/mu-plugins/ibdmar-cpts.php`) — este arquivo tinha
+ * ficado pra trás e não tinha o CPT `membro_rede` (+ campos), nem
+ * `field_pub_link_spotify`, e ainda carregava um rate-limit de login que
+ * duplicava (mesma constante) a proteção que o tema já faz em
+ * `inc/auth-security.php` desde 26/08 — removido daqui por esse motivo (ver
+ * comentário em `ibdmar_login`). Ver también o PR aberto em
+ * RanyerSP/ibdmar-website com a mesma reconciliação + a seção de tradução
+ * automática abaixo.
  */
 
 defined('ABSPATH') || exit;
@@ -240,9 +224,8 @@ add_action('init', function () {
     // tem a página "Rede" (instituições parceiras internacionais) pronta,
     // mas não havia CPT nenhum pra isso no backend. Segue o mesmo padrão
     // dos outros CPTs deste arquivo (nada de repeater/gallery, tudo
-    // compatível com ACF free). Fields abaixo, junto dos outros
-    // acf_add_local_field_group(). Restaurado no merge de 2026-08-31 (não
-    // existia na versão que o Marcelo capturou — ver nota no topo do arquivo).
+    // compatível com ACF free). Restaurado aqui na reconciliação de
+    // 2026-08-31 — tinha ficado de fora desta cópia (ver header do arquivo).
     register_post_type('membro_rede', [
         'labels' => [
             'name' => 'Membros da Rede',
@@ -448,8 +431,8 @@ add_action('acf/init', function () {
         'show_in_rest' => 1,
     ]);
 
-    // Restaurado no merge de 2026-08-31 — não existia na versão do Marcelo
-    // (ver nota no topo do arquivo), aditivo, não conflita com nada que ele mudou.
+    // Restaurado na reconciliação de 2026-08-31 — não existia nesta cópia
+    // (ver header do arquivo), aditivo, não conflita com nada mais aqui.
     acf_add_local_field_group([
         'key' => 'group_membro_rede',
         'title' => 'Detalhes do Membro da Rede',
@@ -617,14 +600,13 @@ add_action('rest_api_init', function () {
  * "Authorization: Basic base64(username:token)" nas chamadas seguintes
  * (inclui /associado/me e os endpoints nativos wp/v2/* de quem tiver permissão).
  *
- * Rate-limit por IP: o Marcelo tinha adicionado uma camada própria aqui
- * (transient, 5 tentativas/5min), mas ela duplicava — com o mesmo nome de
- * constante, `IBDMAR_LOGIN_MAX_TENTATIVAS`, causando warning de redeclaração —
- * a proteção que o tema já tem em `inc/auth-security.php` (filtro nativo
- * `authenticate`, adicionado 2026-08-26, commit c9d3fdd). Como esta função
- * chama `wp_authenticate()` diretamente, ela já passa pelo filtro do tema e
- * já fica protegida sem precisar de nada extra aqui — por isso a camada
- * redundante foi removida no merge de 2026-08-31 (achado testando no Local).
+ * Rate-limit por IP: esta função tinha uma camada própria aqui (transient, 5
+ * tentativas/5min), removida na reconciliação de 2026-08-31 — duplicava, com
+ * o mesmo nome de constante (`IBDMAR_LOGIN_MAX_TENTATIVAS`), a proteção que o
+ * tema já tem em `inc/auth-security.php` (filtro nativo `authenticate`, desde
+ * 2026-08-26) — as duas juntas causavam warning de constante redeclarada.
+ * Como esta função chama `wp_authenticate()` diretamente, ela já passa pelo
+ * filtro do tema e já fica protegida sem precisar de nada extra aqui.
  */
 function ibdmar_login(WP_REST_Request $request)
 {
@@ -767,4 +749,340 @@ function ibdmar_associado_me(WP_REST_Request $request)
         'status_pagamento' => get_field('status_pagamento', $post_id),
         'foto' => get_the_post_thumbnail_url($post_id, 'medium'),
     ];
+}
+
+// ============================================================
+// TRADUÇÃO AUTOMÁTICA AO PUBLICAR (via DeepL)
+// ============================================================
+
+/**
+ * Toda vez que um post de um tipo traduzível é publicado pela primeira vez
+ * no idioma de origem (pt) e ainda não tem tradução linkada no Polylang pros
+ * outros idiomas do site, esta rotina cria automaticamente as versões em
+ * en/es/fr via DeepL e já linka via Polylang — pra não depender de alguém
+ * abrir um ticket "Traduz X" e rodar um script manual toda vez que conteúdo
+ * novo é publicado (ver IDM-75, IDM-105, IDM-106: mesmo padrão, feito à mão).
+ *
+ * Cobre todo post_type que o Polylang já trata como traduzível — lê a lista
+ * em tempo real via pll_get_post_types(), a mesma fonte única já mantida
+ * pelo tema (inc/polylang-integration.php, filtro pll_get_post_types). Não
+ * precisa conhecer os CPTs do tema nem duplicar essa lista aqui: se amanhã
+ * alguém registrar um CPT novo e marcá-lo traduzível do jeito que o projeto
+ * já faz hoje, esta pipeline passa a cobri-lo sem mudança de código.
+ *
+ * Configuração (definir em wp-config.php — nunca commitar a chave real):
+ *   define('IBDMAR_DEEPL_API_KEY', 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx');
+ *   define('IBDMAR_DEEPL_API_FREE', true); // false se a conta virar plano Pro
+ *
+ * Sem a chave configurada, a rotina não faz nada (não bloqueia a publicação
+ * do post original) — dá pra implantar isso antes de ter a chave em mãos.
+ */
+
+define('IBDMAR_TRANSLATE_SOURCE_LANG', 'pt');
+define('IBDMAR_TRANSLATE_TARGET_LANGS', ['en', 'es', 'fr']);
+
+// DeepL exige variante regional só pro inglês (EN-US/EN-GB); espanhol e
+// francês como idioma de destino são só "ES"/"FR".
+define('IBDMAR_DEEPL_TARGET_CODES', ['en' => 'EN-US', 'es' => 'ES', 'fr' => 'FR']);
+
+/**
+ * Campos ACF de texto livre a traduzir, por post type — além de
+ * post_title/post_content, sempre traduzidos. Fora desta lista (número,
+ * data, arquivo, url, seleção, usuário, e-mail, endereço) é copiado como
+ * está: não faz sentido traduzir, ou o valor já é internacional.
+ * 'page' cobre os campos de página institucional e da Home mesmo pra
+ * páginas que não os usam — get_fields() só devolve o que está ativo pra
+ * cada post, então uma chave que não se aplica simplesmente não aparece.
+ */
+function ibdmar_campos_acf_traduziveis($post_type)
+{
+    $mapa = [
+        'noticia' => ['resumo'],
+        'diretoria' => ['cargo'],
+        'memorial' => ['subtitulo_memorial'],
+        'publicacao' => ['edicao_volume'],
+        'membro_rede' => ['descricao'],
+        'page' => ['quem_somos_texto', 'historia_texto', 'missao_texto', 'hero_tagline', 'hero_titulo', 'hero_desc'],
+    ];
+
+    return $mapa[$post_type] ?? [];
+}
+
+// Prioridade 20: deixa o próprio Polylang (que atribui idioma default a post
+// novo nesse mesmo hook) rodar primeiro.
+add_action('transition_post_status', 'ibdmar_traduzir_ao_publicar', 20, 3);
+
+function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
+{
+    if ($new_status !== 'publish' || $old_status === 'publish') {
+        return;
+    }
+
+    if (!defined('IBDMAR_DEEPL_API_KEY') || !IBDMAR_DEEPL_API_KEY) {
+        return;
+    }
+
+    if (!function_exists('pll_get_post_types') || !function_exists('pll_get_post_language')) {
+        return; // Polylang não está ativo neste ambiente.
+    }
+
+    $tipos_traduziveis = pll_get_post_types(['fields' => 'names']);
+    if (!in_array($post->post_type, $tipos_traduziveis, true)) {
+        return;
+    }
+
+    $idioma_origem = pll_get_post_language($post->ID);
+    if ($idioma_origem !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+        return; // só traduz a partir do idioma de origem — evita reprocessar as próprias traduções geradas.
+    }
+
+    $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post->ID) : [];
+    $grupo[$idioma_origem] = $post->ID;
+
+    foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
+        if (!empty($grupo[$idioma_destino])) {
+            continue; // já existe tradução (manual ou de uma rodada anterior) — não sobrescreve.
+        }
+
+        $novo_post_id = ibdmar_criar_traducao_post($post, $idioma_destino);
+
+        if ($novo_post_id) {
+            $grupo[$idioma_destino] = $novo_post_id;
+            pll_save_post_translations($grupo);
+        }
+    }
+}
+
+function ibdmar_criar_traducao_post($post_original, $idioma_destino)
+{
+    $titulo_traduzido = ibdmar_traduzir_texto($post_original->post_title, $idioma_destino);
+    $conteudo_traduzido = ibdmar_traduzir_texto($post_original->post_content, $idioma_destino);
+
+    if ($titulo_traduzido === null || $conteudo_traduzido === null) {
+        update_post_meta($post_original->ID, '_ibdmar_traducao_pendente', $idioma_destino);
+        error_log("IBDMar: falha ao traduzir post {$post_original->ID} ({$post_original->post_type}) pra '{$idioma_destino}' — ver log da API DeepL acima.");
+        return null;
+    }
+
+    $novo_post_id = wp_insert_post([
+        'post_type' => $post_original->post_type,
+        'post_title' => $titulo_traduzido,
+        'post_content' => $conteudo_traduzido,
+        'post_status' => 'publish',
+        'post_author' => $post_original->post_author,
+    ], true);
+
+    if (is_wp_error($novo_post_id)) {
+        error_log("IBDMar: falha ao criar post traduzido ('{$idioma_destino}') a partir de {$post_original->ID}: " . $novo_post_id->get_error_message());
+        return null;
+    }
+
+    // Idioma ANTES de qualquer taxonomia — na ordem inversa, o Polylang
+    // reverte o termo pro idioma ainda-padrão do post silenciosamente
+    // (gotcha documentado e já sofrido em IDM-106).
+    pll_set_post_language($novo_post_id, $idioma_destino);
+
+    $thumbnail_id = get_post_thumbnail_id($post_original->ID);
+    if ($thumbnail_id) {
+        set_post_thumbnail($novo_post_id, $thumbnail_id);
+    }
+
+    // Página traduzida precisa do mesmo modelo (page_template) da original —
+    // sem isso renderiza com o modelo padrão em vez do certo, e as regras de
+    // localização do ACF baseadas em page_template (ex. group_ibdmar_instituto)
+    // não reconhecem o post novo.
+    $modelo_pagina = get_post_meta($post_original->ID, '_wp_page_template', true);
+    if ($modelo_pagina) {
+        update_post_meta($novo_post_id, '_wp_page_template', $modelo_pagina);
+    }
+
+    foreach (get_object_taxonomies($post_original->post_type) as $taxonomia) {
+        if (!function_exists('pll_is_translated_taxonomy') || !pll_is_translated_taxonomy($taxonomia)) {
+            continue;
+        }
+
+        foreach (wp_get_post_terms($post_original->ID, $taxonomia) as $termo_original) {
+            $termo_id_destino = ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma_destino);
+            if ($termo_id_destino) {
+                wp_set_object_terms($novo_post_id, [(int) $termo_id_destino], $taxonomia, true);
+            }
+        }
+    }
+
+    if (function_exists('get_fields') && function_exists('update_field')) {
+        $campos_traduziveis = ibdmar_campos_acf_traduziveis($post_original->post_type);
+
+        foreach ((get_fields($post_original->ID) ?: []) as $nome_campo => $valor) {
+            if (in_array($nome_campo, $campos_traduziveis, true) && is_string($valor) && $valor !== '') {
+                $valor_traduzido = ibdmar_traduzir_texto($valor, $idioma_destino);
+                update_field($nome_campo, $valor_traduzido ?? $valor, $novo_post_id);
+            } else {
+                update_field($nome_campo, $valor, $novo_post_id);
+            }
+        }
+    }
+
+    update_post_meta($novo_post_id, '_ibdmar_auto_traduzido', 1);
+    delete_post_meta($post_original->ID, '_ibdmar_traducao_pendente');
+
+    return $novo_post_id;
+}
+
+/**
+ * Resolve o termo equivalente no idioma de destino (mesmo padrão de
+ * inc/nav-fallback.php no tema, com o idioma explícito em vez do idioma
+ * "atual" da requisição, que não existe rodando em background aqui). Cria e
+ * linka a versão traduzida do termo se ainda não existir — mesma mecânica
+ * que foi feita à mão em IDM-106 pra "Livro" → "Book"/"Libro"/"Livre".
+ */
+function ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma_destino)
+{
+    $termo_id_destino = pll_get_term($termo_original->term_id, $idioma_destino);
+    if ($termo_id_destino) {
+        return $termo_id_destino;
+    }
+
+    $nome_traduzido = ibdmar_traduzir_texto($termo_original->name, $idioma_destino);
+    if ($nome_traduzido === null) {
+        return null;
+    }
+
+    $criado = wp_insert_term($nome_traduzido, $taxonomia);
+    if (is_wp_error($criado)) {
+        error_log("IBDMar: falha ao criar termo '{$nome_traduzido}' ({$taxonomia}/{$idioma_destino}): " . $criado->get_error_message());
+        return null;
+    }
+
+    $novo_termo_id = $criado['term_id'];
+    pll_set_term_language($novo_termo_id, $idioma_destino);
+
+    $grupo_termo = function_exists('pll_get_term_translations') ? pll_get_term_translations($termo_original->term_id) : [];
+    $grupo_termo[pll_get_term_language($termo_original->term_id)] = $termo_original->term_id;
+    $grupo_termo[$idioma_destino] = $novo_termo_id;
+    pll_save_term_translations($grupo_termo);
+
+    return $novo_termo_id;
+}
+
+/**
+ * Link "Traduzir agora" na listagem de cada CPT/página traduzível — cobre
+ * (a) conteúdo publicado antes desta pipeline existir (ex.: as notícias do
+ * Drupal na IDM-80 que forem publicadas só em PT) e (b) retry depois de uma
+ * falha (ver seção "Falhas de tradução automática" na tela Auditoria de
+ * Tradução). Só aparece pra quem pode editar o post e só no idioma de origem.
+ */
+add_filter('post_row_actions', 'ibdmar_acao_traduzir_agora', 10, 2);
+add_filter('page_row_actions', 'ibdmar_acao_traduzir_agora', 10, 2);
+
+function ibdmar_acao_traduzir_agora($actions, $post)
+{
+    if (!defined('IBDMAR_DEEPL_API_KEY') || !IBDMAR_DEEPL_API_KEY) {
+        return $actions;
+    }
+
+    if (!current_user_can('edit_post', $post->ID) || !function_exists('pll_get_post_language')) {
+        return $actions;
+    }
+
+    if (pll_get_post_language($post->ID) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+        return $actions;
+    }
+
+    $url = wp_nonce_url(
+        admin_url('admin-post.php?action=ibdmar_traduzir_agora&post_id=' . $post->ID),
+        'ibdmar_traduzir_agora_' . $post->ID
+    );
+
+    $actions['ibdmar_traduzir_agora'] = '<a href="' . esc_url($url) . '">' . esc_html__('Traduzir agora', 'ibdmar') . '</a>';
+
+    return $actions;
+}
+
+add_action('admin_post_ibdmar_traduzir_agora', 'ibdmar_handle_traduzir_agora');
+
+function ibdmar_handle_traduzir_agora()
+{
+    $post_id = isset($_GET['post_id']) ? (int) $_GET['post_id'] : 0;
+
+    if (!$post_id || !current_user_can('edit_post', $post_id)) {
+        wp_die(esc_html__('Ação não autorizada.', 'ibdmar'));
+    }
+
+    check_admin_referer('ibdmar_traduzir_agora_' . $post_id);
+
+    $post = get_post($post_id);
+
+    if (!$post || !function_exists('pll_get_post_language') || pll_get_post_language($post_id) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+        wp_die(esc_html__('Este post não está no idioma de origem — nada a traduzir.', 'ibdmar'));
+    }
+
+    $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post_id) : [];
+    $grupo[pll_get_post_language($post_id)] = $post_id;
+
+    foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
+        if (!empty($grupo[$idioma_destino])) {
+            continue;
+        }
+
+        $novo_post_id = ibdmar_criar_traducao_post($post, $idioma_destino);
+
+        if ($novo_post_id) {
+            $grupo[$idioma_destino] = $novo_post_id;
+            pll_save_post_translations($grupo);
+        }
+    }
+
+    wp_safe_redirect(wp_get_referer() ?: admin_url('edit.php?post_type=' . $post->post_type));
+    exit;
+}
+
+/**
+ * Chama a API do DeepL. Sempre manda tag_handling=html: em post_content e
+ * campos wysiwyg preserva as tags dos blocos do editor; em texto plano
+ * (título, campos ACF simples) não muda nada, já que não há tag pra proteger.
+ * Retorna null em qualquer erro — nunca lança exceção, quem chama decide o
+ * que fazer com a falha sem derrubar a publicação do post original.
+ */
+function ibdmar_traduzir_texto($texto, $idioma_destino)
+{
+    if ($texto === '' || $texto === null) {
+        return '';
+    }
+
+    if (!isset(IBDMAR_DEEPL_TARGET_CODES[$idioma_destino])) {
+        return null;
+    }
+
+    $endpoint = (defined('IBDMAR_DEEPL_API_FREE') && !IBDMAR_DEEPL_API_FREE)
+        ? 'https://api.deepl.com/v2/translate'
+        : 'https://api-free.deepl.com/v2/translate';
+
+    $resposta = wp_remote_post($endpoint, [
+        'timeout' => 20,
+        'headers' => [
+            'Authorization' => 'DeepL-Auth-Key ' . IBDMAR_DEEPL_API_KEY,
+            'Content-Type' => 'application/x-www-form-urlencoded',
+        ],
+        'body' => [
+            'text' => $texto,
+            'source_lang' => 'PT',
+            'target_lang' => IBDMAR_DEEPL_TARGET_CODES[$idioma_destino],
+            'tag_handling' => 'html',
+        ],
+    ]);
+
+    if (is_wp_error($resposta)) {
+        error_log('IBDMar: erro de rede chamando DeepL — ' . $resposta->get_error_message());
+        return null;
+    }
+
+    $codigo = wp_remote_retrieve_response_code($resposta);
+    $dados = json_decode(wp_remote_retrieve_body($resposta), true);
+
+    if ($codigo !== 200 || empty($dados['translations'][0]['text'])) {
+        error_log("IBDMar: DeepL retornou status {$codigo} — " . wp_remote_retrieve_body($resposta));
+        return null;
+    }
+
+    return $dados['translations'][0]['text'];
 }
