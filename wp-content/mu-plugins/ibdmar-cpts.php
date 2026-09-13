@@ -919,6 +919,7 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
     if ($titulo_traduzido === null || $conteudo_traduzido === null) {
         update_post_meta($post_original->ID, '_ibdmar_traducao_pendente', $idioma_destino);
         error_log("IBDMar: falha ao traduzir post {$post_original->ID} ({$post_original->post_type}) pra '{$idioma_destino}' — ver log da API MyMemory acima.");
+        ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'falha', __('Falha ao chamar a API de tradução (MyMemory) — ver detalhes no error_log do servidor.', 'ibdmar'));
         return null;
     }
 
@@ -932,6 +933,7 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
 
     if (is_wp_error($novo_post_id)) {
         error_log("IBDMar: falha ao criar post traduzido ('{$idioma_destino}') a partir de {$post_original->ID}: " . $novo_post_id->get_error_message());
+        ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'falha', $novo_post_id->get_error_message());
         return null;
     }
 
@@ -983,7 +985,103 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
     update_post_meta($novo_post_id, '_ibdmar_auto_traduzido', 1);
     delete_post_meta($post_original->ID, '_ibdmar_traducao_pendente');
 
+    ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'sucesso', '', $novo_post_id);
+
     return $novo_post_id;
+}
+
+/**
+ * Log das tentativas de tradução (automática ao publicar, ou manual via
+ * "Traduzir agora" — as duas passam por ibdmar_criar_traducao_post() acima,
+ * então uma linha de log cobre as duas). Guardado em wp_options como uma
+ * lista simples (mais recente primeiro, até 200 entradas) — não precisa de
+ * tabela própria pro volume de conteúdo deste site. Visível em Ferramentas →
+ * Log de Tradução IBDMar.
+ */
+function ibdmar_registrar_log_traducao($post_original, $idioma_destino, $status, $detalhe = '', $novo_post_id = null)
+{
+    $log = get_option('ibdmar_log_traducao', []);
+
+    array_unshift($log, [
+        'quando' => current_time('mysql'),
+        'post_id' => $post_original->ID,
+        'post_type' => $post_original->post_type,
+        'titulo' => $post_original->post_title,
+        'idioma' => $idioma_destino,
+        'status' => $status,
+        'detalhe' => $detalhe,
+        'novo_post_id' => $novo_post_id,
+    ]);
+
+    update_option('ibdmar_log_traducao', array_slice($log, 0, 200), false);
+}
+
+add_action('admin_menu', function () {
+    add_management_page(
+        __('Log de Tradução IBDMar', 'ibdmar'),
+        __('Log de Tradução', 'ibdmar'),
+        'edit_posts',
+        'ibdmar-log-traducao',
+        'ibdmar_renderizar_pagina_log_traducao'
+    );
+});
+
+function ibdmar_renderizar_pagina_log_traducao()
+{
+    if (!current_user_can('edit_posts')) {
+        wp_die(esc_html__('Sem permissão.', 'ibdmar'));
+    }
+
+    $log = get_option('ibdmar_log_traducao', []);
+    ?>
+    <div class="wrap">
+        <h1><?php esc_html_e('Log de Tradução IBDMar', 'ibdmar'); ?></h1>
+        <p>
+            <?php esc_html_e('Últimas tentativas de tradução automática, mais recente primeiro — cobre tanto o disparo ao publicar quanto o "Traduzir agora" manual. Guarda as últimas 200 entradas.', 'ibdmar'); ?>
+        </p>
+        <table class="widefat striped">
+            <thead>
+                <tr>
+                    <th><?php esc_html_e('Quando', 'ibdmar'); ?></th>
+                    <th><?php esc_html_e('Post original', 'ibdmar'); ?></th>
+                    <th><?php esc_html_e('Idioma', 'ibdmar'); ?></th>
+                    <th><?php esc_html_e('Status', 'ibdmar'); ?></th>
+                    <th><?php esc_html_e('Detalhe', 'ibdmar'); ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($log)) : ?>
+                    <tr>
+                        <td colspan="5"><?php esc_html_e('Nada registrado ainda.', 'ibdmar'); ?></td>
+                    </tr>
+                <?php endif; ?>
+                <?php foreach ($log as $entrada) : ?>
+                    <tr>
+                        <td><?php echo esc_html($entrada['quando']); ?></td>
+                        <td>
+                            <a href="<?php echo esc_url((string) get_edit_post_link($entrada['post_id'])); ?>">
+                                <?php echo esc_html($entrada['titulo'] ?: __('(sem título)', 'ibdmar')); ?>
+                            </a>
+                            (#<?php echo (int) $entrada['post_id']; ?>, <?php echo esc_html($entrada['post_type']); ?>)
+                        </td>
+                        <td><?php echo esc_html(strtoupper($entrada['idioma'])); ?></td>
+                        <td>
+                            <?php if ('sucesso' === $entrada['status']) : ?>
+                                <span style="color:#1a7f37;">✓ <?php esc_html_e('Sucesso', 'ibdmar'); ?></span>
+                                <?php if (!empty($entrada['novo_post_id'])) : ?>
+                                    — <a href="<?php echo esc_url((string) get_edit_post_link($entrada['novo_post_id'])); ?>"><?php esc_html_e('ver tradução', 'ibdmar'); ?></a>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <span style="color:#c00;">✗ <?php esc_html_e('Falha', 'ibdmar'); ?></span>
+                            <?php endif; ?>
+                        </td>
+                        <td><?php echo esc_html($entrada['detalhe']); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php
 }
 
 /**
