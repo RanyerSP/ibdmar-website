@@ -123,6 +123,21 @@ get_header( 'blank' );
 								<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_n->post_date ) ); ?></td>
 								<td class="ibdmar-admin__actions">
 									<a href="<?php echo esc_url( home_url( '/administrativo/noticias/formulario/?post_id=' . $ibdmar_n->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
+									<?php
+									// Mesma ação "Traduzir agora" que já existe na listagem nativa do
+									// wp-admin (mu-plugin, ibdmar_acao_traduzir_agora) — só reaproveita o
+									// mesmo handler admin-post.php, sem lógica nova. Só aparece pra quem
+									// pode editar o post e só no idioma de origem (pt), mesma condição do
+									// mu-plugin.
+									$ibdmar_pode_traduzir = ! ( defined( 'IBDMAR_TRADUCAO_DESATIVADA' ) && IBDMAR_TRADUCAO_DESATIVADA )
+										&& function_exists( 'pll_get_post_language' )
+										&& defined( 'IBDMAR_TRANSLATE_SOURCE_LANG' )
+										&& IBDMAR_TRANSLATE_SOURCE_LANG === pll_get_post_language( $ibdmar_n->ID )
+										&& current_user_can( 'edit_post', $ibdmar_n->ID );
+									?>
+									<?php if ( $ibdmar_pode_traduzir ) : ?>
+										<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_traduzir_agora&post_id=' . $ibdmar_n->ID ), 'ibdmar_traduzir_agora_' . $ibdmar_n->ID ) ); ?>"><?php esc_html_e( 'Traduzir agora', 'ibdmar' ); ?></a>
+									<?php endif; ?>
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_noticia_delete&post_id=' . $ibdmar_n->ID ), 'ibdmar_admin_noticia_delete_' . $ibdmar_n->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover esta notícia para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>
 							</tr>
