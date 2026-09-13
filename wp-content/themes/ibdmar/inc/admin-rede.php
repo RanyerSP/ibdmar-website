@@ -38,8 +38,15 @@ function ibdmar_admin_rede_save_handler() {
 
 	$ibdmar_is_new = ! $ibdmar_post_id || 'membro_rede' !== get_post_type( $ibdmar_post_id );
 
+	// Ver comentário equivalente em inc/admin-noticias.php: insere sempre
+	// como rascunho primeiro pra atribuir o idioma Polylang antes de
+	// publicar de fato, senão o hook de tradução automática do mu-plugin
+	// (que roda em transition_post_status, durante o wp_insert_post) nunca
+	// vê o idioma 'pt' já atribuído e desiste sem agendar a tradução.
+	$ibdmar_status_final = $ibdmar_postarr['post_status'];
 	if ( $ibdmar_is_new ) {
-		$ibdmar_post_id = wp_insert_post( $ibdmar_postarr, true );
+		$ibdmar_postarr['post_status'] = 'draft';
+		$ibdmar_post_id                = wp_insert_post( $ibdmar_postarr, true );
 	} else {
 		$ibdmar_postarr['ID'] = $ibdmar_post_id;
 		wp_update_post( $ibdmar_postarr );
@@ -52,6 +59,10 @@ function ibdmar_admin_rede_save_handler() {
 
 	if ( $ibdmar_is_new && function_exists( 'pll_default_language' ) && function_exists( 'PLL' ) ) {
 		PLL()->model->post->set_language( $ibdmar_post_id, pll_default_language() );
+	}
+
+	if ( $ibdmar_is_new && 'publish' === $ibdmar_status_final ) {
+		wp_update_post( array( 'ID' => $ibdmar_post_id, 'post_status' => 'publish' ) );
 	}
 
 	if ( function_exists( 'update_field' ) ) {
