@@ -752,16 +752,16 @@ function ibdmar_associado_me(WP_REST_Request $request)
 }
 
 // ============================================================
-// TRADUÇÃO AUTOMÁTICA AO PUBLICAR (via DeepL)
+// TRADUÇÃO AUTOMÁTICA AO PUBLICAR (via MyMemory — sem chave/cartão)
 // ============================================================
 
 /**
  * Toda vez que um post de um tipo traduzível é publicado pela primeira vez
  * no idioma de origem (pt) e ainda não tem tradução linkada no Polylang pros
  * outros idiomas do site, esta rotina cria automaticamente as versões em
- * en/es/fr via DeepL e já linka via Polylang — pra não depender de alguém
- * abrir um ticket "Traduz X" e rodar um script manual toda vez que conteúdo
- * novo é publicado (ver IDM-75, IDM-105, IDM-106: mesmo padrão, feito à mão).
+ * en/es/fr e já linka via Polylang — pra não depender de alguém abrir um
+ * ticket "Traduz X" e rodar um script manual toda vez que conteúdo novo é
+ * publicado (ver IDM-75, IDM-105, IDM-106: mesmo padrão, feito à mão).
  *
  * Cobre todo post_type que o Polylang já trata como traduzível — lê a lista
  * em tempo real via pll_get_post_types(), a mesma fonte única já mantida
@@ -770,20 +770,58 @@ function ibdmar_associado_me(WP_REST_Request $request)
  * alguém registrar um CPT novo e marcá-lo traduzível do jeito que o projeto
  * já faz hoje, esta pipeline passa a cobri-lo sem mudança de código.
  *
- * Configuração (definir em wp-config.php — nunca commitar a chave real):
- *   define('IBDMAR_DEEPL_API_KEY', 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx');
- *   define('IBDMAR_DEEPL_API_FREE', true); // false se a conta virar plano Pro
+ * 2026-09-13: trocado de DeepL pra MyMemory (api.mymemory.translated.net) —
+ * Marcelo não quis ceder cartão de crédito, exigido pelo DeepL até no plano
+ * grátis. MyMemory não exige chave nem cartão, mas troca isso por duas
+ * limitações confirmadas ao vivo nesta sessão, que o código abaixo existe
+ * pra contornar:
+ *   1. Limite RÍGIDO de 500 caracteres por requisição (a API responde
+ *      403 "QUERY LENGTH LIMIT EXCEEDED" acima disso). Ver
+ *      ibdmar_dividir_texto_em_pedacos(): quebra por frase, e por palavra no
+ *      raro caso de uma frase sozinha passar de 500 chars.
+ *   2. Sem um "tag_handling=html" nativo como o DeepL — mandar o HTML inteiro
+ *      (com os comentários de bloco do Gutenberg, tipo "<!-- wp:paragraph -->")
+ *      pra API arrisca corromper esses marcadores (confirmado ao vivo: a
+ *      tradução comeu um espaço do comentário de fechamento, o que quebra a
+ *      regex de parse de blocos do WP core — "<!-- /wp:paragraph -->" virou
+ *      "<!--/wp:paragraph -->"). Ver ibdmar_traduzir_texto(): percorre o
+ *      HTML via DOMDocument e só manda nó de texto de verdade pra API — os
+ *      comentários de bloco são nós de comentário (não de texto) e nunca
+ *      chegam a ser tocados. Tags inline no meio de uma frase (<strong>,
+ *      <a>, etc.) viram um placeholder alfanumérico (ex. "XPHXX1XX") antes
+ *      de mandar a frase INTEIRA de uma vez pra tradução, em vez de traduzir
+ *      cada fragmento de texto ao redor da tag isoladamente — testado ao
+ *      vivo e confirmado necessário: traduzir os fragmentos separados perdia
+ *      o espaço ao redor da tag e saía com qualidade ruim em pedaços curtos
+ *      sem contexto de frase (ex.: "& imprensa." sozinho traduziu errado).
  *
- * Sem a chave configurada, a rotina não faz nada (não bloqueia a publicação
- * do post original) — dá pra implantar isso antes de ter a chave em mãos.
+ * Configuração (opcional, em wp-config.php — NADA disto é obrigatório pra
+ * pipeline funcionar, ao contrário da versão DeepL que dependia de chave):
+ *   define('IBDMAR_MYMEMORY_EMAIL', 'algum@email.com'); // sobe a cota
+ *       anônima de ~5.000 pra ~50.000 palavras/dia (parâmetro documentado da
+ *       própria API — sem isso funciona igual, só com cota menor).
+ *   define('IBDMAR_TRADUCAO_DESATIVADA', true); // desliga a pipeline
+ *       inteira sem precisar mexer em código.
+ *
+ * A tradução roda de forma assíncrona via WP-Cron, não no próprio request de
+ * publicar: com o chunking de 500 chars, traduzir um post_content longo pra
+ * 3 idiomas pode virar dezenas de chamadas HTTP sequenciais (bem mais lento
+ * que o DeepL, que traduzia um campo inteiro numa chamada só) — rodar isso
+ * de forma síncrona travaria a tela de "Publicar" no admin por muitos
+ * segundos. ibdmar_traduzir_ao_publicar() só agenda o evento;
+ * ibdmar_executar_traducao_agendada() é quem de fato chama a API.
  */
 
 define('IBDMAR_TRANSLATE_SOURCE_LANG', 'pt');
 define('IBDMAR_TRANSLATE_TARGET_LANGS', ['en', 'es', 'fr']);
+define('IBDMAR_MYMEMORY_LIMITE_CHARS', 500);
 
-// DeepL exige variante regional só pro inglês (EN-US/EN-GB); espanhol e
-// francês como idioma de destino são só "ES"/"FR".
-define('IBDMAR_DEEPL_TARGET_CODES', ['en' => 'EN-US', 'es' => 'ES', 'fr' => 'FR']);
+// Tags que entram como conteúdo "inline" dentro de uma frase (viram
+// placeholder pra não interromper o contexto da tradução) — qualquer outra
+// tag (p, div, h1-h6, li, td, blockquote, etc.) é tratada como um container
+// de bloco: a função desce recursivamente nela em vez de tentar traduzi-la
+// inteira como uma frase só.
+define('IBDMAR_MYMEMORY_TAGS_INLINE', ['a', 'strong', 'b', 'em', 'i', 'span', 'sup', 'sub', 'u', 'mark', 'small', 'abbr', 'code', 'br', 'q', 'cite', 'time']);
 
 /**
  * Campos ACF de texto livre a traduzir, por post type — além de
@@ -818,7 +856,7 @@ function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
         return;
     }
 
-    if (!defined('IBDMAR_DEEPL_API_KEY') || !IBDMAR_DEEPL_API_KEY) {
+    if (defined('IBDMAR_TRADUCAO_DESATIVADA') && IBDMAR_TRADUCAO_DESATIVADA) {
         return;
     }
 
@@ -831,13 +869,33 @@ function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
         return;
     }
 
-    $idioma_origem = pll_get_post_language($post->ID);
-    if ($idioma_origem !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+    if (pll_get_post_language($post->ID) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
         return; // só traduz a partir do idioma de origem — evita reprocessar as próprias traduções geradas.
     }
 
-    $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post->ID) : [];
-    $grupo[$idioma_origem] = $post->ID;
+    if (!wp_next_scheduled('ibdmar_evento_traduzir_post', [$post->ID])) {
+        wp_schedule_single_event(time(), 'ibdmar_evento_traduzir_post', [$post->ID]);
+    }
+}
+
+add_action('ibdmar_evento_traduzir_post', 'ibdmar_executar_traducao_agendada');
+
+/**
+ * Disparado pelo WP-Cron (ver comentário acima sobre por que isto é
+ * assíncrono). Refaz as checagens de elegibilidade porque o estado do post
+ * pode ter mudado entre o agendamento e a execução (ex.: alguém já traduziu
+ * manualmente, ou mudou o idioma do post).
+ */
+function ibdmar_executar_traducao_agendada($post_id)
+{
+    $post = get_post($post_id);
+
+    if (!$post || !function_exists('pll_get_post_language') || pll_get_post_language($post_id) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+        return;
+    }
+
+    $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post_id) : [];
+    $grupo[IBDMAR_TRANSLATE_SOURCE_LANG] = $post_id;
 
     foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
         if (!empty($grupo[$idioma_destino])) {
@@ -860,7 +918,7 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
 
     if ($titulo_traduzido === null || $conteudo_traduzido === null) {
         update_post_meta($post_original->ID, '_ibdmar_traducao_pendente', $idioma_destino);
-        error_log("IBDMar: falha ao traduzir post {$post_original->ID} ({$post_original->post_type}) pra '{$idioma_destino}' — ver log da API DeepL acima.");
+        error_log("IBDMar: falha ao traduzir post {$post_original->ID} ({$post_original->post_type}) pra '{$idioma_destino}' — ver log da API MyMemory acima.");
         return null;
     }
 
@@ -970,13 +1028,15 @@ function ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma_destino)
  * Drupal na IDM-80 que forem publicadas só em PT) e (b) retry depois de uma
  * falha (ver seção "Falhas de tradução automática" na tela Auditoria de
  * Tradução). Só aparece pra quem pode editar o post e só no idioma de origem.
+ * Ao contrário do fluxo de publicação, roda SÍNCRONO de propósito — é uma
+ * ação manual e deliberada, faz sentido o usuário esperar o resultado.
  */
 add_filter('post_row_actions', 'ibdmar_acao_traduzir_agora', 10, 2);
 add_filter('page_row_actions', 'ibdmar_acao_traduzir_agora', 10, 2);
 
 function ibdmar_acao_traduzir_agora($actions, $post)
 {
-    if (!defined('IBDMAR_DEEPL_API_KEY') || !IBDMAR_DEEPL_API_KEY) {
+    if (defined('IBDMAR_TRADUCAO_DESATIVADA') && IBDMAR_TRADUCAO_DESATIVADA) {
         return $actions;
     }
 
@@ -1037,52 +1097,281 @@ function ibdmar_handle_traduzir_agora()
 }
 
 /**
- * Chama a API do DeepL. Sempre manda tag_handling=html: em post_content e
- * campos wysiwyg preserva as tags dos blocos do editor; em texto plano
- * (título, campos ACF simples) não muda nada, já que não há tag pra proteger.
- * Retorna null em qualquer erro — nunca lança exceção, quem chama decide o
+ * Chama a API do MyMemory pra um único pedaço de texto — quem chama garante
+ * que já está com ≤500 caracteres (ver ibdmar_dividir_texto_em_pedacos()).
+ * Nunca lança exceção; retorna null em qualquer erro, quem chama decide o
  * que fazer com a falha sem derrubar a publicação do post original.
  */
-function ibdmar_traduzir_texto($texto, $idioma_destino)
+function ibdmar_mymemory_traduzir_pedaco($texto, $idioma_origem, $idioma_destino)
 {
-    if ($texto === '' || $texto === null) {
-        return '';
+    if (trim($texto) === '') {
+        return $texto;
     }
 
-    if (!isset(IBDMAR_DEEPL_TARGET_CODES[$idioma_destino])) {
-        return null;
+    $params = [
+        'q' => $texto,
+        'langpair' => $idioma_origem . '|' . $idioma_destino,
+    ];
+    if (defined('IBDMAR_MYMEMORY_EMAIL') && IBDMAR_MYMEMORY_EMAIL) {
+        $params['de'] = IBDMAR_MYMEMORY_EMAIL;
     }
 
-    $endpoint = (defined('IBDMAR_DEEPL_API_FREE') && !IBDMAR_DEEPL_API_FREE)
-        ? 'https://api.deepl.com/v2/translate'
-        : 'https://api-free.deepl.com/v2/translate';
-
-    $resposta = wp_remote_post($endpoint, [
+    $resposta = wp_remote_get('https://api.mymemory.translated.net/get?' . http_build_query($params), [
         'timeout' => 20,
-        'headers' => [
-            'Authorization' => 'DeepL-Auth-Key ' . IBDMAR_DEEPL_API_KEY,
-            'Content-Type' => 'application/x-www-form-urlencoded',
-        ],
-        'body' => [
-            'text' => $texto,
-            'source_lang' => 'PT',
-            'target_lang' => IBDMAR_DEEPL_TARGET_CODES[$idioma_destino],
-            'tag_handling' => 'html',
-        ],
     ]);
 
     if (is_wp_error($resposta)) {
-        error_log('IBDMar: erro de rede chamando DeepL — ' . $resposta->get_error_message());
+        error_log('IBDMar: erro de rede chamando MyMemory — ' . $resposta->get_error_message());
         return null;
     }
 
     $codigo = wp_remote_retrieve_response_code($resposta);
     $dados = json_decode(wp_remote_retrieve_body($resposta), true);
 
-    if ($codigo !== 200 || empty($dados['translations'][0]['text'])) {
-        error_log("IBDMar: DeepL retornou status {$codigo} — " . wp_remote_retrieve_body($resposta));
+    if ($codigo !== 200 || (int) ($dados['responseStatus'] ?? 0) !== 200 || !isset($dados['responseData']['translatedText'])) {
+        error_log("IBDMar: MyMemory retornou status {$codigo} — " . wp_remote_retrieve_body($resposta));
         return null;
     }
 
-    return $dados['translations'][0]['text'];
+    // Cortesia entre chamadas — um post_content longo pode virar várias
+    // dezenas de requisições sequenciais (ver ibdmar_dividir_texto_em_pedacos).
+    usleep(150000);
+
+    return $dados['responseData']['translatedText'];
+}
+
+/**
+ * Quebra um texto em pedaços de até $limite caracteres sem cortar no meio de
+ * uma palavra — prioriza cortar em fim de frase (. ! ?); se uma frase
+ * sozinha passar do limite (raro, texto sem pontuação), corta por palavra.
+ * Necessário porque a MyMemory recusa qualquer requisição acima de 500
+ * caracteres (confirmado ao vivo: 403 QUERY LENGTH LIMIT EXCEEDED).
+ */
+function ibdmar_dividir_texto_em_pedacos($texto, $limite = IBDMAR_MYMEMORY_LIMITE_CHARS)
+{
+    $texto = trim($texto);
+    if ($texto === '') {
+        return [];
+    }
+    if (mb_strlen($texto, 'UTF-8') <= $limite) {
+        return [$texto];
+    }
+
+    preg_match_all('/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/u', $texto, $m);
+    $frases = array_map('trim', $m[0] ?: [$texto]);
+
+    $pedacos = [];
+    $atual = '';
+    foreach ($frases as $frase) {
+        if ($frase === '') {
+            continue;
+        }
+
+        if (mb_strlen($frase, 'UTF-8') > $limite) {
+            if ($atual !== '') {
+                $pedacos[] = $atual;
+                $atual = '';
+            }
+            $palavras = preg_split('/\s+/u', $frase);
+            $bloco = '';
+            foreach ($palavras as $palavra) {
+                $tentativa = $bloco === '' ? $palavra : $bloco . ' ' . $palavra;
+                if (mb_strlen($tentativa, 'UTF-8') > $limite) {
+                    $pedacos[] = $bloco;
+                    $bloco = $palavra;
+                } else {
+                    $bloco = $tentativa;
+                }
+            }
+            if ($bloco !== '') {
+                $pedacos[] = $bloco;
+            }
+            continue;
+        }
+
+        $tentativa = $atual === '' ? $frase : $atual . ' ' . $frase;
+        if (mb_strlen($tentativa, 'UTF-8') > $limite) {
+            $pedacos[] = $atual;
+            $atual = $frase;
+        } else {
+            $atual = $tentativa;
+        }
+    }
+    if ($atual !== '') {
+        $pedacos[] = $atual;
+    }
+
+    return $pedacos;
+}
+
+/**
+ * Traduz um texto puro (sem HTML) de qualquer tamanho: quebra em pedaços
+ * ≤500 chars, traduz cada um e remonta com espaço. Retorna null (falha
+ * total) se qualquer pedaço falhar — sem tradução parcial salva.
+ */
+function ibdmar_traduzir_texto_plano($texto, $idioma_destino, $idioma_origem)
+{
+    if ($texto === '' || $texto === null) {
+        return '';
+    }
+
+    $pedacos = ibdmar_dividir_texto_em_pedacos($texto);
+    $traduzidos = [];
+
+    foreach ($pedacos as $pedaco) {
+        $resultado = ibdmar_mymemory_traduzir_pedaco($pedaco, $idioma_origem, $idioma_destino);
+        if ($resultado === null) {
+            return null;
+        }
+        $traduzidos[] = $resultado;
+    }
+
+    return implode(' ', $traduzidos);
+}
+
+/**
+ * Percorre um elemento DOM em pós-ordem, traduzindo o conteúdo textual no
+ * lugar. Elementos "de bloco" (qualquer tag fora de IBDMAR_MYMEMORY_TAGS_INLINE)
+ * só são atravessados — a tradução de fato acontece nos elementos-folha
+ * (só texto + tags inline dentro, sem nenhum filho de bloco), traduzindo
+ * tags inline primeiro (recursão) e depois a frase inteira do elemento-folha
+ * de uma vez só, com um placeholder alfanumérico no lugar de cada tag
+ * inline já traduzida — é isso que preserva concordância/espaçamento em vez
+ * de traduzir cada fragmento de texto isoladamente (ver bloco de comentário
+ * grande acima). Retorna false se qualquer chamada à API falhar.
+ */
+function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $idioma_origem)
+{
+    $tem_filho_bloco = false;
+    foreach ($el->childNodes as $filho) {
+        if ($filho->nodeType === XML_ELEMENT_NODE && !in_array(strtolower($filho->nodeName), IBDMAR_MYMEMORY_TAGS_INLINE, true)) {
+            $tem_filho_bloco = true;
+            break;
+        }
+    }
+
+    if ($tem_filho_bloco) {
+        foreach (iterator_to_array($el->childNodes) as $filho) {
+            if ($filho->nodeType === XML_ELEMENT_NODE) {
+                if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem)) {
+                    return false;
+                }
+            } elseif ($filho->nodeType === XML_TEXT_NODE && trim($filho->nodeValue) !== '') {
+                // Texto solto entre irmãos de bloco (raro no HTML do Gutenberg) —
+                // traduzido isolado mesmo, preservando espaço nas bordas.
+                if (!preg_match('/^(\s*)(.*?)(\s*)$/us', $filho->nodeValue, $partes)) {
+                    continue;
+                }
+                $traduzido = ibdmar_traduzir_texto_plano($partes[2], $idioma_destino, $idioma_origem);
+                if ($traduzido === null) {
+                    return false;
+                }
+                $filho->nodeValue = '';
+                $filho->appendData($partes[1] . $traduzido . $partes[3]);
+            }
+        }
+        return true;
+    }
+
+    $tag = strtolower($el->nodeName);
+    if (in_array($tag, ['script', 'style', 'code', 'pre'], true)) {
+        return true; // nunca traduz código.
+    }
+
+    $marcadores = [];
+    $indice = 0;
+    $partes_planas = [];
+
+    foreach ($el->childNodes as $filho) {
+        if ($filho->nodeType === XML_TEXT_NODE) {
+            $partes_planas[] = $filho->nodeValue;
+        } elseif ($filho->nodeType === XML_ELEMENT_NODE) {
+            if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem)) {
+                return false;
+            }
+            $indice++;
+            $token = 'XPHXX' . $indice . 'XX';
+            $marcadores[$token] = $filho;
+            $partes_planas[] = $token;
+        }
+    }
+
+    $texto_plano = implode('', $partes_planas);
+    if (trim($texto_plano) === '') {
+        return true;
+    }
+
+    $traduzido = ibdmar_traduzir_texto_plano($texto_plano, $idioma_destino, $idioma_origem);
+    if ($traduzido === null) {
+        return false;
+    }
+
+    $doc = $el->ownerDocument;
+    $padrao = '/(' . implode('|', array_map('preg_quote', array_keys($marcadores) ?: ['§NUNCA§'])) . ')/u';
+    $segmentos = $marcadores ? preg_split($padrao, $traduzido, -1, PREG_SPLIT_DELIM_CAPTURE) : [$traduzido];
+
+    while ($el->firstChild) {
+        $el->removeChild($el->firstChild);
+    }
+
+    foreach ($segmentos as $segmento) {
+        if ($segmento === '') {
+            continue;
+        }
+        if (isset($marcadores[$segmento])) {
+            $el->appendChild($marcadores[$segmento]);
+        } else {
+            $el->appendChild($doc->createTextNode($segmento));
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Ponto de entrada público — traduz texto puro OU HTML (post_content,
+ * campos ACF) preservando marcação com segurança: nunca toca em comentário
+ * de bloco do Gutenberg (não é nó de texto), nunca quebra uma tag no meio,
+ * e traduz frases inteiras (não fragmentos) mesmo com tags inline no meio.
+ * Retorna null em qualquer falha de tradução — quem chama decide o que
+ * fazer (ver ibdmar_criar_traducao_post()).
+ */
+function ibdmar_traduzir_texto($texto, $idioma_destino)
+{
+    if ($texto === '' || $texto === null) {
+        return '';
+    }
+    if (trim($texto) === '') {
+        return $texto;
+    }
+    if (!in_array($idioma_destino, IBDMAR_TRANSLATE_TARGET_LANGS, true)) {
+        return null;
+    }
+
+    $doc = new DOMDocument();
+    libxml_use_internal_errors(true);
+    // Envelope UTF-8 explícito — sem isso o DOMDocument interpreta como
+    // Latin-1 e destrói todo acento. O <div> raiz só existe pra dar um nó
+    // pra percorrer; é descartado na remontagem abaixo.
+    $doc->loadHTML(
+        '<?xml encoding="UTF-8"><div id="ibdmar-root">' . $texto . '</div>',
+        LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+    );
+    libxml_clear_errors();
+
+    $raiz = $doc->getElementById('ibdmar-root');
+    if (!$raiz) {
+        return null;
+    }
+
+    if (!ibdmar_processar_elemento_traduzivel($raiz, $idioma_destino, IBDMAR_TRANSLATE_SOURCE_LANG)) {
+        return null;
+    }
+
+    $resultado = '';
+    foreach ($raiz->childNodes as $filho) {
+        $resultado .= $doc->saveHTML($filho);
+    }
+
+    return $resultado;
 }
