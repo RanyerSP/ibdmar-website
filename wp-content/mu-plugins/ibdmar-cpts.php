@@ -881,6 +881,45 @@ function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
 add_action('ibdmar_evento_traduzir_post', 'ibdmar_executar_traducao_agendada');
 
 /**
+ * Retry diário pra traduções que ficaram pendentes — hoje só acontecem de
+ * novo se alguém lembrar de clicar "Traduzir agora" na mão. A causa mais
+ * comum é a cota diária da MyMemory estourar (ver
+ * ibdmar_mymemory_traduzir_pedaco()); nesse caso não tem nada de errado
+ * com o post, só precisa esperar a cota resetar e tentar de novo — o que
+ * este evento faz sozinho, sem precisar de ninguém lembrar.
+ * ibdmar_executar_traducao_agendada() já refaz a checagem de elegibilidade
+ * e só cria o que ainda falta (idempotente), então é seguro rodar em cima
+ * de qualquer post marcado como pendente, mesmo que a causa original já
+ * não exista mais.
+ */
+add_action('init', function () {
+    if (!wp_next_scheduled('ibdmar_evento_retry_traducoes_pendentes')) {
+        wp_schedule_event(time(), 'daily', 'ibdmar_evento_retry_traducoes_pendentes');
+    }
+});
+
+add_action('ibdmar_evento_retry_traducoes_pendentes', 'ibdmar_retry_traducoes_pendentes');
+
+function ibdmar_retry_traducoes_pendentes()
+{
+    if (defined('IBDMAR_TRADUCAO_DESATIVADA') && IBDMAR_TRADUCAO_DESATIVADA) {
+        return;
+    }
+
+    $posts_pendentes = get_posts([
+        'post_type' => 'any',
+        'post_status' => 'publish',
+        'meta_key' => '_ibdmar_traducao_pendente',
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+    ]);
+
+    foreach ($posts_pendentes as $post_id) {
+        ibdmar_executar_traducao_agendada($post_id);
+    }
+}
+
+/**
  * Disparado pelo WP-Cron (ver comentário acima sobre por que isto é
  * assíncrono). Refaz as checagens de elegibilidade porque o estado do post
  * pode ter mudado entre o agendamento e a execução (ex.: alguém já traduziu
