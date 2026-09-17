@@ -41,19 +41,15 @@
 /* Subpage Hero */
 
 .ibdmar-subpage-hero {
-	/* Mesmo padrão do Hero da Home (ver home.css): overlay uniforme via CSS
-	   em vez de depender do escurecimento embutido em cada uma das 8 fotos
-	   (elas são naturalmente claras — confirmado inspecionando os arquivos
-	   antes desta mudança, 2026-08-27).
-	   2026-09-05, ajustado de novo (pedido da Letícia via Ranyer): o
-	   min-height de 520px acima estava esticando fotos nativas de 290px de
-	   altura em ~1.8× — a causa real do "desfocado" que ela reportou, não a
-	   cor do overlay em si. Baixado pra 360px (~1.24× de esticamento, bem
-	   mais leve) e overlay de 0.28 pra 0.14 (imagem mais nítida/viva,
-	   mantendo só o mínimo de contraste pro texto branco). Se ainda ficar
-	   escuro/borrado demais em algum hero específico, o próximo passo real é
-	   uma foto nativa mais alta — CSS sozinho não aumenta resolução. */
-	background-image: linear-gradient(rgba(16, 40, 61, 0.14), rgba(16, 40, 61, 0.14)), var(--ibdmar-hero-bg);
+	/* 2026-09-05: min-height baixado de 520 pra 360px (menos esticamento das
+	   fotos nativas de 290px) e overlay de 0.28 pra 0.14.
+	   2026-09-16: as 5 fotos mais usadas (padrão, Notícias, Associados, Rede,
+	   Publicações) foram trocadas por fotos novas, nítidas e vivas (pedido da
+	   Letícia) — e o overlay uniforme virou gradiente esquerda→direita, mesma
+	   técnica aplicada no Hero da Home no mesmo dia: só a faixa onde o texto
+	   (breadcrumb + título) fica precisa de contraste, o resto da foto fica
+	   sem véu escuro por cima. */
+	background-image: linear-gradient(90deg, rgba(16, 40, 61, 0.6) 0%, rgba(16, 40, 61, 0.4) 25%, rgba(16, 40, 61, 0.1) 45%, rgba(16, 40, 61, 0) 60%), var(--ibdmar-hero-bg);
 	background-color: var(--color-brand-primary);
 	background-size: cover;
 	background-position: center;
@@ -75,6 +71,9 @@
 	gap: var(--sp-8);
 	font: var(--text-caption);
 	color: rgba(255, 255, 255, 0.85);
+	/* 2026-09-16: mesma sombra leve do Hero da Home, pro texto não sumir nas
+	   fotos novas mais claras/coloridas. */
+	text-shadow: 0 2px 8px rgba(16, 40, 61, 0.55);
 }
 
 .ibdmar-breadcrumb a {
@@ -94,6 +93,7 @@
 	margin: 0;
 	font: var(--text-h1);
 	color: var(--color-text-inverse);
+	text-shadow: 0 2px 10px rgba(16, 40, 61, 0.55);
 }
 
 /* Cabeçalho de seção genérico (título centralizado, não itálico — diferente
