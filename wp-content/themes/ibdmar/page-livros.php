@@ -106,7 +106,7 @@ get_template_part(
 					<article class="ibdmar-book-card">
 						<div class="ibdmar-book-card__media">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php the_post_thumbnail( 'medium' ); ?>
+								<?php the_post_thumbnail( 'ibdmar-book-cover' ); ?>
 							<?php else : ?>
 								<span class="ibdmar-book-card__placeholder" aria-hidden="true"></span>
 							<?php endif; ?>
