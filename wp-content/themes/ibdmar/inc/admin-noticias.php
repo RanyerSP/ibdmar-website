@@ -42,8 +42,19 @@ function ibdmar_admin_noticia_save_handler() {
 
 	$ibdmar_is_new = ! $ibdmar_post_id || 'noticia' !== get_post_type( $ibdmar_post_id );
 
+	// Post novo: insere como rascunho primeiro, mesmo que o destino final
+	// seja 'publish'. O idioma Polylang só é atribuído logo abaixo (precisa
+	// do post já existir), mas o hook de tradução automática do mu-plugin
+	// (transition_post_status) dispara DURANTE o wp_insert_post — se
+	// inserisse já como 'publish' aqui, o mu-plugin rodaria antes do
+	// set_language() e desistiria por não achar idioma 'pt' atribuído ainda,
+	// nunca agendando a tradução. Publicar de fato (se for o caso) só
+	// depois de atribuir o idioma faz o WP disparar a transição
+	// draft->publish que o mu-plugin espera, já com o idioma certo.
+	$ibdmar_status_final = $ibdmar_postarr['post_status'];
 	if ( $ibdmar_is_new ) {
-		$ibdmar_post_id = wp_insert_post( $ibdmar_postarr, true );
+		$ibdmar_postarr['post_status'] = 'draft';
+		$ibdmar_post_id                = wp_insert_post( $ibdmar_postarr, true );
 	} else {
 		$ibdmar_postarr['ID'] = $ibdmar_post_id;
 		wp_update_post( $ibdmar_postarr );
@@ -56,6 +67,10 @@ function ibdmar_admin_noticia_save_handler() {
 
 	if ( $ibdmar_is_new && function_exists( 'pll_default_language' ) && function_exists( 'PLL' ) ) {
 		PLL()->model->post->set_language( $ibdmar_post_id, pll_default_language() );
+	}
+
+	if ( $ibdmar_is_new && 'publish' === $ibdmar_status_final ) {
+		wp_update_post( array( 'ID' => $ibdmar_post_id, 'post_status' => 'publish' ) );
 	}
 
 	if ( function_exists( 'update_field' ) ) {

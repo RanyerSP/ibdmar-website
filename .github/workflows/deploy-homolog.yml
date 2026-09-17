@@ -1,0 +1,31 @@
+name: Deploy homolog
+
+# Roda o mesmo comando que já era feito manualmente por SSH (ver README,
+# seção "Deploy para produção"): entra no servidor e executa
+# ~/deploy-homolog.sh, que faz `git pull origin main` num clone deste repo
+# fora do public_html e depois rsync pro tema e o mu-plugin. Automático a
+# cada push na main — não há mais o checkpoint manual de "só depois de
+# testar no Local"; testar no Local antes de mergear pra main continua
+# sendo a etapa que garante isso.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-homolog
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configurar chave SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.HOSTINGER_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p 65002 185.245.180.192 >> ~/.ssh/known_hosts
+
+      - name: Rodar deploy-homolog.sh no servidor
+        run: ssh -p 65002 -i ~/.ssh/id_ed25519 u779460663@185.245.180.192 "bash ~/deploy-homolog.sh"
