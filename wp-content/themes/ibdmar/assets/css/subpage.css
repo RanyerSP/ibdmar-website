@@ -744,8 +744,44 @@
 	/* Mesmo padrão do Hero da Home no mobile (ver home.css) — antes desta
 	   mudança (2026-08-27) o hero de página interna não tinha nenhuma
 	   variação de altura por breakpoint. */
+	/* 2026-09-23 (melhoria mobile): 320→240px — com o header, o hero de
+	   320px empurrava todo o conteúdo real da página pra fora da primeira
+	   tela do celular. */
 	.ibdmar-subpage-hero__inner {
-		min-height: 320px;
+		min-height: 240px;
+	}
+
+	/* No desktop o véu escuro é um gradiente só na metade esquerda (onde fica
+	   o texto). No celular o texto ocupa a largura inteira, então breadcrumb
+	   e título caíam por cima da parte clara da foto (areia, espuma) e ficavam
+	   ilegíveis — aqui o véu cobre a foto toda, mais forte embaixo. */
+	.ibdmar-subpage-hero {
+		background-image: linear-gradient(0deg, rgba(16, 40, 61, 0.7) 0%, rgba(16, 40, 61, 0.35) 100%), var(--ibdmar-hero-bg);
+	}
+
+	/* Filtros por categoria/ano: com 9 chips quebrando linha eles ocupavam
+	   6 linhas no celular. Viram uma faixa única com rolagem horizontal,
+	   encostada nas bordas da tela (margem negativa = padding do container)
+	   pra ficar claro que dá pra deslizar. */
+	.ibdmar-chip-filters,
+	.ibdmar-chip-filters--center {
+		flex-wrap: nowrap;
+		justify-content: flex-start;
+		overflow-x: auto;
+		margin-inline: calc(-1 * var(--sp-24));
+		padding-inline: var(--sp-24);
+		padding-bottom: var(--sp-4);
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.ibdmar-chip-filters::-webkit-scrollbar {
+		display: none;
+	}
+
+	.ibdmar-chip {
+		flex-shrink: 0;
+		min-height: 40px;
 	}
 
 	.ibdmar-people-grid,

@@ -197,13 +197,17 @@
 	color: var(--color-accent-teal);
 }
 
+/* 2026-09-23: o e-mail usava --color-secondary (#145e6e), que sobre o fundo
+   azul-marinho do rodapé dá contraste de ~2:1 — praticamente invisível no
+   celular, principalmente sob luz do sol. Trocado pelo teal claro (mesmo
+   tom dos ícones ao lado, contraste ~6:1, passa no WCAG AA). */
 .ibdmar-footer__contact-line a {
-	color: var(--color-secondary);
+	color: var(--color-accent-teal);
 	text-decoration: none;
 }
 
 .ibdmar-footer__contact-line a:hover {
-	color: var(--color-accent-teal);
+	color: var(--color-text-inverse);
 }
 
 /* Barra inferior */
