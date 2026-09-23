@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 ?>
-<section class="ibdmar-hero" style="--ibdmar-hero-bg: url('<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/hero-home.jpg' ); ?>');">
+<section class="ibdmar-hero" style="<?php echo ibdmar_hero_bg_style( 'hero-home.jpg' ); ?>">
 	<div class="ibdmar-container ibdmar-hero__inner">
 		<p class="ibdmar-hero__kicker"><?php esc_html_e( 'Direito do Mar · Pesquisa · Diplomacia', 'ibdmar' ); ?></p>
 		<p class="ibdmar-hero__subtitle"><?php esc_html_e( 'Pelos oceanos do Brasil e do mundo, conhecimento que navega.', 'ibdmar' ); ?></p>

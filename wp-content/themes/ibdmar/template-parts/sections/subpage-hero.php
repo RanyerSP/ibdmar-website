@@ -38,7 +38,7 @@ if ( $ibdmar_parent ) {
 	$ibdmar_parent_levels = isset( $ibdmar_parent['label'] ) ? array( $ibdmar_parent ) : $ibdmar_parent;
 }
 ?>
-<section class="ibdmar-subpage-hero" style="--ibdmar-hero-bg: url('<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/' . $ibdmar_image ); ?>');">
+<section class="ibdmar-subpage-hero" style="<?php echo ibdmar_hero_bg_style( $ibdmar_image ); ?>">
 	<div class="ibdmar-container ibdmar-subpage-hero__inner">
 		<nav class="ibdmar-breadcrumb" aria-label="<?php esc_attr_e( 'Trilha de navegação', 'ibdmar' ); ?>">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Início', 'ibdmar' ); ?></a>

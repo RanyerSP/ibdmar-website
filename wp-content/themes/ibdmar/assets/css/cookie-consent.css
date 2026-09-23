@@ -57,10 +57,23 @@
 	.ibdmar-cookie-banner__inner {
 		flex-direction: column;
 		align-items: stretch;
+		gap: var(--sp-16);
 		text-align: center;
+	}
+
+	/* Bug corrigido: com flex-direction:column, o "flex: 1 1 320px" do texto
+	   passava a valer como ALTURA (flex-basis segue o eixo principal), e o
+	   banner cobria metade da tela do celular com um vazio enorme. */
+	.ibdmar-cookie-banner__text {
+		flex: 0 0 auto;
+		font-size: 14px;
 	}
 
 	.ibdmar-cookie-banner__actions {
 		justify-content: center;
+	}
+
+	.ibdmar-cookie-banner__actions .ibdmar-btn {
+		flex: 1 1 0;
 	}
 }

@@ -285,6 +285,12 @@
 	.ibdmar-nav {
 		flex-basis: 100%;
 	}
+
+	/* Sem isso o <nav> fechado (altura zero, mas numa linha própria do flex)
+	   ainda somava 24px de row-gap vazio embaixo da logo. */
+	.ibdmar-header__logo-inner {
+		row-gap: 0;
+	}
 }
 
 .ibdmar-nav__list {
@@ -444,9 +450,8 @@
 	/* Painel mobile — fiel ao node 282:2 "Mobile · Menu Aberto": fundo azul-
 	   marinho cheio, item por linha com divisor, submenu recolhido em
 	   acordeão (já funcional via nav.js), CTA real + idiomas no rodapé do
-	   painel. Fica em fluxo normal (não position:fixed) — como o header não é
-	   sticky, um min-height:100vh no próprio painel já cobre a tela toda sem
-	   precisar calcular a altura exata do header em cada breakpoint.
+	   painel. (O posicionamento do painel aberto mudou em 2026-09-23 — ver
+	   .ibdmar-nav.is-open logo abaixo.)
 	   Bug real encontrado 2026-08-27 (auditoria de responsividade): o fundo
 	   azul estava só na <ul> (.ibdmar-nav__list), não no <nav> pai. O CTA
 	   "Associe-se" e o seletor de idiomas ficam FORA da <ul> (são irmãos dela
@@ -455,9 +460,26 @@
 	   (texto branco, pensado pro fundo escuro) ficavam brancos sobre branco,
 	   invisíveis e inacessíveis. Movendo fundo+altura pro <nav> pai (que
 	   envolve <ul> + .mobile-extra) cobre o painel inteiro de uma vez. */
+	/* 2026-09-23 (melhoria mobile): o painel ficava dentro do header sticky
+	   com min-height:100vh — header ficava mais alto que a tela, grudado no
+	   topo, e os itens de baixo (Associados, Associe-se, idiomas) nunca
+	   apareciam, por mais que se rolasse a página. Agora o painel aberto é
+	   fixo logo abaixo da faixa da logo (--ibdmar-nav-top, calculado pelo
+	   nav.js ao abrir), ocupa a largura inteira da tela e rola por dentro. */
 	.ibdmar-nav.is-open {
-		min-height: 100vh;
+		position: fixed;
+		top: var(--ibdmar-nav-top, 0px);
+		left: 0;
+		right: 0;
+		bottom: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		background: var(--color-brand-primary);
+	}
+
+	.ibdmar-nav__chevron {
+		width: 18px;
+		height: 18px;
 	}
 
 	.ibdmar-nav.is-open .ibdmar-nav__list {
@@ -513,6 +535,32 @@
 		font: var(--text-body-emphasis);
 	}
 
+	/* Link secundário abaixo do CTA ("Já é associado? Entrar" / "Sair") e
+	   saudação do usuário logado — ver header.php. Link com 44px de altura
+	   mínima pra ser fácil de tocar. */
+	.ibdmar-nav__mobile-secondary {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		margin-top: calc(-1 * var(--sp-8));
+		color: rgba(255, 255, 255, 0.85);
+		font: var(--text-body-default);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.ibdmar-nav__mobile-secondary:hover {
+		color: var(--color-accent-teal);
+	}
+
+	.ibdmar-nav__mobile-greeting {
+		margin: 0;
+		text-align: center;
+		color: rgba(255, 255, 255, 0.75);
+		font: var(--text-body-default);
+	}
+
 	.ibdmar-nav__mobile-langs.ibdmar-lang-switcher {
 		justify-content: center;
 		padding-top: var(--sp-16);
@@ -552,11 +600,46 @@
 		display: none;
 	}
 
+	/* 2026-09-23 (melhoria mobile): a logo de 47px de altura (~270px de
+	   largura) + o botão hambúrguer não cabiam lado a lado em telas de
+	   ~375px, então o hambúrguer caía sozinho numa 2ª linha e o header
+	   sticky ocupava ~160px da tela o tempo todo. Agora a logo encolhe junto
+	   com a tela (largura fluida, altura automática) e o hambúrguer fica na
+	   mesma linha — header com ~70px. */
+	.ibdmar-header__logo {
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+
 	.ibdmar-header__logo img {
-		height: 47px;
+		width: 100%;
+		max-width: 240px;
+		height: auto;
 	}
 
 	.ibdmar-header__logo-inner {
+		gap: 0 var(--sp-16);
 		padding-block: 12px;
 	}
+
+	/* Área de toque de 44×44px (mínimo recomendado pela WCAG 2.5.5) e
+	   encostado na margem direita, alinhado com o conteúdo abaixo. */
+	.ibdmar-header__toggle {
+		min-width: 44px;
+		min-height: 44px;
+		margin-right: calc(-1 * var(--sp-8));
+	}
+}
+
+/* Pulo pra âncora (#secao) desconta a altura do header sticky, senão o
+   título da seção fica escondido atrás dele. --ibdmar-header-h é medido
+   pelo nav.js; sem JS, cai pra 0 (comportamento antigo). */
+html {
+	scroll-padding-top: calc(var(--ibdmar-header-h, 0px) + var(--sp-16));
+}
+
+/* Trava a rolagem da página por trás enquanto o menu mobile está aberto
+   (classe ligada/desligada pelo nav.js). */
+html.ibdmar-menu-open {
+	overflow: hidden;
 }

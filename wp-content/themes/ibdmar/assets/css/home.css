@@ -495,4 +495,13 @@
 		padding-left: var(--sp-24);
 		padding-block: var(--sp-32);
 	}
+
+	/* 2026-09-23 (melhoria mobile): mesmo motivo do hero das páginas internas
+	   (subpage.css) — no celular o texto ocupa a largura toda, então o véu
+	   escuro precisa cobrir a foto inteira, não só a metade esquerda.
+	   A foto usada aqui é a versão leve pra celular (-mobile.webp), quando
+	   existe — ver ibdmar_hero_bg_style() em inc/enqueue.php. */
+	.ibdmar-hero {
+		background-image: linear-gradient(0deg, rgba(16, 40, 61, 0.65) 0%, rgba(16, 40, 61, 0.4) 100%), var(--ibdmar-hero-bg-mobile, var(--ibdmar-hero-bg));
+	}
 }

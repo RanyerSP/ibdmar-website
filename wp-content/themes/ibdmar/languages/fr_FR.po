@@ -511,3 +511,22 @@ msgstr ""
 
 msgid "Ver parceiros"
 msgstr "Voir les partenaires"
+
+# Menu mobile (rodapé do painel, conforme sessão) — 2026-09-23
+msgid "Olá, %s"
+msgstr "Bonjour, %s"
+
+msgid "Já é associado? Entrar"
+msgstr "Déjà membre ? Se connecter"
+
+msgid "Sair"
+msgstr "Se déconnecter"
+
+msgid "Minha Área"
+msgstr "Mon Espace"
+
+msgid "Painel Administrativo"
+msgstr "Panneau d'administration"
+
+msgid "Completar Cadastro"
+msgstr "Compléter l'inscription"

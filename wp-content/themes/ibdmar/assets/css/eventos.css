@@ -191,4 +191,10 @@
 	.ibdmar-evento-colab-card {
 		width: 100%;
 	}
+
+	/* No celular os filtros de ano viram faixa com rolagem horizontal (ver
+	   subpage.css) — centralizar cortaria os primeiros anos pra fora da tela. */
+	.ibdmar-chip-filters--center {
+		justify-content: flex-start;
+	}
 }
