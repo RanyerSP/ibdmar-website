@@ -605,6 +605,13 @@
 	}
 }
 
+/* Pulo pra âncora (#secao) desconta a altura do header sticky, senão o
+   título da seção fica escondido atrás dele. --ibdmar-header-h é medido
+   pelo nav.js; sem JS, cai pra 0 (comportamento antigo). */
+html {
+	scroll-padding-top: calc(var(--ibdmar-header-h, 0px) + var(--sp-16));
+}
+
 /* Trava a rolagem da página por trás enquanto o menu mobile está aberto
    (classe ligada/desligada pelo nav.js). */
 html.ibdmar-menu-open {
