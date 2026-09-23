@@ -510,3 +510,22 @@ msgstr ""
 
 msgid "Ver parceiros"
 msgstr "Ver socios"
+
+# Menu mobile (rodapé do painel, conforme sessão) — 2026-09-23
+msgid "Olá, %s"
+msgstr "Hola, %s"
+
+msgid "Já é associado? Entrar"
+msgstr "¿Ya eres asociado? Entrar"
+
+msgid "Sair"
+msgstr "Cerrar sesión"
+
+msgid "Minha Área"
+msgstr "Mi Área"
+
+msgid "Painel Administrativo"
+msgstr "Panel Administrativo"
+
+msgid "Completar Cadastro"
+msgstr "Completar Registro"

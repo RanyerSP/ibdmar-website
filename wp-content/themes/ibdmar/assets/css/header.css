@@ -535,6 +535,32 @@
 		font: var(--text-body-emphasis);
 	}
 
+	/* Link secundário abaixo do CTA ("Já é associado? Entrar" / "Sair") e
+	   saudação do usuário logado — ver header.php. Link com 44px de altura
+	   mínima pra ser fácil de tocar. */
+	.ibdmar-nav__mobile-secondary {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		margin-top: calc(-1 * var(--sp-8));
+		color: rgba(255, 255, 255, 0.85);
+		font: var(--text-body-default);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.ibdmar-nav__mobile-secondary:hover {
+		color: var(--color-accent-teal);
+	}
+
+	.ibdmar-nav__mobile-greeting {
+		margin: 0;
+		text-align: center;
+		color: rgba(255, 255, 255, 0.75);
+		font: var(--text-body-default);
+	}
+
 	.ibdmar-nav__mobile-langs.ibdmar-lang-switcher {
 		justify-content: center;
 		padding-top: var(--sp-16);

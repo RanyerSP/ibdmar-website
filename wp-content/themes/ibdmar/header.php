@@ -294,9 +294,41 @@ if ( ! defined( 'ABSPATH' ) ) {
 				?>
 
 				<div class="ibdmar-nav__mobile-extra">
-					<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'associados', '/associados/' ) ); ?>" class="ibdmar-nav__mobile-cta">
-						<?php esc_html_e( 'Associe-se', 'ibdmar' ); ?>
-					</a>
+					<?php
+					/**
+					 * 2026-09-23 (melhoria mobile): o botão "Associado" da barra
+					 * utilitária (que leva à Minha Área/Painel e tem o "Sair") fica
+					 * escondido abaixo de 1280px — então no celular um associado
+					 * logado continuava vendo "Associe-se", sem atalho pra Minha
+					 * Área e sem como sair da conta. Agora o rodapé do menu mobile
+					 * segue a mesma sessão do botão do desktop, reaproveitando as
+					 * variáveis ($ibdmar_header_*) já calculadas lá em cima:
+					 * - deslogado: "Associe-se" + link "Já é associado? Entrar";
+					 * - logado: saudação + atalho (Minha Área / Painel / Completar
+					 *   Cadastro, conforme o perfil) + "Sair".
+					 */
+					if ( $ibdmar_header_user_id ) :
+						?>
+						<p class="ibdmar-nav__mobile-greeting">
+							<?php
+							/* translators: %s: primeiro nome do usuário logado */
+							printf( esc_html__( 'Olá, %s', 'ibdmar' ), esc_html( $ibdmar_header_label ) );
+							?>
+						</p>
+						<a href="<?php echo esc_url( $ibdmar_header_url ); ?>" class="ibdmar-nav__mobile-cta">
+							<?php echo esc_html( $ibdmar_header_menu_label ); ?>
+						</a>
+						<a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" class="ibdmar-nav__mobile-secondary">
+							<?php esc_html_e( 'Sair', 'ibdmar' ); ?>
+						</a>
+					<?php else : ?>
+						<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'associados', '/associados/' ) ); ?>" class="ibdmar-nav__mobile-cta">
+							<?php esc_html_e( 'Associe-se', 'ibdmar' ); ?>
+						</a>
+						<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ); ?>" class="ibdmar-nav__mobile-secondary">
+							<?php esc_html_e( 'Já é associado? Entrar', 'ibdmar' ); ?>
+						</a>
+					<?php endif; ?>
 
 					<?php if ( function_exists( 'pll_the_languages' ) ) : ?>
 						<nav class="ibdmar-lang-switcher ibdmar-nav__mobile-langs" aria-label="<?php esc_attr_e( 'Seletor de idioma', 'ibdmar' ); ?>">

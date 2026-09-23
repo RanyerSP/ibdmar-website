@@ -13,8 +13,26 @@ function ibdmar_asset_version( $relative_path ) {
 	return file_exists( $file ) ? filemtime( $file ) : '0.1.0';
 }
 
+/**
+ * Preload das 2 fontes usadas em toda página (subconjunto latin, estilo
+ * normal) — sem isso o navegador só descobre que precisa delas depois de
+ * baixar e ler o fonts.css, e o texto troca de Arial pra fonte certa mais
+ * tarde (efeito de "pulo" visível no celular). As demais variações (itálico,
+ * latin-ext) continuam sob demanda. Ver assets/css/fonts.css.
+ */
+function ibdmar_preload_fonts() {
+	foreach ( array( 'open-sans-latin-wght-normal', 'montserrat-latin-wght-normal' ) as $ibdmar_font ) {
+		printf(
+			'<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n",
+			esc_url( get_template_directory_uri() . '/assets/fonts/' . $ibdmar_font . '.woff2' )
+		);
+	}
+}
+add_action( 'wp_head', 'ibdmar_preload_fonts', 1 );
+
 function ibdmar_enqueue_assets() {
 	$css_files = array(
+		'ibdmar-fonts'  => '/assets/css/fonts.css',
 		'ibdmar-tokens' => '/assets/css/tokens.css',
 		'ibdmar-base'   => '/assets/css/base.css',
 	);
@@ -131,3 +149,30 @@ function ibdmar_enqueue_assets() {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'ibdmar_enqueue_assets' );
+
+/**
+ * Atributo style dos heroes com foto de fundo (Home e páginas internas).
+ *
+ * Define --ibdmar-hero-bg (foto original, usada no tablet/desktop) e, quando
+ * existe, --ibdmar-hero-bg-mobile: versão "<nome>-mobile.webp" da mesma
+ * foto, recortada no centro e bem mais leve (ex.: Home 2,4 MB → ~190 KB),
+ * usada abaixo de 768px (ver home.css e subpage.css). Adicionado 2026-09-23:
+ * antes o celular baixava a foto panorâmica inteira (até 3840px de largura)
+ * pra mostrar só uma fatia do meio dela.
+ *
+ * Ao trocar uma foto de hero, gerar a versão -mobile.webp junto — sem ela o
+ * celular volta a usar a original (continua funcionando, só mais pesado).
+ *
+ * @param string $image Nome do arquivo em assets/images/ (ex.: 'hero-home.jpg').
+ * @return string Valor pronto pra style="", já escapado.
+ */
+function ibdmar_hero_bg_style( $image ) {
+	$style = sprintf( "--ibdmar-hero-bg: url('%s');", esc_url( IBDMAR_THEME_URI . '/assets/images/' . $image ) );
+
+	$mobile = preg_replace( '/\.(jpe?g|png)$/i', '-mobile.webp', $image );
+	if ( $mobile !== $image && file_exists( get_template_directory() . '/assets/images/' . $mobile ) ) {
+		$style .= sprintf( " --ibdmar-hero-bg-mobile: url('%s');", esc_url( IBDMAR_THEME_URI . '/assets/images/' . $mobile ) );
+	}
+
+	return esc_attr( $style );
+}

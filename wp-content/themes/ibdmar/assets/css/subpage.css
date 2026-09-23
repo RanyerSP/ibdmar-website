@@ -754,9 +754,11 @@
 	/* No desktop o véu escuro é um gradiente só na metade esquerda (onde fica
 	   o texto). No celular o texto ocupa a largura inteira, então breadcrumb
 	   e título caíam por cima da parte clara da foto (areia, espuma) e ficavam
-	   ilegíveis — aqui o véu cobre a foto toda, mais forte embaixo. */
+	   ilegíveis — aqui o véu cobre a foto toda, mais forte embaixo.
+	   A foto usada aqui é a versão leve pra celular (-mobile.webp), quando
+	   existe — ver ibdmar_hero_bg_style() em inc/enqueue.php. */
 	.ibdmar-subpage-hero {
-		background-image: linear-gradient(0deg, rgba(16, 40, 61, 0.7) 0%, rgba(16, 40, 61, 0.35) 100%), var(--ibdmar-hero-bg);
+		background-image: linear-gradient(0deg, rgba(16, 40, 61, 0.7) 0%, rgba(16, 40, 61, 0.35) 100%), var(--ibdmar-hero-bg-mobile, var(--ibdmar-hero-bg));
 	}
 
 	/* Filtros por categoria/ano: com 9 chips quebrando linha eles ocupavam
