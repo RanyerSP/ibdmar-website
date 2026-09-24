@@ -303,7 +303,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 					 * Área e sem como sair da conta. Agora o rodapé do menu mobile
 					 * segue a mesma sessão do botão do desktop, reaproveitando as
 					 * variáveis ($ibdmar_header_*) já calculadas lá em cima:
-					 * - deslogado: "Associe-se" + link "Já é associado? Entrar";
+					 * - deslogado: só "Associe-se" (o "Entrar" já está no submenu
+					 *   Associados → Login; um 2º link aqui ficava redundante);
 					 * - logado: saudação + atalho (Minha Área / Painel / Completar
 					 *   Cadastro, conforme o perfil) + "Sair".
 					 */
@@ -324,9 +325,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php else : ?>
 						<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'associados', '/associados/' ) ); ?>" class="ibdmar-nav__mobile-cta">
 							<?php esc_html_e( 'Associe-se', 'ibdmar' ); ?>
-						</a>
-						<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ); ?>" class="ibdmar-nav__mobile-secondary">
-							<?php esc_html_e( 'Já é associado? Entrar', 'ibdmar' ); ?>
 						</a>
 					<?php endif; ?>
 
