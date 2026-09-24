@@ -424,6 +424,17 @@
 		z-index: 20;
 	}
 
+	/* 2026-09-24: o submenu do último item (Associados) abria alinhado pela
+	   esquerda e, com 240px de largura mínima, passava da borda direita da
+	   tela entre ~1290px e ~1490px de largura. Mesmo escondido (opacity/
+	   visibility), ele continua ocupando espaço no layout, então criava uma
+	   barra de rolagem horizontal na página inteira. Ancorado pela direita,
+	   ele cresce pra dentro da tela. */
+	.ibdmar-nav__list > .ibdmar-nav__item:last-child > .ibdmar-nav__submenu {
+		left: auto;
+		right: 0;
+	}
+
 	.ibdmar-nav__item--has-children:hover > .ibdmar-nav__submenu,
 	.ibdmar-nav__item--has-children.is-open > .ibdmar-nav__submenu {
 		opacity: 1;
