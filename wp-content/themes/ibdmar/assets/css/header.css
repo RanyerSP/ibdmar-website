@@ -535,7 +535,7 @@
 		font: var(--text-body-emphasis);
 	}
 
-	/* Link secundário abaixo do CTA ("Já é associado? Entrar" / "Sair") e
+	/* Link secundário abaixo do CTA ("Sair", quando logado) e
 	   saudação do usuário logado — ver header.php. Link com 44px de altura
 	   mínima pra ser fácil de tocar. */
 	.ibdmar-nav__mobile-secondary {

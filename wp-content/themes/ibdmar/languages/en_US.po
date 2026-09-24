@@ -513,8 +513,6 @@ msgstr "View partners"
 msgid "Olá, %s"
 msgstr "Hi, %s"
 
-msgid "Já é associado? Entrar"
-msgstr "Already a member? Sign in"
 
 msgid "Sair"
 msgstr "Sign out"

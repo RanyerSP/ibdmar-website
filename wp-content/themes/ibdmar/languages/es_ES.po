@@ -515,8 +515,6 @@ msgstr "Ver socios"
 msgid "Olá, %s"
 msgstr "Hola, %s"
 
-msgid "Já é associado? Entrar"
-msgstr "¿Ya eres asociado? Entrar"
 
 msgid "Sair"
 msgstr "Cerrar sesión"
