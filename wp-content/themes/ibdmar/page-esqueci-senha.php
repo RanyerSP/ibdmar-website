@@ -87,7 +87,7 @@ get_template_part(
 					<?php wp_nonce_field( 'ibdmar_esqueci_senha', 'ibdmar_esqueci_nonce' ); ?>
 					<div class="ibdmar-footer__field">
 						<label for="ibdmar-esqueci-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-						<input type="text" id="ibdmar-esqueci-email" name="email" placeholder="seu@email.com" required autofocus>
+						<input type="text" id="ibdmar-esqueci-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com" required autofocus>
 					</div>
 					<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Enviar link', 'ibdmar' ); ?></button>
 				</form>

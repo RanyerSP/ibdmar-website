@@ -65,11 +65,11 @@ get_header( 'blank' );
 			<?php wp_nonce_field( 'ibdmar_admin_login', 'ibdmar_admin_login_nonce' ); ?>
 			<div class="ibdmar-admin-login__field">
 				<label for="ibdmar-admin-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-				<input type="text" id="ibdmar-admin-email" name="email" placeholder="seu@email.com" required autofocus>
+				<input type="text" id="ibdmar-admin-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com" required autofocus>
 			</div>
 			<div class="ibdmar-admin-login__field">
 				<label for="ibdmar-admin-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
-				<input type="password" id="ibdmar-admin-senha" name="senha" placeholder="********" required>
+				<input type="password" id="ibdmar-admin-senha" name="senha" autocomplete="current-password" placeholder="********" required>
 			</div>
 			<a class="ibdmar-admin-login__forgot" href="<?php echo esc_url( home_url( '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
 			<button type="submit" class="ibdmar-admin-login__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>

@@ -100,11 +100,11 @@ get_template_part(
 						<input type="hidden" name="login" value="<?php echo esc_attr( $ibdmar_login ); ?>">
 						<div class="ibdmar-footer__field">
 							<label for="ibdmar-nova-senha"><?php esc_html_e( 'Nova senha', 'ibdmar' ); ?></label>
-							<input type="password" id="ibdmar-nova-senha" name="senha" placeholder="********" required autofocus>
+							<input type="password" id="ibdmar-nova-senha" name="senha" autocomplete="new-password" placeholder="********" required autofocus>
 						</div>
 						<div class="ibdmar-footer__field">
 							<label for="ibdmar-nova-senha-confirmar"><?php esc_html_e( 'Confirmar nova senha', 'ibdmar' ); ?></label>
-							<input type="password" id="ibdmar-nova-senha-confirmar" name="confirmar_senha" placeholder="********" required>
+							<input type="password" id="ibdmar-nova-senha-confirmar" name="confirmar_senha" autocomplete="new-password" placeholder="********" required>
 						</div>
 						<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Salvar nova senha', 'ibdmar' ); ?></button>
 					</form>
