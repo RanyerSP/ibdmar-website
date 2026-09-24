@@ -66,6 +66,24 @@ function ibdmar_normalizar_cpf( $cpf ) {
 	return preg_replace( '/\D/', '', (string) $cpf );
 }
 
+/**
+ * Formata o CPF para exibição (000.000.000-00). O banco guarda só dígitos
+ * (ver ibdmar_normalizar_cpf()); a máscara é aplicada só na hora de mostrar
+ * — Minha Área e formulário do painel. Adicionado 2026-09-24.
+ *
+ * Aceita valor com ou sem máscara, então também padroniza na tela os CPFs
+ * antigos salvos pelo painel antes da normalização (que gravava como fosse
+ * digitado). Se não tiver 11 dígitos, devolve o valor original sem mexer,
+ * pra não esconder um dado estranho de quem está revisando.
+ */
+function ibdmar_formatar_cpf( $cpf ) {
+	$digitos = ibdmar_normalizar_cpf( $cpf );
+	if ( strlen( $digitos ) !== 11 ) {
+		return trim( (string) $cpf );
+	}
+	return substr( $digitos, 0, 3 ) . '.' . substr( $digitos, 3, 3 ) . '.' . substr( $digitos, 6, 3 ) . '-' . substr( $digitos, 9, 2 );
+}
+
 /* =========================================================================
  * 2. FORÇA DE SENHA
  * ========================================================================= */

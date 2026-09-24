@@ -39,6 +39,19 @@ function ibdmar_admin_associado_save_handler() {
 		exit;
 	}
 
+	// 2026-09-24: CPF editado pelo painel segue a mesma regra do Cadastro do
+	// site (page-cadastro.php) — valida os dígitos verificadores e grava só
+	// os números. Antes era gravado exatamente como digitado (com ou sem
+	// pontos/traço), misturando formatos. Vazio continua permitido: nem todo
+	// associado antigo tem CPF registrado.
+	if ( '' !== $ibdmar_cpf ) {
+		if ( ! ibdmar_validar_cpf( $ibdmar_cpf ) ) {
+			wp_safe_redirect( home_url( '/administrativo/associados/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=cpf' ) );
+			exit;
+		}
+		$ibdmar_cpf = ibdmar_normalizar_cpf( $ibdmar_cpf );
+	}
+
 	wp_update_post(
 		array(
 			'ID'          => $ibdmar_post_id,

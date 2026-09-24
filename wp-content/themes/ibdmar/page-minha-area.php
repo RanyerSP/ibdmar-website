@@ -90,7 +90,7 @@ get_template_part(
 				</div>
 				<div>
 					<p class="ibdmar-minha-area__label"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></p>
-					<p class="ibdmar-minha-area__value"><?php echo $ibdmar_cpf ? esc_html( $ibdmar_cpf ) : '—'; ?></p>
+					<p class="ibdmar-minha-area__value"><?php echo $ibdmar_cpf ? esc_html( ibdmar_formatar_cpf( $ibdmar_cpf ) ) : '—'; ?></p>
 				</div>
 				<div>
 					<p class="ibdmar-minha-area__label"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></p>
