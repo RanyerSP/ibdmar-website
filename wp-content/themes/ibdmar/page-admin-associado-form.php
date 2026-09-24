@@ -66,7 +66,9 @@ get_header( 'blank' );
 
 		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/associados/' ) ); ?>">← <?php esc_html_e( 'Voltar para Associados', 'ibdmar' ); ?></a>
 
-		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+		<?php if ( isset( $_GET['ibdmar_erro'] ) && 'cpf' === $_GET['ibdmar_erro'] ) : ?>
+			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'CPF inválido. Confira os números digitados ou deixe o campo em branco.', 'ibdmar' ); ?></div>
+		<?php elseif ( isset( $_GET['ibdmar_erro'] ) ) : ?>
 			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome e tente novamente.', 'ibdmar' ); ?></div>
 		<?php endif; ?>
 
@@ -89,7 +91,7 @@ get_header( 'blank' );
 
 					<div class="ibdmar-admin__field">
 						<label for="ibdmar-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
-						<input type="text" id="ibdmar-cpf" name="cpf" value="<?php echo esc_attr( $ibdmar_cpf ); ?>">
+						<input type="text" id="ibdmar-cpf" name="cpf" value="<?php echo esc_attr( ibdmar_formatar_cpf( $ibdmar_cpf ) ); ?>" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
 					</div>
 
 					<div class="ibdmar-admin__field">
