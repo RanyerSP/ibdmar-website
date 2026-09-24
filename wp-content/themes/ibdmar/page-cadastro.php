@@ -129,29 +129,38 @@ get_template_part(
 
 			<form class="ibdmar-login-card__form" method="post" action="">
 				<?php wp_nonce_field( 'ibdmar_cadastro', 'ibdmar_cadastro_nonce' ); ?>
+				<?php
+				/*
+				 * 2026-09-24: atributos pro celular preencher e digitar mais fácil —
+				 * autocomplete (name/email/tel) deixa o navegador sugerir os dados já
+				 * salvos; "new-password" faz o gerenciador de senhas oferecer uma
+				 * senha forte e salvá-la; CPF abre o teclado numérico (inputmode) e
+				 * não é sugerido pelo navegador (dado sensível, autocomplete off).
+				 */
+				?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-cadastro-nome" name="nome" required autofocus>
+					<input type="text" id="ibdmar-cadastro-nome" name="nome" autocomplete="name" required autofocus>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-					<input type="email" id="ibdmar-cadastro-email" name="email" placeholder="seu@email.com" required>
+					<input type="email" id="ibdmar-cadastro-email" name="email" autocomplete="email" placeholder="seu@email.com" required>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
-					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone">
+					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone" autocomplete="tel">
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-cadastro-cpf" name="cpf">
+					<input type="text" id="ibdmar-cadastro-cpf" name="cpf" inputmode="numeric" autocomplete="off">
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
-					<input type="password" id="ibdmar-cadastro-senha" name="senha" placeholder="********" required>
+					<input type="password" id="ibdmar-cadastro-senha" name="senha" autocomplete="new-password" placeholder="********" required>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-confirmar"><?php esc_html_e( 'Confirmar senha', 'ibdmar' ); ?></label>
-					<input type="password" id="ibdmar-cadastro-confirmar" name="confirmar_senha" placeholder="********" required>
+					<input type="password" id="ibdmar-cadastro-confirmar" name="confirmar_senha" autocomplete="new-password" placeholder="********" required>
 				</div>
 				<label class="ibdmar-cadastro-terms">
 					<input type="checkbox" name="aceite_termos" value="1" required>

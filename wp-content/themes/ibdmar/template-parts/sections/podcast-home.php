@@ -108,7 +108,7 @@ $ibdmar_episodios = new WP_Query(
 							<?php if ( has_post_thumbnail() ) : ?>
 								<?php the_post_thumbnail( 'medium', array( 'class' => 'ibdmar-podcast-card__thumb-img' ) ); ?>
 							<?php else : ?>
-								<img src="<?php echo $ibdmar_podcast_cover; ?>" alt="" class="ibdmar-podcast-card__thumb-img ibdmar-podcast-card__thumb-img--capa-spotify">
+								<img src="<?php echo $ibdmar_podcast_cover; ?>" alt="" class="ibdmar-podcast-card__thumb-img ibdmar-podcast-card__thumb-img--capa-spotify" loading="lazy" decoding="async">
 							<?php endif; ?>
 							<span class="ibdmar-podcast-card__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</span>

@@ -38,12 +38,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 						 * círculo com transparência real nos cantos. O anterior (54×70,
 						 * não quadrado) era outro ícone (avião de papel), não o leão-marinho
 						 * que já é a marca real da newsletter há um tempo.
+						 *
+						 * 2026-09-24: aponta pra icon-proa-120.png (120×120px, 3× os
+						 * 40px exibidos — nítido em tela retina) em vez do original de
+						 * 353×353px/110 KB, que era baixado em toda página pra aparecer
+						 * pequeno. icon-proa.png fica no repo como arquivo-fonte.
 						 */
 						?>
 						<img
 							class="ibdmar-footer__newsletter-icon"
-							src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/icon-proa.png' ); ?>"
-							alt="" width="353" height="353"
+							src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/icon-proa-120.png' ); ?>"
+							alt="" width="120" height="120" loading="lazy" decoding="async"
 						>
 						<div>
 							<p class="ibdmar-footer__newsletter-title">
@@ -59,14 +64,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<div class="ibdmar-footer__field">
 							<label for="ibdmar-newsletter-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
 							<input
-								type="text" id="ibdmar-newsletter-nome" name="nome"
+								type="text" id="ibdmar-newsletter-nome" name="nome" autocomplete="name"
 								placeholder="<?php esc_attr_e( 'Nome completo', 'ibdmar' ); ?>" required
 							>
 						</div>
 						<div class="ibdmar-footer__field">
 							<label for="ibdmar-newsletter-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
 							<input
-								type="email" id="ibdmar-newsletter-email" name="email"
+								type="email" id="ibdmar-newsletter-email" name="email" autocomplete="email"
 								placeholder="<?php esc_attr_e( 'E-mail', 'ibdmar' ); ?>" required
 							>
 						</div>
@@ -85,7 +90,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<div class="ibdmar-footer__brand-lockup">
 						<img
 							src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-chip.png' ); ?>"
-							alt="" width="46" height="46"
+							alt="" width="46" height="46" loading="lazy" decoding="async"
 						>
 						<p class="ibdmar-footer__brand-name">IBDMAR | BILOS</p>
 					</div>

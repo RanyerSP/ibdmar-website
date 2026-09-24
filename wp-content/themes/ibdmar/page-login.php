@@ -121,14 +121,23 @@ get_template_part(
 
 			<form class="ibdmar-login-card__form" method="post" action="">
 				<?php wp_nonce_field( 'ibdmar_login', 'ibdmar_login_nonce' ); ?>
+				<?php
+				/*
+				 * 2026-09-24: o campo aceita e-mail ou nome de usuário (vai pra
+				 * user_login do wp_signon), por isso continua type="text" — mas
+				 * abre o teclado de e-mail (inputmode), sem maiúscula automática
+				 * nem corretor, e com autocomplete username/current-password o
+				 * gerenciador de senhas do celular preenche os dois campos.
+				 */
+				?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-login-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-login-email" name="email" placeholder="seu@email.com" required autofocus>
+					<input type="text" id="ibdmar-login-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com" required autofocus>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-login-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
 					<div class="ibdmar-login-card__password-wrap">
-						<input type="password" id="ibdmar-login-senha" name="senha" placeholder="********" required>
+						<input type="password" id="ibdmar-login-senha" name="senha" autocomplete="current-password" placeholder="********" required>
 						<button type="button" class="ibdmar-login-card__password-toggle" aria-label="<?php esc_attr_e( 'Mostrar senha', 'ibdmar' ); ?>" aria-pressed="false">
 							<?php echo ibdmar_icon( 'eye', array( 'size' => 18 ) ); ?>
 						</button>

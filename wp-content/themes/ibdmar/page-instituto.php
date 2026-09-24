@@ -185,11 +185,11 @@ get_template_part(
 				<?php wp_nonce_field( 'ibdmar_contato', 'ibdmar_contato_nonce' ); ?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-contato-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-contato-nome" name="nome" placeholder="<?php esc_attr_e( 'Nome completo', 'ibdmar' ); ?>" required>
+					<input type="text" id="ibdmar-contato-nome" name="nome" autocomplete="name" placeholder="<?php esc_attr_e( 'Nome completo', 'ibdmar' ); ?>" required>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-contato-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-					<input type="email" id="ibdmar-contato-email" name="email" placeholder="<?php esc_attr_e( 'E-mail', 'ibdmar' ); ?>" required>
+					<input type="email" id="ibdmar-contato-email" name="email" autocomplete="email" placeholder="<?php esc_attr_e( 'E-mail', 'ibdmar' ); ?>" required>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-contato-assunto"><?php esc_html_e( 'Assunto', 'ibdmar' ); ?></label>

@@ -40,7 +40,7 @@ $ibdmar_videos_query = new WP_Query(
 			<div class="ibdmar-section-videos__channel-info">
 				<img
 					src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-chip.png' ); ?>"
-					alt="" width="48" height="48"
+					alt="" width="48" height="48" loading="lazy" decoding="async"
 				>
 				<div>
 					<p class="ibdmar-section-videos__channel-name">IBDMAR BILOS</p>
