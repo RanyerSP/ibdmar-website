@@ -98,9 +98,22 @@
 	color: var(--ibdmar-footer-muted);
 }
 
+/* 2026-09-24 (áreas de toque): checkbox de 13×13px -> 20×20px, e a linha
+   do <label> (que também marca a caixa) com ~42px de altura tocável sem
+   mudar o espaçamento do formulário (padding + margem negativa). */
+.ibdmar-footer__consent {
+	padding-block: 12px;
+	margin-block: -12px;
+	cursor: pointer;
+}
+
 .ibdmar-footer__consent input {
-	margin-top: 2px;
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	margin: 0;
 	accent-color: var(--color-secondary);
+	cursor: pointer;
 }
 
 .ibdmar-btn--secondary {
@@ -237,6 +250,10 @@
 	font: var(--text-caption);
 	color: var(--ibdmar-footer-muted);
 	text-decoration: none;
+	/* Área de toque: ~42px de altura sem mudar o layout (ver
+	   .ibdmar-breadcrumb a em subpage.css). */
+	padding-block: 12px;
+	margin-block: -12px;
 }
 
 .ibdmar-footer__lgpd a:hover {

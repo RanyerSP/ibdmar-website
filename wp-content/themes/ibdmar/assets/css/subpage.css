@@ -79,6 +79,15 @@
 .ibdmar-breadcrumb a {
 	color: rgba(255, 255, 255, 0.85);
 	text-decoration: none;
+	/* 2026-09-24 (áreas de toque): o link tinha só ~18px de altura (a altura
+	   do texto), difícil de acertar com o dedo. padding-block aumenta a área
+	   clicável pra ~42px e o margin-block negativo desconta o mesmo valor —
+	   o link fica maior pro toque sem empurrar nada do layout. Mesmo truque
+	   usado nos outros links pequenos do tema (rodapé, "Esqueci minha senha",
+	   breadcrumb do artigo). */
+	display: inline-block;
+	padding-block: 12px;
+	margin-block: -12px;
 }
 
 .ibdmar-breadcrumb a:hover {
@@ -578,17 +587,22 @@
 }
 
 .ibdmar-login-card__password-wrap input {
-	padding-right: 40px;
+	padding-right: 48px;
 }
 
+/* 2026-09-24 (áreas de toque): o botão tinha o tamanho do ícone (18×18px).
+   Agora é um quadrado de 44×44px (mínimo recomendado pela WCAG 2.5.5)
+   encostado na borda direita do campo, com o ícone centralizado. */
 .ibdmar-login-card__password-toggle {
 	position: absolute;
 	top: 50%;
-	right: var(--sp-8);
+	right: 0;
 	transform: translateY(-50%);
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	width: 44px;
+	height: 44px;
 	background: none;
 	border: none;
 	padding: 0;
@@ -602,7 +616,12 @@
 
 .ibdmar-login-card__forgot {
 	display: block;
-	margin-bottom: var(--sp-24);
+	/* Área de toque: ~42px de altura sem mudar o espaçamento (ver
+	   .ibdmar-breadcrumb a). Os 12px de padding de baixo + margem de
+	   24px - 12px mantêm os mesmos 24px de antes até o botão Entrar. */
+	padding-block: 12px;
+	margin-top: -12px;
+	margin-bottom: calc(var(--sp-24) - 12px);
 	font: var(--text-caption);
 	color: var(--color-interactive-link);
 	text-decoration: none;
@@ -621,13 +640,25 @@
 	display: flex;
 	align-items: flex-start;
 	gap: var(--sp-8);
-	margin-bottom: var(--sp-24);
+	/* 2026-09-24 (áreas de toque): a linha do <label> (tocar no texto também
+	   marca a caixa) ganha ~42px de altura tocável; padding + margens
+	   negativas mantêm o mesmo espaçamento de antes (24px embaixo). */
+	padding-block: 12px;
+	margin-top: -12px;
+	margin-bottom: calc(var(--sp-24) - 12px);
 	font: var(--text-caption);
 	color: var(--color-text-secondary);
+	cursor: pointer;
 }
 
+/* Checkbox padrão do navegador tem 13×13px; aumentado pra 20×20px. */
 .ibdmar-cadastro-terms input {
-	margin-top: 3px;
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--color-secondary);
+	cursor: pointer;
 }
 
 .ibdmar-cadastro-terms a {
