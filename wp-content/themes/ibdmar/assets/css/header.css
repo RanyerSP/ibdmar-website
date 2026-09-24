@@ -291,6 +291,15 @@
 	.ibdmar-header__logo-inner {
 		row-gap: 0;
 	}
+
+	/* Hambúrguer (mobile e tablet): área de toque de 44×44px (mínimo
+	   recomendado pela WCAG 2.5.5) e encostado na margem direita, alinhado
+	   com o conteúdo abaixo. */
+	.ibdmar-header__toggle {
+		min-width: 44px;
+		min-height: 44px;
+		margin-right: calc(-1 * var(--sp-8));
+	}
 }
 
 .ibdmar-nav__list {
@@ -595,11 +604,20 @@
    não construir uma 3ª variante escura só pra essa faixa), com a logo um
    pouco menor pra não ficar apertada antes do nav virar hambúrguer. */
 @media (min-width: 768px) and (max-width: 1279px) {
+	/* 2026-09-24 (melhoria tablet): com o padding-block de 48px herdado do
+	   desktop (pensado pra equilibrar a logo de 100px ao lado do nav
+	   horizontal), a faixa da logo ficava com 165px e o header sticky
+	   inteiro com 200px — até 26% da tela de um iPad deitado, o tempo todo.
+	   Aqui não há nav horizontal pra equilibrar (só o hambúrguer), então a
+	   faixa fica compacta: logo de 56px (~320px de largura, ainda legível;
+	   antes 69px, escalada em 2026-09-05 na mesma proporção do desktop) e
+	   16px de respiro, header total de ~123px. */
+	.ibdmar-header__logo-inner {
+		padding-block: var(--sp-16);
+	}
+
 	.ibdmar-header__logo img {
-		/* 2026-09-05: mesma proporção do ajuste do desktop acima (67px→100px,
-		   ~1,49×) aplicada aqui (46px→69px), pra manter a logo com presença
-		   visual parecida nessa faixa também. */
-		height: 69px;
+		height: 56px;
 	}
 }
 
@@ -631,14 +649,6 @@
 	.ibdmar-header__logo-inner {
 		gap: 0 var(--sp-16);
 		padding-block: 12px;
-	}
-
-	/* Área de toque de 44×44px (mínimo recomendado pela WCAG 2.5.5) e
-	   encostado na margem direita, alinhado com o conteúdo abaixo. */
-	.ibdmar-header__toggle {
-		min-width: 44px;
-		min-height: 44px;
-		margin-right: calc(-1 * var(--sp-8));
 	}
 }
 
