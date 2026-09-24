@@ -528,3 +528,26 @@ msgstr "Panneau d'administration"
 
 msgid "Completar Cadastro"
 msgstr "Compléter l'inscription"
+
+# Menu (submenus Publicações/Associados), selo "Equipe" do header e meta description — 2026-09-24
+
+msgid "Benefícios e Associação"
+msgstr "Avantages et adhésion"
+
+msgid "Cadastro"
+msgstr "Inscription"
+
+msgid "Revista LACJLOS"
+msgstr "Revue LACJLOS"
+
+msgid "Equipe"
+msgstr "Équipe"
+
+msgid ""
+"O IBDMAR (BILOS) produz pesquisa e promove diálogo institucional "
+"sobre o Direito do Mar, unindo soberania, sustentabilidade e "
+"cooperação internacional."
+msgstr ""
+"L'IBDMAR (BILOS) produit de la recherche et favorise le dialogue "
+"institutionnel sur le droit de la mer, en conjuguant souveraineté, "
+"durabilité et coopération internationale."
