@@ -31,12 +31,71 @@ $ibdmar_admin_nav = array(
 	'config'    => array( 'label' => __( 'Configurações', 'ibdmar' ), 'url' => admin_url( 'options-general.php' ) ),
 );
 ?>
+<?php
+// Nome da seção atual: no celular o menu fica recolhido e é esta palavra que
+// diz onde a pessoa está, já que a lista de itens não está visível.
+$ibdmar_secao_atual = isset( $ibdmar_admin_nav[ $ibdmar_active ] )
+	? $ibdmar_admin_nav[ $ibdmar_active ]['label']
+	: __( 'Painel', 'ibdmar' );
+?>
 <aside class="ibdmar-admin__sidebar">
-	<p class="ibdmar-admin__wordmark"><?php esc_html_e( 'IBDMAR · ADMIN', 'ibdmar' ); ?></p>
-	<nav class="ibdmar-admin__nav">
-		<?php foreach ( $ibdmar_admin_nav as $ibdmar_slug => $ibdmar_item ) : ?>
-			<a class="ibdmar-admin__nav-item<?php echo $ibdmar_slug === $ibdmar_active ? ' is-active' : ''; ?>" href="<?php echo esc_url( $ibdmar_item['url'] ); ?>"><?php echo esc_html( $ibdmar_item['label'] ); ?></a>
-		<?php endforeach; ?>
-	</nav>
+	<?php
+	/*
+	 * <details> em vez de um botão com aria-expanded escrito à mão: o próprio
+	 * elemento já é um controle de divulgação para o leitor de tela, abre com
+	 * Enter/Espaço e funciona sem JavaScript nenhum.
+	 *
+	 * Nasce com "open" para que, sem JS, o menu continue como está hoje —
+	 * aberto e utilizável. O script logo abaixo o recolhe no celular.
+	 */
+	?>
+	<details class="ibdmar-admin__menu" id="ibdmar-admin-menu" open>
+		<summary class="ibdmar-admin__menu-toggle">
+			<span class="ibdmar-admin__wordmark"><?php esc_html_e( 'IBDMAR · ADMIN', 'ibdmar' ); ?></span>
+			<span class="ibdmar-admin__menu-estado">
+				<span class="ibdmar-admin__menu-secao"><?php echo esc_html( $ibdmar_secao_atual ); ?></span>
+				<?php echo ibdmar_icon( 'chevron-down', array( 'size' => 18, 'class' => 'ibdmar-admin__menu-seta' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</span>
+		</summary>
+
+		<nav class="ibdmar-admin__nav" aria-label="<?php esc_attr_e( 'Seções do Administrativo', 'ibdmar' ); ?>">
+			<?php foreach ( $ibdmar_admin_nav as $ibdmar_slug => $ibdmar_item ) : ?>
+				<a class="ibdmar-admin__nav-item<?php echo $ibdmar_slug === $ibdmar_active ? ' is-active' : ''; ?>"
+					href="<?php echo esc_url( $ibdmar_item['url'] ); ?>"
+					<?php echo $ibdmar_slug === $ibdmar_active ? 'aria-current="page"' : ''; ?>><?php echo esc_html( $ibdmar_item['label'] ); ?></a>
+			<?php endforeach; ?>
+		</nav>
+
+	</details>
+
+	<?php
+	/*
+	 * "Sair" fica FORA do <details>, como irmão dele: o navegador embrulha o
+	 * conteúdo do <details> num slot interno, e de dentro dele nenhum filho
+	 * consegue esticar até o rodapé da barra. Como irmão, o flex:1 do
+	 * <details> empurra o "Sair" para baixo no desktop; no celular o CSS o
+	 * esconde enquanto o menu está fechado.
+	 */
+	?>
 	<a class="ibdmar-admin__nav-item ibdmar-admin__nav-item--exit" href="<?php echo esc_url( wp_logout_url( home_url( '/administrativo/' ) ) ); ?>"><?php esc_html_e( 'Sair', 'ibdmar' ); ?></a>
+	<script>
+	/*
+	 * Recolhe o menu no celular. Fica aqui, logo depois do <details>, e não no
+	 * rodapé: assim roda enquanto a página ainda está sendo lida, antes da
+	 * primeira pintura. No rodapé o menu apareceria aberto e piscaria fechado
+	 * a cada carregamento de página.
+	 */
+	( function () {
+		var menu = document.getElementById( 'ibdmar-admin-menu' );
+		if ( ! menu || ! window.matchMedia ) {
+			return;
+		}
+		var estreito = window.matchMedia( '(max-width: 767px)' );
+		function ajustar() {
+			menu.open = ! estreito.matches;
+		}
+		ajustar();
+		estreito.addEventListener( 'change', ajustar );
+	} )();
+	</script>
 </aside>

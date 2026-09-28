@@ -133,9 +133,36 @@ body {
 }
 
 .ibdmar-admin__wordmark {
-	margin: 0 0 var(--sp-32);
 	font: var(--text-body-emphasis);
 	color: var(--color-text-heading);
+}
+
+/* O <details> herda o papel de coluna que era da própria <aside>, para o
+   "Sair" continuar empurrado para o rodapé pelo flex:1 da <nav>. */
+.ibdmar-admin__menu {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+}
+
+.ibdmar-admin__menu-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-16);
+	margin-bottom: var(--sp-32);
+	/* Tira o triângulo padrão: a seta é o chevron do design system. */
+	list-style: none;
+	cursor: default;
+}
+
+.ibdmar-admin__menu-toggle::-webkit-details-marker {
+	display: none;
+}
+
+/* No desktop o menu está sempre aberto e o resumo é só o wordmark. */
+.ibdmar-admin__menu-estado {
+	display: none;
 }
 
 .ibdmar-admin__nav {
@@ -1074,7 +1101,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.ibdmar-media__box {
+	.ibdmar-media__box,
+	.ibdmar-admin__menu-seta {
 		transition: none;
 	}
 }
@@ -1186,8 +1214,90 @@ body {
 		flex-direction: column;
 	}
 
+	/* -----------------------------------------------------------------
+	   Menu no celular: antes a barra lateral virava uma pilha de 14 itens
+	   (~700px) acima do conteúdo, em toda página do painel — era preciso
+	   rolar o menu inteiro para chegar no título da tela. Agora ela é uma
+	   barra fina, grudada no topo, com o nome da seção atual e um botão
+	   que abre a lista.
+	   ----------------------------------------------------------------- */
 	.ibdmar-admin__sidebar {
 		flex: none;
+		position: sticky;
+		top: 0;
+		z-index: 20;
+		padding: var(--sp-8) var(--sp-16);
+		border-bottom: 1px solid var(--color-border-default);
+	}
+
+	.ibdmar-admin__menu-toggle {
+		min-height: 44px;
+		margin-bottom: 0;
+		padding: var(--sp-4) var(--sp-8);
+		border-radius: 6px;
+		cursor: pointer;
+	}
+
+	.ibdmar-admin__menu-toggle:hover {
+		background: color-mix(in srgb, var(--color-brand-primary-light) 50%, transparent);
+	}
+
+	/* O <summary> recebe o foco do teclado; sem isto o anel não apareceria
+	   porque o base.css só cobre a/button/input. */
+	.ibdmar-admin__menu-toggle:focus-visible {
+		outline: 2px solid var(--color-interactive-focus);
+		outline-offset: 2px;
+	}
+
+	.ibdmar-admin__menu-estado {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-8);
+		color: var(--color-text-secondary);
+		font: var(--text-caption);
+	}
+
+	/* Com o menu fechado, é esta palavra que diz em que seção a pessoa está. */
+	.ibdmar-admin__menu-secao {
+		font-weight: 600;
+		color: var(--color-brand-primary);
+	}
+
+	.ibdmar-admin__menu-seta {
+		transition: transform 150ms ease;
+	}
+
+	.ibdmar-admin__menu[open] .ibdmar-admin__menu-seta {
+		transform: rotate(180deg);
+	}
+
+	.ibdmar-admin__menu[open] .ibdmar-admin__nav {
+		margin-top: var(--sp-8);
+	}
+
+	/* A lista aberta empurra o conteúdo, como qualquer sanfona. A primeira
+	   versão limitava a altura com overflow próprio, mas isso criava uma
+	   área de rolagem dentro da página (ruim no toque) e cortava o último
+	   item pela metade, o que parecia defeito. */
+	.ibdmar-admin__nav-item {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+	}
+
+	/* "Sair" só aparece com o menu aberto — fechado, a barra mostra apenas o
+	   nome da seção e o botão. O seletor de irmão consegue ler o estado do
+	   <details> porque o link vem logo depois dele no HTML. */
+	.ibdmar-admin__menu:not( [open] ) ~ .ibdmar-admin__nav-item--exit {
+		display: none;
+	}
+
+	/* "Sair" não é uma seção: separado do resto por uma linha. */
+	.ibdmar-admin__nav-item--exit {
+		margin-top: var(--sp-8);
+		padding-top: var(--sp-8);
+		border-top: 1px solid var(--color-border-default);
+		border-radius: 0;
 	}
 
 	.ibdmar-admin__main {
