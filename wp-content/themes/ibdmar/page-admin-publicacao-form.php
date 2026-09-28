@@ -103,7 +103,7 @@ get_header( 'blank' );
 							<?php else : ?>
 								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
 							<?php endif; ?>
-							<input type="file" name="capa" accept="image/*" id="ibdmar-capa-input">
+							<input type="file" name="capa" accept="image/*" id="ibdmar-capa-input" data-ibdmar-preview="off">
 						</div>
 					</div>
 

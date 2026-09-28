@@ -50,6 +50,35 @@ function ibdmar_enqueue_assets() {
 			wp_enqueue_style( $handle, get_template_directory_uri() . $path, $last_handle ? array( $last_handle ) : array(), ibdmar_asset_version( $path ) );
 			$last_handle = $handle;
 		}
+
+		// Pré-visualização da imagem escolhida nos formulários (capa, avatar,
+		// logo, galeria…). Só nas telas de formulário — as listagens não têm
+		// campo de arquivo. Ver assets/js/admin-upload-preview.js.
+		$ibdmar_admin_form_templates = array(
+			'page-admin-noticia-form.php',
+			'page-admin-publicacao-form.php',
+			'page-admin-podcast-form.php',
+			'page-admin-evento-form.php',
+			'page-admin-rede-form.php',
+			'page-admin-associado-form.php',
+			'page-admin-institucional-form.php',
+		);
+		if ( is_page_template( $ibdmar_admin_form_templates ) ) {
+			wp_enqueue_script(
+				'ibdmar-admin-upload-preview',
+				get_template_directory_uri() . '/assets/js/admin-upload-preview.js',
+				array(),
+				ibdmar_asset_version( '/assets/js/admin-upload-preview.js' ),
+				true
+			);
+			wp_localize_script(
+				'ibdmar-admin-upload-preview',
+				'ibdmarUploadPreview',
+				array(
+					'label' => __( 'Pré-visualização do arquivo escolhido (ainda não salvo)', 'ibdmar' ),
+				)
+			);
+		}
 		return;
 	}
 

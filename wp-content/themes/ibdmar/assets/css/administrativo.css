@@ -634,6 +634,53 @@ body {
 	font: var(--text-caption);
 }
 
+/* [hidden] precisa de reforço aqui: o display:block/inline das regras acima
+   ganha do estilo padrão do navegador. Usado por assets/js/admin-upload-preview.js
+   pra esconder a imagem salva enquanto a nova está em pré-visualização. */
+.ibdmar-admin__upload-preview[hidden],
+.ibdmar-admin__upload-placeholder[hidden] {
+	display: none;
+}
+
+/* Pré-visualização local do arquivo recém-escolhido (antes de salvar) —
+   montada em JS por assets/js/admin-upload-preview.js em todo campo de
+   imagem do Administrativo. */
+.ibdmar-admin__upload-new {
+	margin-bottom: var(--sp-12);
+}
+
+.ibdmar-admin__upload-new-label {
+	margin: 0 0 var(--sp-8);
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__upload-new-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-8);
+	justify-content: center;
+}
+
+.ibdmar-admin__upload-new-img {
+	max-width: 100%;
+	max-height: 180px;
+	border-radius: 6px;
+	border: 1px solid var(--color-border-default);
+	background: var(--color-brand-primary-light);
+	object-fit: contain;
+}
+
+.ibdmar-admin__upload-new-file {
+	max-width: 100%;
+	padding: var(--sp-8) var(--sp-12);
+	border-radius: 6px;
+	background: var(--color-background-subtle);
+	color: var(--color-text-primary);
+	font: var(--text-caption);
+	overflow-wrap: anywhere;
+}
+
 .ibdmar-admin__message-body {
 	margin: 0;
 	padding: var(--sp-16);
