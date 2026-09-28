@@ -17,7 +17,20 @@ if ( ! $ibdmar_card_post instanceof WP_Post ) {
 <article class="ibdmar-card-noticia">
 	<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>" class="ibdmar-card-noticia__media">
 		<?php if ( has_post_thumbnail( $ibdmar_card_post ) ) : ?>
-			<?php echo get_the_post_thumbnail( $ibdmar_card_post, 'ibdmar-card' ); ?>
+			<?php
+			// Fotos de pauta normais são horizontais e o corte centralizado (padrão)
+			// funciona bem. Artes/pôsteres verticais (comuns quando a imagem vem de
+			// divulgação no WhatsApp) têm o título perto do topo — corte centralizado
+			// mostra só uma faixa do meio e some com o título. Detecta pela proporção
+			// do arquivo original e ajusta o enquadramento só nesses casos.
+			$ibdmar_card_thumb_classes = 'attachment-ibdmar-card size-ibdmar-card wp-post-image';
+			$ibdmar_card_thumb_id      = get_post_thumbnail_id( $ibdmar_card_post );
+			$ibdmar_card_thumb_full    = $ibdmar_card_thumb_id ? wp_get_attachment_image_src( $ibdmar_card_thumb_id, 'full' ) : false;
+			if ( $ibdmar_card_thumb_full && $ibdmar_card_thumb_full[2] > $ibdmar_card_thumb_full[1] ) {
+				$ibdmar_card_thumb_classes .= ' ibdmar-card-noticia__media-img--portrait';
+			}
+			echo get_the_post_thumbnail( $ibdmar_card_post, 'ibdmar-card', array( 'class' => $ibdmar_card_thumb_classes ) );
+			?>
 		<?php else : ?>
 			<span class="ibdmar-card-noticia__media-placeholder" aria-hidden="true"></span>
 		<?php endif; ?>
