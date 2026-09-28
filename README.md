@@ -82,9 +82,16 @@ O acesso do servidor ao GitHub é via uma Deploy Key **somente leitura**
 cadastrada no repo (`Settings → Deploy keys`), compartilhada entre quem tiver
 acesso SSH à conta — não precisa de uma por pessoa.
 
-Deploy é sempre manual (não há webhook/CI disparando em cada push): rodar só
-depois de testar no Local e ter confirmação, mesmo checkpoint que o resto do
-fluxo de mudanças de frontend já segue.
+Desde o PR #4 esse comando **também roda sozinho**: o workflow
+`.github/workflows/deploy-homolog.yml` executa o mesmo `~/deploy-homolog.sh` a
+cada push na `main`, e sob demanda pelo "Run workflow" na aba Actions. O
+comando manual acima continua válido para rodar o deploy fora de um push.
+
+Isso mudou o ponto de checagem, e vale ter claro: **não há mais nenhum passo
+manual entre mesclar e publicar em homolog — mesclar um PR na `main`
+publica.** Testar no Local deixou de ser "antes de rodar o deploy" e passou a
+ser antes do merge. É a única barreira de qualidade do projeto, porque o
+repositório não tem CI de teste: o único workflow é o de deploy.
 
 Páginas novas do WordPress (quando um novo template de admin precisa de rota)
 podem ser criadas em lote via REST API (`wp/v2/pages`) usando o nonce
