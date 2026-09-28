@@ -80,7 +80,7 @@ get_header( 'blank' );
 					</div>
 
 					<div class="ibdmar-admin__field">
-						<label for="ibdmar-conteudo"><?php esc_html_e( 'Texto completo', 'ibdmar' ); ?></label>
+						<label for="ibdmar_conteudo"><?php esc_html_e( 'Texto completo', 'ibdmar' ); ?></label>
 						<?php
 						wp_editor(
 							$ibdmar_conteudo,
@@ -97,17 +97,23 @@ get_header( 'blank' );
 				</div>
 
 				<div class="ibdmar-admin__form-col-meta">
-					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
-						<div class="ibdmar-admin__upload">
-							<?php if ( $ibdmar_capa_id ) : ?>
-								<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
-							<?php else : ?>
-								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
-							<?php endif; ?>
-							<input type="file" name="capa" accept="image/*">
-						</div>
-					</div>
+					<?php
+					// Proporção do card de notícia: 464x180 com corte duro no
+					// upload (add_image_size 'ibdmar-card', inc/setup.php).
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'          => 'capa',
+							'label'         => __( 'Capa', 'ibdmar' ),
+							'attachment_id' => $ibdmar_capa_id,
+							'ratio'         => '464/180',
+							'min_w'         => 464,
+							'min_h'         => 180,
+							'destino'       => __( 'Card de notícia na Home e em /noticias/ — faixa de 464 × 180 px', 'ibdmar' ),
+						)
+					);
+					?>
 
 					<div class="ibdmar-admin__field">
 						<label for="ibdmar-categoria"><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></label>

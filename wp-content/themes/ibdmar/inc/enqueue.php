@@ -75,7 +75,23 @@ function ibdmar_enqueue_assets() {
 				'ibdmar-admin-upload-preview',
 				'ibdmarUploadPreview',
 				array(
-					'label' => __( 'Pré-visualização do arquivo escolhido (ainda não salvo)', 'ibdmar' ),
+					// Teto real deste servidor: o JS avisa antes de enviar, em
+					// vez de o arquivo sumir em silêncio no upload.
+					'maxUpload'       => wp_max_upload_size(),
+					'novaImagem'      => __( 'Nova imagem — ainda não salva', 'ibdmar' ),
+					'novasImagens'    => __( 'Novas imagens — ainda não salvas', 'ibdmar' ),
+					'arquivos'        => __( 'arquivos', 'ibdmar' ),
+					'selecionado'     => __( 'Arquivo escolhido (ainda não salvo)', 'ibdmar' ),
+					'removida'        => __( 'Seleção cancelada. A imagem salva foi mantida.', 'ibdmar' ),
+					'verInteira'      => __( 'Ver imagem inteira', 'ibdmar' ),
+					'verRecorte'      => __( 'Ver só o recorte', 'ibdmar' ),
+					'naoImagem'       => __( 'Esse arquivo não é uma imagem. Envie JPG, PNG ou WebP.', 'ibdmar' ),
+					'algunsRecusados' => __( 'Alguns arquivos foram ignorados por não serem imagens.', 'ibdmar' ),
+					'avisoOk'         => __( 'Tamanho e proporção adequados para este espaço.', 'ibdmar' ),
+					'avisoPequena'    => __( 'A imagem tem %s e o site precisa de pelo menos %s — vai sair borrada.', 'ibdmar' ),
+					'avisoCorte'      => __( 'O recorte do site vai descartar cerca de %s da imagem. Confira em "Ver imagem inteira" se nada importante sai.', 'ibdmar' ),
+					'avisoPeso'       => __( 'O arquivo tem %s. Acima de 2 MB a página fica lenta no celular.', 'ibdmar' ),
+					'avisoTeto'       => __( 'O arquivo tem %s e o servidor aceita no máximo %s. Reduza a imagem antes de salvar — do jeito que está, ela não será enviada.', 'ibdmar' ),
 				)
 			);
 		}

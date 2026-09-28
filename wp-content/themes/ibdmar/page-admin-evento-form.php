@@ -112,7 +112,7 @@ get_header( 'blank' );
 					</div>
 
 					<div class="ibdmar-admin__field">
-						<label for="ibdmar-conteudo"><?php esc_html_e( 'Texto completo', 'ibdmar' ); ?></label>
+						<label for="ibdmar_conteudo"><?php esc_html_e( 'Texto completo', 'ibdmar' ); ?></label>
 						<?php
 						wp_editor(
 							$ibdmar_conteudo,
@@ -149,17 +149,23 @@ get_header( 'blank' );
 				</div>
 
 				<div class="ibdmar-admin__form-col-meta">
-					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
-						<div class="ibdmar-admin__upload">
-							<?php if ( $ibdmar_capa_id ) : ?>
-								<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
-							<?php else : ?>
-								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
-							<?php endif; ?>
-							<input type="file" name="capa" accept="image/*">
-						</div>
-					</div>
+					<?php
+					// Card do congresso: 260x160 (.ibdmar-congress-row__media,
+					// assets/css/eventos.css), origem em 2x.
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'          => 'capa',
+							'label'         => __( 'Capa', 'ibdmar' ),
+							'attachment_id' => $ibdmar_capa_id,
+							'ratio'         => '260/160',
+							'min_w'         => 520,
+							'min_h'         => 320,
+							'destino'       => __( 'Card do congresso em /eventos/ — 260 × 160 px', 'ibdmar' ),
+						)
+					);
+					?>
 
 					<div class="ibdmar-admin__field">
 						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>
@@ -190,12 +196,25 @@ get_header( 'blank' );
 					<input type="hidden" name="evento_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
 					<?php wp_nonce_field( 'ibdmar_admin_evento_foto_upload_' . $ibdmar_post_id, 'ibdmar_admin_evento_foto_nonce' ); ?>
 
-					<div class="ibdmar-admin__field">
-						<div class="ibdmar-admin__upload">
-							<input type="file" name="fotos[]" accept="image/*" multiple>
-							<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Pode selecionar várias imagens de uma vez.', 'ibdmar' ); ?></p>
-						</div>
-					</div>
+					<?php
+					// Grade de fotos da página do evento: 266x180
+					// (.ibdmar-photo-grid__img, assets/css/eventos.css).
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'      => 'fotos[]',
+							'label'     => __( 'Fotos', 'ibdmar' ),
+							'ratio'     => '266/180',
+							'min_w'     => 532,
+							'min_h'     => 360,
+							'multiple'  => true,
+							'destino'   => __( 'Grade de fotos da página do congresso — 266 × 180 px cada', 'ibdmar' ),
+							'hint'      => __( 'Pode selecionar várias imagens de uma vez.', 'ibdmar' ),
+							'frame_max' => '260px',
+						)
+					);
+					?>
 
 					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary"><?php esc_html_e( 'Enviar fotos', 'ibdmar' ); ?></button>
 				</form>
@@ -230,7 +249,8 @@ get_header( 'blank' );
 
 					<div class="ibdmar-admin__field">
 						<div class="ibdmar-admin__upload">
-							<input type="file" name="doc_arquivo" accept="application/pdf">
+							<input type="file" name="doc_arquivo" accept="application/pdf" id="ibdmar-doc-arquivo">
+							<label class="ibdmar-admin__upload-btn" for="ibdmar-doc-arquivo"><?php esc_html_e( 'Escolher PDF', 'ibdmar' ); ?></label>
 						</div>
 					</div>
 
@@ -280,12 +300,25 @@ get_header( 'blank' );
 						<input type="text" id="ibdmar-colab-nome" name="colab_nome" placeholder="<?php esc_attr_e( 'Ex.: CONPEDI', 'ibdmar' ); ?>">
 					</div>
 
-					<div class="ibdmar-admin__field">
-						<div class="ibdmar-admin__upload">
-							<input type="file" name="colab_logo" accept="image/*">
-							<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Logo, opcional.', 'ibdmar' ); ?></p>
-						</div>
-					</div>
+					<?php
+					// Logo do parceiro: caixa de 90px de altura com
+					// object-fit:contain (.ibdmar-evento-colab-card__logo) —
+					// a logo inteira aparece, sem corte.
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'      => 'colab_logo',
+							'label'     => __( 'Logo do parceiro', 'ibdmar' ),
+							'ratio'     => '220/90',
+							'fit'       => 'contain',
+							'min_w'     => 220,
+							'min_h'     => 90,
+							'destino'   => __( 'Logo na página do congresso — faixa de 90 px de altura, sem corte (a logo inteira aparece)', 'ibdmar' ),
+							'hint'      => __( 'Opcional. Fundo transparente (PNG) fica melhor.', 'ibdmar' ),
+						)
+					);
+					?>
 
 					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary"><?php esc_html_e( 'Adicionar colaboração', 'ibdmar' ); ?></button>
 				</form>

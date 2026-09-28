@@ -73,17 +73,25 @@ get_header( 'blank' );
 				</div>
 
 				<div class="ibdmar-admin__form-col-meta">
-					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Avatar / logo', 'ibdmar' ); ?></label>
-						<div class="ibdmar-admin__upload">
-							<?php if ( $ibdmar_avatar_id ) : ?>
-								<?php echo wp_get_attachment_image( $ibdmar_avatar_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
-							<?php else : ?>
-								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
-							<?php endif; ?>
-							<input type="file" name="avatar" accept="image/*">
-						</div>
-					</div>
+					<?php
+					// Avatar redondo de 48px na Rede Internacional
+					// (.ibdmar-rede-card__avatar, assets/css/rede.css).
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'          => 'avatar',
+							'label'         => __( 'Avatar / logo', 'ibdmar' ),
+							'attachment_id' => $ibdmar_avatar_id,
+							'ratio'         => '1/1',
+							'shape'         => 'circle',
+							'min_w'         => 96,
+							'min_h'         => 96,
+							'destino'       => __( 'Avatar em /rede/ — círculo de 48 px; o que ficar fora do círculo não aparece', 'ibdmar' ),
+							'frame_max'     => '132px',
+						)
+					);
+					?>
 
 					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__form-submit"><?php esc_html_e( 'Salvar', 'ibdmar' ); ?></button>
 				</div>

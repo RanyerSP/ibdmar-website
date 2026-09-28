@@ -127,14 +127,15 @@ get_header( 'blank' );
 					</div>
 
 					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Comprovante de pagamento', 'ibdmar' ); ?></label>
+						<label for="ibdmar-comprovante"><?php esc_html_e( 'Comprovante de pagamento', 'ibdmar' ); ?></label>
 						<div class="ibdmar-admin__upload">
 							<?php if ( $ibdmar_comprovante ) : ?>
 								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( $ibdmar_comprovante['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( basename( $ibdmar_comprovante['url'] ) ); ?></a></p>
 							<?php else : ?>
 								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhum comprovante anexado', 'ibdmar' ); ?></span>
 							<?php endif; ?>
-							<input type="file" name="comprovante">
+							<input type="file" name="comprovante" accept="image/*,application/pdf" id="ibdmar-comprovante">
+							<label class="ibdmar-admin__upload-btn" for="ibdmar-comprovante"><?php esc_html_e( 'Escolher arquivo', 'ibdmar' ); ?></label>
 						</div>
 						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'O associado só vê o botão "Baixar comprovante" na Minha Área quando este campo estiver preenchido.', 'ibdmar' ); ?></p>
 					</div>
