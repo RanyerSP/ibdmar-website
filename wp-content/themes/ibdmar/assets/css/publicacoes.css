@@ -35,19 +35,14 @@
 	display: block;
 }
 
-.ibdmar-book-card__media img,
+/* Caixa 3:4 (card compacto, pedido do Ranyer em 2026-09-17). Desde
+   2026-09-28 a capa aparece inteira, com respiro, sobre o desfocado dela
+   mesma (inc/moldura.php, variante 'pad') — antes o cover cortava uma fatia
+   do topo. O placeholder mantém a mesma caixa. */
 .ibdmar-book-card__placeholder {
-	/* 2026-09-17: era height:300px fixo — achatava a capa (proporção real de
-	   livro, ~2:3) numa faixa baixa e larga, cortando título/autor da capa.
-	   Ajustado pra 3:4 (card mais compacto, pedido do Ranyer) com
-	   object-position:bottom — corta só uma fatia do topo (a parte
-	   decorativa da foto, sem texto) e mantém título/autor/logo (que ficam
-	   na metade de baixo da capa) sempre visíveis inteiros. */
 	display: block;
 	width: 100%;
 	aspect-ratio: 3 / 4;
-	object-fit: cover;
-	object-position: center bottom;
 	background: var(--color-brand-primary-light);
 }
 
@@ -118,12 +113,11 @@
 	overflow: hidden;
 }
 
-.ibdmar-episode-row__thumb img {
+/* Moldura de imagem inteira (inc/moldura.php) atrás do botão de play.
+   'thumbnail' (150x150, cortado) deu lugar a um tamanho sem corte. */
+.ibdmar-episode-row__moldura {
 	position: absolute;
 	inset: 0;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
 }
 
 .ibdmar-episode-row__play {

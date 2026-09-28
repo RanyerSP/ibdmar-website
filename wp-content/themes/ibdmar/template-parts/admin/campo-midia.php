@@ -1,19 +1,18 @@
 <?php
 /**
- * Campo de mídia do Administrativo — upload com pré-visualização no recorte real.
+ * Campo de mídia do Administrativo — upload com pré-visualização fiel ao site.
  *
  * Substitui o bloco .ibdmar-admin__upload repetido em cada formulário. A ideia
  * central: a pré-visualização não serve pra provar que um arquivo foi
- * escolhido, e sim pra mostrar O RECORTE que o site público vai aplicar —
- * que é justamente o que já deu errado aqui antes (ver o comentário em
- * template-parts/components/card-noticia.php sobre pôster vertical perdendo o
- * título no corte duro de 'ibdmar-card', 464x180).
+ * escolhido, e sim pra mostrar COMO o site público vai exibir a imagem.
  *
- * Por isso cada campo declara a proporção real da caixa onde a imagem vai
- * aparecer no site (medida na CSS pública, ver tabela em DESIGN-ADMIN.md) e o
- * tamanho mínimo em pixels. O JS (assets/js/admin-upload-preview.js) lê esses
- * data-* e avisa quando a imagem é pequena demais ou quando o recorte vai
- * cortar muita coisa.
+ * Desde 2026-09-28 as imagens de conteúdo aparecem sempre inteiras, na
+ * moldura com fundo desfocado (inc/moldura.php + assets/css/moldura.css) — e
+ * a pré-visualização usa essas mesmas classes. Cada campo declara a proporção
+ * real da caixa no site, a largura dela em px (para a prévia mostrar menor,
+ * na mesma escala, uma imagem que o site não vai esticar) e o tamanho ideal
+ * em pixels (2x, para tela retina). O JS (assets/js/admin-upload-preview.js)
+ * lê esses data-* e diz se a imagem vai ficar nítida naquele espaço.
  *
  * Sem JavaScript continua sendo um <input type="file"> comum que funciona.
  *
@@ -22,12 +21,16 @@
  *   @type string $label       Rótulo do campo.
  *   @type int    $attachment_id  Anexo já salvo, se houver.
  *   @type string $ratio       Proporção da caixa pública, ex.: '464/180'.
- *   @type string $fit         'cover' (padrão) ou 'contain' (logos).
- *   @type string $shape       'rect' (padrão) ou 'circle' (avatares).
- *   @type string $position    object-position do recorte, igual ao do site
- *                             (ex.: 'center bottom' na capa de livro).
- *   @type int    $min_w       Largura mínima recomendada, em px.
- *   @type int    $min_h       Altura mínima recomendada, em px.
+ *   @type string $fit         'inteira' (padrão: moldura com desfocado),
+ *                             'contain' (logos, sem desfocado) ou 'cover'
+ *                             (só avatar em círculo, que corta por natureza).
+ *   @type string $variant     '' ou 'pad' (respiro em volta — capa de livro).
+ *   @type string $shape       'rect' (padrão) ou 'circle' (avatares — implica
+ *                             fit 'cover').
+ *   @type string $position    object-position do corte (só fit 'cover').
+ *   @type int    $largura     Largura da caixa no site, em px (desktop).
+ *   @type int    $min_w       Largura ideal, em px (2x da caixa).
+ *   @type int    $min_h       Altura ideal, em px (2x da caixa).
  *   @type string $destino     Onde a imagem aparece, em português claro.
  *   @type string $hint        Texto auxiliar extra.
  *   @type bool   $multiple    Permite várias imagens.
@@ -46,9 +49,11 @@ $ibdmar_m = wp_parse_args(
 		'label'         => '',
 		'attachment_id' => 0,
 		'ratio'         => '3/2',
-		'fit'           => 'cover',
+		'fit'           => 'inteira',
+		'variant'       => '',
 		'shape'         => 'rect',
 		'position'      => 'center',
+		'largura'       => 0,
 		'min_w'         => 0,
 		'min_h'         => 0,
 		'destino'       => '',
@@ -62,8 +67,13 @@ if ( ! $ibdmar_m['name'] ) {
 	return;
 }
 
+if ( 'circle' === $ibdmar_m['shape'] ) {
+	$ibdmar_m['fit'] = 'cover';
+}
+
 $ibdmar_m_id      = 'ibdmar-midia-' . sanitize_key( str_replace( array( '[', ']' ), '', $ibdmar_m['name'] ) );
 $ibdmar_m_img     = $ibdmar_m['attachment_id'] ? wp_get_attachment_image_url( $ibdmar_m['attachment_id'], 'large' ) : '';
+$ibdmar_m_full    = $ibdmar_m['attachment_id'] ? wp_get_attachment_image_src( $ibdmar_m['attachment_id'], 'full' ) : false;
 $ibdmar_m_tem_img = (bool) $ibdmar_m_img;
 ?>
 <div class="ibdmar-media<?php echo $ibdmar_m_tem_img ? ' has-file' : ''; ?>"
@@ -71,6 +81,8 @@ $ibdmar_m_tem_img = (bool) $ibdmar_m_img;
 	data-ratio="<?php echo esc_attr( $ibdmar_m['ratio'] ); ?>"
 	data-fit="<?php echo esc_attr( $ibdmar_m['fit'] ); ?>"
 	data-position="<?php echo esc_attr( $ibdmar_m['position'] ); ?>"
+	data-variant="<?php echo esc_attr( $ibdmar_m['variant'] ); ?>"
+	data-largura="<?php echo esc_attr( (int) $ibdmar_m['largura'] ); ?>"
 	data-min-w="<?php echo esc_attr( (int) $ibdmar_m['min_w'] ); ?>"
 	data-min-h="<?php echo esc_attr( (int) $ibdmar_m['min_h'] ); ?>"
 	style="--ibdmar-media-ratio: <?php echo esc_attr( $ibdmar_m['ratio'] ); ?>; --ibdmar-media-max: <?php echo esc_attr( $ibdmar_m['frame_max'] ); ?>; --ibdmar-media-position: <?php echo esc_attr( $ibdmar_m['position'] ); ?>;">
@@ -86,7 +98,13 @@ $ibdmar_m_tem_img = (bool) $ibdmar_m_img;
 	<div class="ibdmar-media__box" data-ibdmar-dropzone>
 		<div class="ibdmar-media__frames" data-ibdmar-frames>
 			<div class="ibdmar-media__frame ibdmar-media__frame--<?php echo esc_attr( $ibdmar_m['shape'] ); ?>" data-fit="<?php echo esc_attr( $ibdmar_m['fit'] ); ?>">
-				<?php if ( $ibdmar_m_tem_img ) : ?>
+				<?php if ( $ibdmar_m_tem_img && 'inteira' === $ibdmar_m['fit'] ) : ?>
+					<?php // Mesma marcação da moldura pública; o JS aplica o teto de ampliação na escala da prévia. ?>
+					<?php $ibdmar_m_solida = ibdmar_imagem_tem_transparencia( $ibdmar_m['attachment_id'] ); ?>
+					<span class="ibdmar-moldura<?php echo 'pad' === $ibdmar_m['variant'] ? ' ibdmar-moldura--pad' : ''; ?><?php echo $ibdmar_m_solida ? ' ibdmar-moldura--solida' : ''; ?>" style="<?php echo $ibdmar_m_solida ? '' : esc_attr( "--ibdmar-moldura-fundo:url('" . esc_url( $ibdmar_m_img ) . "')" ); ?>">
+						<img class="ibdmar-moldura__img" src="<?php echo esc_url( $ibdmar_m_img ); ?>" alt=""<?php echo $ibdmar_m_full ? ' data-nat-w="' . (int) $ibdmar_m_full[1] . '" data-nat-h="' . (int) $ibdmar_m_full[2] . '"' : ''; ?>>
+					</span>
+				<?php elseif ( $ibdmar_m_tem_img ) : ?>
 					<img class="ibdmar-media__img" src="<?php echo esc_url( $ibdmar_m_img ); ?>" alt="">
 				<?php else : ?>
 					<span class="ibdmar-media__empty">

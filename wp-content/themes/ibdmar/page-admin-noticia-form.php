@@ -104,8 +104,8 @@ get_header( 'blank' );
 
 				<div class="ibdmar-admin__form-col-meta">
 					<?php
-					// Proporção do card de notícia: 464x180 com corte duro no
-					// upload (add_image_size 'ibdmar-card', inc/setup.php).
+					// Card de notícia: caixa 3:2 (até 464 x 309 px), imagem sempre
+					// inteira sobre o desfocado dela (inc/moldura.php). Ideal 2x.
 					get_template_part(
 						'template-parts/admin/campo-midia',
 						null,
@@ -113,10 +113,11 @@ get_header( 'blank' );
 							'name'          => 'capa',
 							'label'         => __( 'Capa', 'ibdmar' ),
 							'attachment_id' => $ibdmar_capa_id,
-							'ratio'         => '464/180',
-							'min_w'         => 464,
-							'min_h'         => 180,
-							'destino'       => __( 'Card de notícia na Home e em /noticias/ — faixa de 464 × 180 px', 'ibdmar' ),
+							'ratio'         => '3/2',
+							'largura'       => 464,
+							'min_w'         => 928,
+							'min_h'         => 618,
+							'destino'       => __( 'Card de notícia na Home e em /noticias/ — a imagem aparece inteira, em qualquer formato (ideal: 928 × 618 px ou maior)', 'ibdmar' ),
 						)
 					);
 					?>

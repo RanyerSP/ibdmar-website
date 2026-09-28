@@ -9,7 +9,7 @@
  * 2026-08-22, ver ibdmar-project memory).
  *
  * Duas pré-visualizações, com papéis diferentes: o campo de Capa
- * (template-parts/admin/campo-midia.php) mostra o recorte 3:4 do arquivo e
+ * (template-parts/admin/campo-midia.php) mostra a capa inteira na caixa 3:4 e
  * avisa sobre resolução/peso; o bloco "Como vai aparecer no Catálogo" replica
  * o card real (.ibdmar-book-card em page-livros.php) com título e autor —
  * pedido explícito do Ranyer pra ver "como a imagem vai aparecer na tela"
@@ -36,7 +36,7 @@ $ibdmar_link    = $ibdmar_editing && function_exists( 'get_field' ) ? get_field(
 $ibdmar_pdf_url = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'arquivo_pdf', $ibdmar_post_id ) : '';
 $ibdmar_status  = $ibdmar_editing ? $ibdmar_post->post_status : 'draft';
 $ibdmar_capa_id = $ibdmar_editing ? get_post_thumbnail_id( $ibdmar_post_id ) : 0;
-$ibdmar_capa_url = $ibdmar_capa_id ? wp_get_attachment_image_url( $ibdmar_capa_id, 'medium' ) : '';
+$ibdmar_capa_url = $ibdmar_capa_id ? wp_get_attachment_image_url( $ibdmar_capa_id, 'large' ) : '';
 
 get_header( 'blank' );
 ?>
@@ -106,10 +106,11 @@ get_header( 'blank' );
 
 				<div class="ibdmar-admin__form-col-meta">
 					<?php
-					// Capa do livro: 3:4 na tela (.ibdmar-book-card__media,
-					// assets/css/publicacoes.css), arquivo gerado em 670x1005
-					// ('ibdmar-book-cover', inc/setup.php). Quadro compacto
-					// porque o card completo do Catálogo aparece logo abaixo.
+					// Capa do livro: caixa 3:4 na tela (.ibdmar-book-card__media,
+					// até 342px de largura), capa inteira com respiro sobre o
+					// desfocado (inc/moldura.php, variante 'pad'). Quadro
+					// compacto porque o card completo do Catálogo aparece logo
+					// abaixo. Ideal: 2x da área útil (86% de 342 x 456).
 					get_template_part(
 						'template-parts/admin/campo-midia',
 						null,
@@ -118,13 +119,11 @@ get_header( 'blank' );
 							'label'         => __( 'Capa', 'ibdmar' ),
 							'attachment_id' => $ibdmar_capa_id,
 							'ratio'         => '3/4',
-							// O card real corta pelo rodapé de propósito
-							// (publicacoes.css): título e autor da capa ficam
-							// na metade de baixo e precisam sobreviver.
-							'position'      => 'center bottom',
-							'min_w'         => 670,
-							'min_h'         => 1005,
-							'destino'       => __( 'Card do Catálogo em /livros/ — retrato 3 : 4 (ideal 670 × 1005 px)', 'ibdmar' ),
+							'variant'       => 'pad',
+							'largura'       => 342,
+							'min_w'         => 588,
+							'min_h'         => 784,
+							'destino'       => __( 'Card do Catálogo em /livros/ — a capa aparece inteira (ideal: 588 × 784 px ou maior)', 'ibdmar' ),
 							'frame_max'     => '132px',
 						)
 					);
@@ -156,7 +155,10 @@ get_header( 'blank' );
 									// faz alguns navegadores repetirem a requisição da própria página.
 									$ibdmar_preview_src = $ibdmar_capa_url ? $ibdmar_capa_url : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 									?>
-									<img id="ibdmar-preview-img" src="<?php echo esc_url( $ibdmar_preview_src ); ?>" alt="" class="<?php echo esc_attr( $ibdmar_preview_img_class ); ?>">
+									<?php // Mesma moldura do card real (inc/moldura.php, variante 'pad'). ?>
+									<span id="ibdmar-preview-moldura" class="ibdmar-moldura ibdmar-moldura--pad<?php echo $ibdmar_capa_url ? '' : ' is-empty'; ?>" style="<?php echo esc_attr( $ibdmar_capa_url ? "--ibdmar-moldura-fundo:url('" . esc_url( $ibdmar_capa_url ) . "')" : '' ); ?>">
+										<img id="ibdmar-preview-img" src="<?php echo esc_url( $ibdmar_preview_src ); ?>" alt="" class="ibdmar-moldura__img <?php echo esc_attr( $ibdmar_preview_img_class ); ?>">
+									</span>
 								<span id="ibdmar-preview-placeholder" class="<?php echo esc_attr( $ibdmar_preview_placeholder_class ); ?>"><?php esc_html_e( 'Sem capa', 'ibdmar' ); ?></span>
 							</div>
 							<div class="ibdmar-admin__card-preview-body">
@@ -181,6 +183,7 @@ get_header( 'blank' );
 	var previewTitulo = document.getElementById( 'ibdmar-preview-titulo' );
 	var previewAutor = document.getElementById( 'ibdmar-preview-autor' );
 	var previewImg = document.getElementById( 'ibdmar-preview-img' );
+	var previewMoldura = document.getElementById( 'ibdmar-preview-moldura' );
 	var previewPlaceholder = document.getElementById( 'ibdmar-preview-placeholder' );
 
 	if ( tituloInput && previewTitulo ) {
@@ -196,8 +199,13 @@ get_header( 'blank' );
 	if ( capaInput && previewImg ) {
 		capaInput.addEventListener( 'change', function () {
 			if ( capaInput.files && capaInput.files[0] ) {
-				previewImg.src = URL.createObjectURL( capaInput.files[0] );
+				var capaUrl = URL.createObjectURL( capaInput.files[0] );
+				previewImg.src = capaUrl;
 				previewImg.classList.remove( 'is-empty' );
+				if ( previewMoldura ) {
+					previewMoldura.style.setProperty( '--ibdmar-moldura-fundo', 'url("' + capaUrl + '")' );
+					previewMoldura.classList.remove( 'is-empty' );
+				}
 				if ( previewPlaceholder ) {
 					previewPlaceholder.classList.remove( 'is-empty' );
 				}

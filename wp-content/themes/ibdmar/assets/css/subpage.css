@@ -204,11 +204,12 @@
 	background: var(--color-surface-primary);
 }
 
+/* Com foto, é a moldura de imagem inteira (inc/moldura.php); sem foto, o
+   <span> vazio de sempre. */
 .ibdmar-people-card__photo {
 	display: block;
 	width: 100%;
 	height: 220px;
-	object-fit: cover;
 	background: var(--color-brand-primary-light);
 }
 

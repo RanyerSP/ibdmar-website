@@ -109,9 +109,10 @@ get_header( 'blank' );
 							'label'         => __( 'Capa', 'ibdmar' ),
 							'attachment_id' => $ibdmar_capa_id,
 							'ratio'         => '1/1',
+							'largura'       => 150,
 							'min_w'         => 300,
 							'min_h'         => 300,
-							'destino'       => __( 'Miniatura do episódio em /podcast/ — quadrada, 150 × 150 px', 'ibdmar' ),
+							'destino'       => __( 'Miniatura do episódio em /podcast/ — quadrada, 150 × 150 px, a imagem aparece inteira', 'ibdmar' ),
 							'frame_max'     => '168px',
 						)
 					);

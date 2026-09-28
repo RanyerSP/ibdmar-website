@@ -18,28 +18,20 @@ if ( ! $ibdmar_card_post instanceof WP_Post ) {
 	<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>" class="ibdmar-card-noticia__media">
 		<?php if ( has_post_thumbnail( $ibdmar_card_post ) ) : ?>
 			<?php
-			// Fotos de pauta normais são horizontais e o corte centralizado (padrão)
-			// funciona bem com o tamanho 'ibdmar-card' (464x180, corte duro no
-			// upload). Artes/pôsteres verticais (comuns quando a imagem vem de
-			// divulgação no WhatsApp) têm o título perto do topo — o corte duro
-			// de 'ibdmar-card' já descarta esse pixel no arquivo gerado, então
-			// nenhum CSS alcança de volta. Pra esses casos, usa 'large' (sem
-			// corte, arquivo já existe pra qualquer mídia) e deixa o
-			// object-fit:cover + object-position:top da CSS cortar no
-			// navegador, com a imagem inteira disponível pra escolher de onde.
-			$ibdmar_card_thumb_size = 'ibdmar-card';
-			$ibdmar_card_portrait   = false;
-			$ibdmar_card_thumb_id   = get_post_thumbnail_id( $ibdmar_card_post );
-			$ibdmar_card_thumb_full = $ibdmar_card_thumb_id ? wp_get_attachment_image_src( $ibdmar_card_thumb_id, 'full' ) : false;
-			if ( $ibdmar_card_thumb_full && $ibdmar_card_thumb_full[2] > $ibdmar_card_thumb_full[1] ) {
-				$ibdmar_card_thumb_size = 'large';
-				$ibdmar_card_portrait   = true;
-			}
-			$ibdmar_card_thumb_classes = 'attachment-' . $ibdmar_card_thumb_size . ' size-' . $ibdmar_card_thumb_size . ' wp-post-image';
-			if ( $ibdmar_card_portrait ) {
-				$ibdmar_card_thumb_classes .= ' ibdmar-card-noticia__media-img--portrait';
-			}
-			echo get_the_post_thumbnail( $ibdmar_card_post, $ibdmar_card_thumb_size, array( 'class' => $ibdmar_card_thumb_classes ) );
+			// Imagem sempre inteira, numa caixa 3:2 com o desfocado da própria
+			// imagem em volta (inc/moldura.php). Substitui o corte 464x180 +
+			// tratamento especial de pôster vertical (PRs #17/#18): nenhuma posição
+			// de corte numa faixa tão baixa mostrava o cartaz inteiro.
+			// sizes: 3 colunas de 768px pra cima (até 464px com o container
+			// cheio de 1440), 1 coluna no celular — ver .ibdmar-cards-noticias.
+			echo ibdmar_moldura( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				get_post_thumbnail_id( $ibdmar_card_post ),
+				array(
+					'ratio' => '3/2',
+					'sizes' => '(min-width: 1488px) 464px, (min-width: 768px) calc((100vw - 96px) / 3), calc(100vw - 32px)',
+					'alt'   => '',
+				)
+			);
 			?>
 		<?php else : ?>
 			<span class="ibdmar-card-noticia__media-placeholder" aria-hidden="true"></span>

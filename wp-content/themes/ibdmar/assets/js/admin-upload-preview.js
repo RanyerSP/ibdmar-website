@@ -4,13 +4,15 @@
  * Duas coisas num arquivo só:
  *
  * 1. Campo de mídia (.ibdmar-media, ver template-parts/admin/campo-midia.php):
- *    mostra a imagem escolhida DENTRO DO RECORTE que o site público aplica —
- *    cada campo declara a proporção real da caixa dele em data-ratio. Também
- *    lê as dimensões e o peso do arquivo e avisa quando a imagem é pequena
- *    demais (vai sair borrada) ou quando o recorte vai descartar boa parte
- *    dela (o caso do pôster vertical num card horizontal, ver
- *    template-parts/components/card-noticia.php). O botão "Ver imagem
- *    inteira" desenha a área que será cortada.
+ *    mostra a imagem escolhida EXATAMENTE como o site público vai mostrar —
+ *    na moldura de imagem inteira com fundo desfocado (assets/css/moldura.css,
+ *    as mesmas classes do site), na proporção real da caixa (data-ratio). O
+ *    site nunca amplia uma imagem além do tamanho real dela; a prévia aplica
+ *    esse mesmo teto na escala dela (data-largura), então uma imagem pequena
+ *    aparece pequena aqui também. Também lê dimensões e peso do arquivo e diz
+ *    se a imagem vai ficar nítida naquele espaço.
+ *    Avatares em círculo (fit 'cover') continuam cortando — para eles o botão
+ *    "Ver imagem inteira" desenha a área que fica de fora.
  *
  * 2. Campo de arquivo simples (.ibdmar-admin__upload — PDF, comprovante):
  *    mostra só o nome do arquivo escolhido, ou uma miniatura se for imagem.
@@ -59,8 +61,10 @@
 		var proporcaoAlvo = lerProporcao( raiz.dataset.ratio );
 		var minW = parseInt( raiz.dataset.minW, 10 ) || 0;
 		var minH = parseInt( raiz.dataset.minH, 10 ) || 0;
-		var fit = raiz.dataset.fit || 'cover';
+		var fit = raiz.dataset.fit || 'inteira';
 		var posicao = raiz.dataset.position || 'center';
+		var variante = raiz.dataset.variant || '';
+		var largura = parseInt( raiz.dataset.largura, 10 ) || 0;
 
 		var frameOriginal = frames.innerHTML;
 		var estadoOriginal = estado ? estado.textContent : '';
@@ -72,6 +76,47 @@
 			urls = [];
 		}
 
+		/**
+		 * Teto de ampliação na escala da prévia: o site mostra a imagem no
+		 * máximo no tamanho real dela (inc/moldura.php). Se a caixa real tem
+		 * `largura` px e o quadro aqui tem N px, o teto encolhe na mesma
+		 * proporção — assim a prévia não promete uma imagem maior do que o
+		 * site vai mostrar.
+		 */
+		function aplicarTeto( img, natW, natH ) {
+			var frame = img.closest( '.ibdmar-media__frame' );
+			if ( ! largura || ! frame || ! natW || ! natH ) {
+				return;
+			}
+			var escala = frame.clientWidth / largura;
+			img.style.maxWidth = ( natW * escala ) + 'px';
+			img.style.maxHeight = ( natH * escala ) + 'px';
+		}
+
+		/**
+		 * Amostra a imagem num canvas 48x48 e conta pontos vazados — mesmo
+		 * critério do PHP (mais de 1% com alfa relevante).
+		 */
+		function temTransparencia( img ) {
+			try {
+				var c = document.createElement( 'canvas' );
+				c.width = 48;
+				c.height = 48;
+				var ctx = c.getContext( '2d' );
+				ctx.drawImage( img, 0, 0, 48, 48 );
+				var dados = ctx.getImageData( 0, 0, 48, 48 ).data;
+				var vazados = 0;
+				for ( var i = 3; i < dados.length; i += 4 ) {
+					if ( dados[ i ] < 239 ) {
+						vazados++;
+					}
+				}
+				return vazados / ( 48 * 48 ) > 0.01;
+			} catch ( e ) {
+				return false;
+			}
+		}
+
 		function novoFrame( url, varios ) {
 			var frame = document.createElement( 'div' );
 			frame.className = 'ibdmar-media__frame' + ( varios ? ' is-multi' : '' );
@@ -80,10 +125,30 @@
 			}
 			frame.setAttribute( 'data-fit', fit );
 			var img = document.createElement( 'img' );
-			img.className = 'ibdmar-media__img';
-			img.src = url;
 			img.alt = '';
-			frame.appendChild( img );
+
+			if ( 'inteira' === fit ) {
+				// Mesma marcação da moldura pública (inc/moldura.php).
+				var moldura = document.createElement( 'span' );
+				moldura.className = 'ibdmar-moldura' + ( 'pad' === variante ? ' ibdmar-moldura--pad' : '' );
+				moldura.style.setProperty( '--ibdmar-moldura-fundo', 'url("' + url + '")' );
+				img.className = 'ibdmar-moldura__img';
+				img.addEventListener( 'load', function () {
+					aplicarTeto( img, img.naturalWidth, img.naturalHeight );
+					// Mesma regra do site (ibdmar_imagem_tem_transparencia):
+					// logo com fundo transparente ganha fundo liso, não desfocado.
+					if ( temTransparencia( img ) ) {
+						moldura.classList.add( 'ibdmar-moldura--solida' );
+						moldura.style.removeProperty( '--ibdmar-moldura-fundo' );
+					}
+				} );
+				moldura.appendChild( img );
+				frame.appendChild( moldura );
+			} else {
+				img.className = 'ibdmar-media__img';
+				frame.appendChild( img );
+			}
+			img.src = url;
 			return frame;
 		}
 
@@ -190,7 +255,25 @@
 				return;
 			}
 
-			if ( minW && minH && ( natW < minW || natH < minH ) ) {
+			if ( 'inteira' === fit && minW && minH ) {
+				// Imagem inteira (contain): fica nítida em tela retina quando
+				// ALCANÇA o tamanho ideal (2x) em pelo menos um dos lados — é
+				// esse lado que encosta na borda da caixa. Abaixo da metade
+				// disso (1x), o site mostra a imagem menor em vez de esticar.
+				if ( natW < minW / 2 && natH < minH / 2 ) {
+					problemas.push(
+						txt( 'avisoMenor', 'A imagem tem só %s. Para não ficar borrada, o site vai mostrá-la menor que o espaço, com o fundo desfocado em volta. Para ocupar o espaço todo, envie pelo menos %s.' )
+							.replace( '%s', natW + ' × ' + natH + ' px' )
+							.replace( '%s', minW + ' × ' + minH + ' px' )
+					);
+				} else if ( natW < minW && natH < minH ) {
+					problemas.push(
+						txt( 'avisoSuave', 'A imagem tem %s: fica nítida em computador, mas um pouco suave em celular. Ideal: %s ou maior.' )
+							.replace( '%s', natW + ' × ' + natH + ' px' )
+							.replace( '%s', minW + ' × ' + minH + ' px' )
+					);
+				}
+			} else if ( minW && minH && ( natW < minW || natH < minH ) ) {
 				problemas.push(
 					txt( 'avisoPequena', 'A imagem tem %s e o site precisa de pelo menos %s — vai sair borrada.' )
 						.replace( '%s', natW + ' × ' + natH + ' px' )
@@ -218,9 +301,20 @@
 
 			if ( problemas.length ) {
 				mostrarAviso( problemas.join( ' ' ), 'aviso' );
+			} else if ( 'inteira' === fit ) {
+				mostrarAviso( txt( 'avisoOkInteira', 'Boa resolução para este espaço. A imagem aparece inteira, sem cortes.' ), 'ok' );
 			} else {
 				mostrarAviso( txt( 'avisoOk', 'Tamanho e proporção adequados para este espaço.' ), 'ok' );
 			}
+		}
+
+		// Imagem já salva (renderizada no PHP, com data-nat-w/h do original).
+		function tetoDaSalva() {
+			var salva = frames.querySelector( '.ibdmar-moldura__img[data-nat-w]' );
+			if ( ! salva ) {
+				return;
+			}
+			aplicarTeto( salva, parseInt( salva.dataset.natW, 10 ), parseInt( salva.dataset.natH, 10 ) );
 		}
 
 		function restaurar() {
@@ -228,6 +322,7 @@
 			input.value = '';
 			ultimaImagem = null;
 			frames.innerHTML = frameOriginal;
+			tetoDaSalva();
 			if ( estado ) {
 				estado.textContent = estadoOriginal;
 				estado.classList.remove( 'is-nova' );
@@ -288,7 +383,8 @@
 				}
 				if ( 1 === imagens.length ) {
 					avaliar( primeira, sonda.naturalWidth, sonda.naturalHeight );
-					if ( btnModo && proporcaoAlvo ) {
+					// Só faz sentido onde há corte (avatar em círculo).
+					if ( btnModo && proporcaoAlvo && 'cover' === fit ) {
 						btnModo.hidden = false;
 					}
 				} else if ( recusados ) {
@@ -297,6 +393,8 @@
 			};
 			sonda.src = urls[0];
 		}
+
+		tetoDaSalva();
 
 		input.addEventListener( 'change', function () {
 			var files = input.files ? Array.prototype.slice.call( input.files ) : [];

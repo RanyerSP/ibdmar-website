@@ -122,7 +122,7 @@ get_template_part(
 			<?php foreach ( $ibdmar_diretoria as $ibdmar_membro ) : ?>
 				<div class="ibdmar-people-card">
 					<?php if ( has_post_thumbnail( $ibdmar_membro->ID ) ) : ?>
-						<?php echo get_the_post_thumbnail( $ibdmar_membro->ID, 'medium', array( 'class' => 'ibdmar-people-card__photo' ) ); ?>
+						<?php echo ibdmar_moldura( get_post_thumbnail_id( $ibdmar_membro->ID ), array( 'class' => 'ibdmar-people-card__photo', 'sizes' => '(min-width: 1280px) 342px, (min-width: 768px) 50vw, calc(100vw - 32px)', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php else : ?>
 						<span class="ibdmar-people-card__photo" aria-hidden="true"></span>
 					<?php endif; ?>
@@ -151,7 +151,7 @@ get_template_part(
 						<?php $ibdmar_cf_tipo = get_field( 'tipo', $ibdmar_conselheiro->ID ); ?>
 						<div class="ibdmar-people-card">
 							<?php if ( has_post_thumbnail( $ibdmar_conselheiro->ID ) ) : ?>
-								<?php echo get_the_post_thumbnail( $ibdmar_conselheiro->ID, 'medium', array( 'class' => 'ibdmar-people-card__photo' ) ); ?>
+								<?php echo ibdmar_moldura( get_post_thumbnail_id( $ibdmar_conselheiro->ID ), array( 'class' => 'ibdmar-people-card__photo', 'sizes' => '(min-width: 1280px) 342px, (min-width: 768px) 50vw, calc(100vw - 32px)', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php else : ?>
 								<span class="ibdmar-people-card__photo" aria-hidden="true"></span>
 							<?php endif; ?>

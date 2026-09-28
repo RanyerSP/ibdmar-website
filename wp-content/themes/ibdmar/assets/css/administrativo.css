@@ -729,21 +729,13 @@ body {
 	overflow: hidden;
 }
 
-.ibdmar-admin__card-preview-media img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	/* O card real corta pelo rodapé de propósito (título/autor da capa ficam
-	   na metade de baixo) — ver publicacoes.css. Sem isto a réplica mostrava
-	   um corte central, diferente do que o visitante vê. */
-	object-position: center bottom;
-}
-
-.ibdmar-admin__card-preview-media img.is-empty {
+/* A imagem fica dentro de .ibdmar-moldura (assets/css/moldura.css), igual
+   ao card real de /livros/ — capa inteira, com respiro, sobre o desfocado. */
+.ibdmar-admin__card-preview-media .ibdmar-moldura.is-empty {
 	display: none;
 }
 
-.ibdmar-admin__card-preview-media span {
+.ibdmar-admin__card-preview-media .ibdmar-admin__card-preview-placeholder {
 	display: none;
 	/* Único lugar onde o cinza terciário fica sobre o azul-claro do card
 	   (#c7d9ff): ali ele dá 3,45:1 mesmo depois do token ter escurecido.
@@ -753,7 +745,7 @@ body {
 	font: var(--text-caption);
 }
 
-.ibdmar-admin__card-preview-media span.is-empty {
+.ibdmar-admin__card-preview-media .ibdmar-admin__card-preview-placeholder.is-empty {
 	display: block;
 }
 

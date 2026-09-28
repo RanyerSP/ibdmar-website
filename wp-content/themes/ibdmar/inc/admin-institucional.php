@@ -31,7 +31,7 @@ function ibdmar_institucional_config() {
 			'thumbnail'      => true,
 			// Foto no card de pessoa (.ibdmar-people-card__photo,
 			// assets/css/subpage.css): 342x220 na grade de 4 colunas.
-			'preview'        => array( 'ratio' => '342/220', 'min_w' => 684, 'min_h' => 440, 'destino' => __( 'Foto no card da Diretoria em /instituto/ — 342 × 220 px', 'ibdmar' ) ),
+			'preview'        => array( 'ratio' => '342/220', 'largura' => 342, 'min_w' => 684, 'min_h' => 440, 'destino' => __( 'Foto no card da Diretoria em /instituto/ — 342 × 220 px, a foto aparece inteira', 'ibdmar' ) ),
 			'editor'         => false,
 			'has_ordem'      => true,
 			'fields'         => array(
@@ -43,7 +43,7 @@ function ibdmar_institucional_config() {
 			'label'          => __( 'Conselho Fiscal', 'ibdmar' ),
 			'label_singular' => __( 'Membro do Conselho Fiscal', 'ibdmar' ),
 			'thumbnail'      => true,
-			'preview'        => array( 'ratio' => '342/220', 'min_w' => 684, 'min_h' => 440, 'destino' => __( 'Foto no card do Conselho Fiscal em /instituto/ — 342 × 220 px', 'ibdmar' ) ),
+			'preview'        => array( 'ratio' => '342/220', 'largura' => 342, 'min_w' => 684, 'min_h' => 440, 'destino' => __( 'Foto no card do Conselho Fiscal em /instituto/ — 342 × 220 px, a foto aparece inteira', 'ibdmar' ) ),
 			'editor'         => false,
 			'has_ordem'      => true,
 			'fields'         => array(
@@ -71,7 +71,7 @@ function ibdmar_institucional_config() {
 			'label_singular' => __( 'Memorial', 'ibdmar' ),
 			'thumbnail'      => true,
 			// Retrato quadrado de 200px (assets/css/memorial.css).
-			'preview'        => array( 'ratio' => '1/1', 'min_w' => 400, 'min_h' => 400, 'destino' => __( 'Retrato na página do Memorial — quadrado de 200 × 200 px', 'ibdmar' ) ),
+			'preview'        => array( 'ratio' => '1/1', 'shape' => 'circle', 'min_w' => 400, 'min_h' => 400, 'destino' => __( 'Retrato na página do Memorial — círculo de 200 px; o que ficar fora do círculo não aparece', 'ibdmar' ) ),
 			'editor'         => true,
 			'has_ordem'      => false,
 			'fields'         => array(

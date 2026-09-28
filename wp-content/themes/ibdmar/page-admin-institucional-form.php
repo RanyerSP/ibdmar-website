@@ -128,7 +128,7 @@ get_header( 'blank' );
 						// a proporção vem da config em inc/admin-institucional.php.
 						$ibdmar_preview = wp_parse_args(
 							$ibdmar_tipo_config['preview'] ?? array(),
-							array( 'ratio' => '3/2', 'fit' => 'cover', 'min_w' => 0, 'min_h' => 0, 'destino' => '' )
+							array( 'ratio' => '3/2', 'fit' => 'inteira', 'shape' => 'rect', 'largura' => 0, 'min_w' => 0, 'min_h' => 0, 'destino' => '' )
 						);
 						get_template_part(
 							'template-parts/admin/campo-midia',
@@ -139,6 +139,8 @@ get_header( 'blank' );
 								'attachment_id' => $ibdmar_capa_id,
 								'ratio'         => $ibdmar_preview['ratio'],
 								'fit'           => $ibdmar_preview['fit'],
+								'shape'         => $ibdmar_preview['shape'],
+								'largura'       => $ibdmar_preview['largura'],
 								'min_w'         => $ibdmar_preview['min_w'],
 								'min_h'         => $ibdmar_preview['min_h'],
 								'destino'       => $ibdmar_preview['destino'],

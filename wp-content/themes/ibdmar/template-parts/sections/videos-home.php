@@ -77,7 +77,7 @@ $ibdmar_videos_query = new WP_Query(
 					<a href="<?php echo esc_url( $ibdmar_video_url ); ?>" target="_blank" rel="noopener" class="ibdmar-video-card">
 						<span class="ibdmar-video-card__thumb">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php the_post_thumbnail( 'medium', array( 'class' => 'ibdmar-video-card__thumb-img' ) ); ?>
+								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'class' => 'ibdmar-video-card__thumb-img', 'sizes' => '(min-width: 1280px) 336px, 270px', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php else : ?>
 								<?php $ibdmar_yt_thumb = ibdmar_youtube_thumbnail_url( $ibdmar_video_url ); ?>
 								<?php if ( $ibdmar_yt_thumb ) : ?>

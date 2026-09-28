@@ -33,12 +33,6 @@
 	background: var(--color-brand-primary-light);
 }
 
-.ibdmar-congress-row__media img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-
 .ibdmar-congress-row__meta {
 	margin: 0 0 var(--sp-4);
 	font: var(--text-caption);
@@ -67,12 +61,12 @@
 	margin-top: var(--sp-24);
 }
 
+/* .ibdmar-photo-grid__img é a moldura de imagem inteira (inc/moldura.php),
+   não mais o <img> com object-fit:cover. */
 .ibdmar-photo-grid__img {
 	width: calc((100% - 4 * var(--sp-16)) / 5);
 	height: 180px;
-	object-fit: cover;
 	border-radius: 10px;
-	background: var(--color-brand-primary-light);
 }
 
 /* Documentos — linha com fundo subtle, raio 12px (Figma node 129:74). */

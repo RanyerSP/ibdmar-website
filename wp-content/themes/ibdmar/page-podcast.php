@@ -84,7 +84,7 @@ get_template_part(
 					<article class="ibdmar-episode-row">
 						<a href="<?php the_permalink(); ?>" class="ibdmar-episode-row__thumb">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php the_post_thumbnail( 'thumbnail' ); ?>
+								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'class' => 'ibdmar-episode-row__moldura', 'sizes' => '(min-width: 768px) 150px, calc(100vw - 80px)', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php endif; ?>
 							<span class="ibdmar-episode-row__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</a>
