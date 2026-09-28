@@ -68,35 +68,35 @@ get_header( 'blank' );
 
 		<?php if ( $ibdmar_membros ) : ?>
 			<div class="ibdmar-admin__table-wrap">
-				<table class="ibdmar-admin__table">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Avatar', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Nome', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'País', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Site', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+				<table class="ibdmar-admin__table" role="table">
+					<thead role="rowgroup">
+						<tr role="row">
+							<th role="columnheader"><?php esc_html_e( 'Avatar', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Nome', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'País', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Site', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody role="rowgroup">
 						<?php foreach ( $ibdmar_membros as $ibdmar_m ) : ?>
 							<?php
 							$ibdmar_pais_val = get_field( 'pais', $ibdmar_m->ID );
 							$ibdmar_link_val = get_field( 'link_site', $ibdmar_m->ID );
 							$ibdmar_avatar_id = get_post_thumbnail_id( $ibdmar_m->ID );
 							?>
-							<tr>
-								<td>
+							<tr role="row">
+								<td data-label="<?php esc_attr_e( 'Avatar', 'ibdmar' ); ?>" class="ibdmar-admin__cell-midia">
 									<?php if ( $ibdmar_avatar_id ) : ?>
 										<?php echo wp_get_attachment_image( $ibdmar_avatar_id, array( 40, 40 ), false, array( 'class' => 'ibdmar-admin__table-thumb' ) ); ?>
 									<?php else : ?>
 										—
 									<?php endif; ?>
 								</td>
-								<td><?php echo esc_html( $ibdmar_m->post_title ? $ibdmar_m->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
-								<td><?php echo esc_html( $ibdmar_pais_val ? $ibdmar_pais_val : '—' ); ?></td>
-								<td><?php echo $ibdmar_link_val ? esc_html__( 'Sim', 'ibdmar' ) : '—'; ?></td>
-								<td class="ibdmar-admin__actions">
+								<td data-label="<?php esc_attr_e( 'Nome', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_m->post_title ? $ibdmar_m->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
+								<td data-label="<?php esc_attr_e( 'País', 'ibdmar' ); ?>"><?php echo esc_html( $ibdmar_pais_val ? $ibdmar_pais_val : '—' ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Site', 'ibdmar' ); ?>"><?php echo $ibdmar_link_val ? esc_html__( 'Sim', 'ibdmar' ) : '—'; ?></td>
+								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/rede/formulario/?post_id=' . $ibdmar_m->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_rede_delete&post_id=' . $ibdmar_m->ID ), 'ibdmar_admin_rede_delete_' . $ibdmar_m->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover esta instituição para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>

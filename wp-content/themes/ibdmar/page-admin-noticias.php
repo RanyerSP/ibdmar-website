@@ -96,39 +96,39 @@ get_header( 'blank' );
 
 		<?php if ( $ibdmar_noticias ) : ?>
 			<div class="ibdmar-admin__table-wrap">
-				<table class="ibdmar-admin__table">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Idiomas', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+				<table class="ibdmar-admin__table" role="table">
+					<thead role="rowgroup">
+						<tr role="row">
+							<th role="columnheader"><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Idiomas', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody role="rowgroup">
 						<?php foreach ( $ibdmar_noticias as $ibdmar_n ) : ?>
 							<?php
 							$ibdmar_terms = get_the_terms( $ibdmar_n->ID, 'categoria_noticia' );
 							$ibdmar_cat_nomes = $ibdmar_terms && ! is_wp_error( $ibdmar_terms ) ? wp_list_pluck( $ibdmar_terms, 'name' ) : array();
 							?>
-							<tr>
-								<td><?php echo esc_html( $ibdmar_n->post_title ? $ibdmar_n->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
-								<td><?php echo esc_html( $ibdmar_cat_nomes ? implode( ', ', $ibdmar_cat_nomes ) : '—' ); ?></td>
-								<td>
+							<tr role="row">
+								<td data-label="<?php esc_attr_e( 'Título', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_n->post_title ? $ibdmar_n->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Categoria', 'ibdmar' ); ?>"><?php echo esc_html( $ibdmar_cat_nomes ? implode( ', ', $ibdmar_cat_nomes ) : '—' ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Status', 'ibdmar' ); ?>">
 									<span class="ibdmar-admin__pill ibdmar-admin__pill--<?php echo esc_attr( $ibdmar_n->post_status ); ?>">
 										<?php echo 'publish' === $ibdmar_n->post_status ? esc_html__( 'Publicado', 'ibdmar' ) : esc_html__( 'Rascunho', 'ibdmar' ); ?>
 									</span>
 								</td>
-								<td>
+								<td data-label="<?php esc_attr_e( 'Idiomas', 'ibdmar' ); ?>">
 									<?php foreach ( $ibdmar_idiomas as $ibdmar_lang ) : ?>
 										<?php $ibdmar_has_lang = function_exists( 'pll_get_post' ) && pll_get_post( $ibdmar_n->ID, $ibdmar_lang ); ?>
 										<span class="ibdmar-admin__lang<?php echo $ibdmar_has_lang ? ' is-present' : ''; ?>"><?php echo esc_html( strtoupper( $ibdmar_lang ) ); ?></span>
 									<?php endforeach; ?>
 								</td>
-								<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_n->post_date ) ); ?></td>
-								<td class="ibdmar-admin__actions">
+								<td data-label="<?php esc_attr_e( 'Data', 'ibdmar' ); ?>"><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_n->post_date ) ); ?></td>
+								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/noticias/formulario/?post_id=' . $ibdmar_n->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
 									<?php
 									// Mesma ação "Traduzir agora" que já existe na listagem nativa do

@@ -446,12 +446,26 @@ body {
 	padding: var(--sp-16);
 	text-align: left;
 	border-bottom: 1px solid var(--color-border-default);
+}
+
+/* O white-space:nowrap era global em th/td: um título longo esticava a
+   tabela até 1292px dentro de uma caixa de 1082px e jogava a coluna "Ações"
+   para fora da tela até no notebook. Agora só o cabeçalho e os campos curtos
+   (ações, pílulas de status, chips de idioma) ficam sem quebra; o título
+   quebra em duas linhas e a tabela inteira cabe. */
+.ibdmar-admin__table th,
+.ibdmar-admin__table .ibdmar-admin__actions,
+.ibdmar-admin__table td:has( .ibdmar-admin__lang ),
+.ibdmar-admin__table td:has( .ibdmar-admin__pill ) {
 	white-space: nowrap;
 }
 
 .ibdmar-admin__table th {
 	font: var(--text-caption);
-	color: var(--color-text-tertiary);
+	/* tertiary (#7d8699) dá 3,66:1 sobre branco e reprova no AA a 13px;
+	   secondary dá 7,4:1. O token global não muda aqui porque é compartilhado
+	   com o site público — esta é uma correção local das listagens. */
+	color: var(--color-text-secondary);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
@@ -460,22 +474,29 @@ body {
 	border-bottom: none;
 }
 
+/* A cor do estado ia no texto, sobre o próprio fundo tingido: "Publicado"
+   dava 4,36:1 e "Rascunho" 3,53:1, os dois abaixo dos 4,5:1 do WCAG AA num
+   texto de 13px — e a pílula virou elemento central do cartão no celular.
+   Agora o texto é text-primary (10 a 11:1) e o estado é dito pelo fundo, pela
+   borda e pela própria palavra, que continua lá. */
 .ibdmar-admin__pill {
 	display: inline-flex;
 	padding: var(--sp-4) var(--sp-8);
+	border: 1px solid transparent;
 	border-radius: 999px;
+	color: var(--color-text-primary);
 	font: var(--text-caption);
 	font-weight: 600;
 }
 
 .ibdmar-admin__pill--publish {
 	background: color-mix(in srgb, var(--color-feedback-success) 15%, white);
-	color: var(--color-feedback-success);
+	border-color: color-mix(in srgb, var(--color-feedback-success) 45%, white);
 }
 
 .ibdmar-admin__pill--draft {
 	background: color-mix(in srgb, var(--color-feedback-warning) 15%, white);
-	color: var(--color-feedback-warning);
+	border-color: color-mix(in srgb, var(--color-feedback-warning) 45%, white);
 }
 
 /* Situação de Associado — mesmas 4 cores do badge público (Minha Área,
@@ -483,28 +504,30 @@ body {
    ficar consistente entre a tela administrativa e a pública. */
 .ibdmar-admin__pill--ativa {
 	background: rgba(30, 122, 63, 0.12);
-	color: var(--color-feedback-success);
+	border-color: color-mix(in srgb, var(--color-feedback-success) 45%, white);
 }
 
 .ibdmar-admin__pill--em-analise {
 	background: rgba(20, 94, 110, 0.12);
-	color: var(--color-feedback-information);
+	border-color: color-mix(in srgb, var(--color-feedback-information) 45%, white);
 }
 
 .ibdmar-admin__pill--pendente {
 	background: rgba(178, 106, 0, 0.12);
-	color: var(--color-feedback-warning);
+	border-color: color-mix(in srgb, var(--color-feedback-warning) 45%, white);
 }
 
 .ibdmar-admin__pill--inativa {
 	background: rgba(179, 38, 30, 0.12);
-	color: var(--color-feedback-error);
+	border-color: color-mix(in srgb, var(--color-feedback-error) 45%, white);
 }
 
 .ibdmar-admin__lang {
 	display: inline-block;
 	margin-right: var(--sp-8);
-	color: var(--color-text-tertiary);
+	/* Idioma sem tradução: apagado em relação ao que existe (.is-present, em
+	   teal e negrito), mas ainda legível — é informação, não decoração. */
+	color: var(--color-text-secondary);
 	font: var(--text-caption);
 }
 
@@ -514,7 +537,14 @@ body {
 }
 
 .ibdmar-admin__actions a {
-	margin-right: var(--sp-16);
+	display: inline-flex;
+	align-items: center;
+	/* Os links mediam 34x15px, menos de um terço do alvo de toque de 44px
+	   recomendado, com "Excluir" a 16px de "Editar". O padding vertical dá a
+	   área de toque sem mudar a aparência da linha. */
+	min-height: 44px;
+	margin-right: var(--sp-8);
+	padding: 0 var(--sp-8);
 	color: var(--color-interactive-link);
 	text-decoration: none;
 	font: var(--text-caption);
@@ -1166,5 +1196,127 @@ body {
 
 	.ibdmar-admin__toolbar {
 		flex-wrap: wrap;
+	}
+
+	/* ---------------------------------------------------------------------
+	   Listagens no celular: a tabela virava uma faixa de 1292px dentro de
+	   340px — 74% de cada linha fora da tela, sem barra de rolagem visível,
+	   e o "Editar" inalcançável. Aqui cada linha vira um cartão: rótulo à
+	   esquerda (vem do data-label), valor à direita.
+
+	   Os papéis ARIA explícitos no HTML (role="table"/"row"/"cell") existem
+	   por causa disto: display:block apaga a semântica de tabela que o
+	   navegador dá de graça, e sem eles o leitor de tela passaria a ver uma
+	   pilha de divs.
+	   --------------------------------------------------------------------- */
+	.ibdmar-admin__table-wrap {
+		overflow-x: visible;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.ibdmar-admin__table,
+	.ibdmar-admin__table tbody,
+	.ibdmar-admin__table tr,
+	.ibdmar-admin__table td {
+		display: block;
+		width: 100%;
+	}
+
+	/* O cabeçalho sai: cada valor já carrega o próprio rótulo no cartão. */
+	.ibdmar-admin__table thead {
+		display: none;
+	}
+
+	.ibdmar-admin__table tr {
+		margin-bottom: var(--sp-16);
+		padding: var(--sp-16);
+		border: 1px solid var(--color-border-default);
+		border-radius: 8px;
+		background: var(--color-surface-primary);
+	}
+
+	.ibdmar-admin__table tr:last-child {
+		margin-bottom: 0;
+	}
+
+	.ibdmar-admin__table td {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--sp-16);
+		padding: 0 0 var(--sp-8);
+		border-bottom: 0;
+		text-align: right;
+	}
+
+	.ibdmar-admin__table td::before {
+		content: attr(data-label);
+		flex: 0 0 auto;
+		color: var(--color-text-secondary);
+		font: var(--text-caption);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		text-align: left;
+	}
+
+	/* A coluna que identifica o registro é o título do cartão: ocupa a linha
+	   inteira, sem rótulo, e é o que a pessoa procura ao varrer a lista. */
+	.ibdmar-admin__table td.ibdmar-admin__cell-nome {
+		display: block;
+		margin-bottom: var(--sp-8);
+		font: var(--text-body-emphasis);
+		color: var(--color-text-heading);
+		text-align: left;
+	}
+
+	.ibdmar-admin__table td.ibdmar-admin__cell-nome::before {
+		display: none;
+	}
+
+	/* Ações viram dois botões de largura cheia, lado a lado. */
+	.ibdmar-admin__table td.ibdmar-admin__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--sp-8);
+		margin-top: var(--sp-8);
+		padding-bottom: 0;
+		white-space: nowrap;
+	}
+
+	.ibdmar-admin__table td.ibdmar-admin__actions::before {
+		display: none;
+	}
+
+	/* flex-basis maior que zero + wrap: com três ações (Editar, Traduzir
+	   agora, Excluir) os botões não se espremem a ponto de quebrar a
+	   palavra; a terceira desce para a linha de baixo. */
+	.ibdmar-admin__table td.ibdmar-admin__actions a {
+		flex: 1 1 96px;
+		justify-content: center;
+		margin-right: 0;
+		border: 1px solid var(--color-border-strong);
+		border-radius: 6px;
+		font-weight: 600;
+	}
+
+	/* Excluir não estica: sobrando sozinho na segunda linha ele virava o maior
+	   botão do cartão, dando à ação destrutiva o maior alvo de toque. */
+	.ibdmar-admin__table td.ibdmar-admin__actions .ibdmar-admin__delete-link {
+		flex: 0 1 auto;
+		border-color: color-mix(in srgb, var(--color-feedback-error) 40%, white);
+	}
+
+	/* A miniatura é a capa do cartão: sem rótulo, alinhada à esquerda, acima
+	   do título. Com o tratamento padrão ela ficava solta na direita com um
+	   "CAPA" perdido do outro lado da linha. */
+	.ibdmar-admin__table td.ibdmar-admin__cell-midia {
+		display: block;
+		padding-bottom: var(--sp-8);
+		text-align: left;
+	}
+
+	.ibdmar-admin__table td.ibdmar-admin__cell-midia::before {
+		display: none;
 	}
 }

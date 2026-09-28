@@ -76,20 +76,20 @@ get_header( 'blank' );
 
 		<?php if ( $ibdmar_episodios ) : ?>
 			<div class="ibdmar-admin__table-wrap">
-				<table class="ibdmar-admin__table">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Capa', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'EP', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Duração', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'YouTube', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+				<table class="ibdmar-admin__table" role="table">
+					<thead role="rowgroup">
+						<tr role="row">
+							<th role="columnheader"><?php esc_html_e( 'Capa', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'EP', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Duração', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'YouTube', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody role="rowgroup">
 						<?php foreach ( $ibdmar_episodios as $ibdmar_ep ) : ?>
 							<?php
 							$ibdmar_numero_ep    = get_field( 'numero_episodio', $ibdmar_ep->ID );
@@ -97,25 +97,25 @@ get_header( 'blank' );
 							$ibdmar_youtube_val  = get_field( 'link_youtube', $ibdmar_ep->ID );
 							$ibdmar_capa_id      = get_post_thumbnail_id( $ibdmar_ep->ID );
 							?>
-							<tr>
-								<td>
+							<tr role="row">
+								<td data-label="<?php esc_attr_e( 'Capa', 'ibdmar' ); ?>" class="ibdmar-admin__cell-midia">
 									<?php if ( $ibdmar_capa_id ) : ?>
 										<?php echo wp_get_attachment_image( $ibdmar_capa_id, array( 56, 56 ), false, array( 'class' => 'ibdmar-admin__table-thumb' ) ); ?>
 									<?php else : ?>
 										—
 									<?php endif; ?>
 								</td>
-								<td><?php echo $ibdmar_numero_ep ? esc_html( $ibdmar_numero_ep ) : '—'; ?></td>
-								<td><?php echo esc_html( $ibdmar_ep->post_title ? $ibdmar_ep->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
-								<td><?php echo esc_html( $ibdmar_duracao_val ? $ibdmar_duracao_val : '—' ); ?></td>
-								<td><?php echo $ibdmar_youtube_val ? esc_html__( 'Sim', 'ibdmar' ) : '—'; ?></td>
-								<td>
+								<td data-label="<?php esc_attr_e( 'EP', 'ibdmar' ); ?>"><?php echo $ibdmar_numero_ep ? esc_html( $ibdmar_numero_ep ) : '—'; ?></td>
+								<td data-label="<?php esc_attr_e( 'Título', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_ep->post_title ? $ibdmar_ep->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Duração', 'ibdmar' ); ?>"><?php echo esc_html( $ibdmar_duracao_val ? $ibdmar_duracao_val : '—' ); ?></td>
+								<td data-label="<?php esc_attr_e( 'YouTube', 'ibdmar' ); ?>"><?php echo $ibdmar_youtube_val ? esc_html__( 'Sim', 'ibdmar' ) : '—'; ?></td>
+								<td data-label="<?php esc_attr_e( 'Status', 'ibdmar' ); ?>">
 									<span class="ibdmar-admin__pill ibdmar-admin__pill--<?php echo esc_attr( $ibdmar_ep->post_status ); ?>">
 										<?php echo 'publish' === $ibdmar_ep->post_status ? esc_html__( 'Publicado', 'ibdmar' ) : esc_html__( 'Rascunho', 'ibdmar' ); ?>
 									</span>
 								</td>
-								<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_ep->post_date ) ); ?></td>
-								<td class="ibdmar-admin__actions">
+								<td data-label="<?php esc_attr_e( 'Data', 'ibdmar' ); ?>"><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_ep->post_date ) ); ?></td>
+								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/podcast/formulario/?post_id=' . $ibdmar_ep->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_podcast_delete&post_id=' . $ibdmar_ep->ID ), 'ibdmar_admin_podcast_delete_' . $ibdmar_ep->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover este episódio para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>

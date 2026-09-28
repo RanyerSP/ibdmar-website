@@ -266,21 +266,21 @@ get_header( 'blank' );
 
 				<?php if ( $ibdmar_documentos ) : ?>
 					<div class="ibdmar-admin__table-wrap">
-						<table class="ibdmar-admin__table">
-							<thead>
-								<tr>
-									<th><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
-									<th><?php esc_html_e( 'Arquivo', 'ibdmar' ); ?></th>
-									<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+						<table class="ibdmar-admin__table" role="table">
+							<thead role="rowgroup">
+								<tr role="row">
+									<th role="columnheader"><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
+									<th role="columnheader"><?php esc_html_e( 'Arquivo', 'ibdmar' ); ?></th>
+									<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 								</tr>
 							</thead>
-							<tbody>
+							<tbody role="rowgroup">
 								<?php foreach ( $ibdmar_documentos as $ibdmar_doc ) : ?>
 									<?php $ibdmar_doc_arquivo = get_field( 'arquivo', $ibdmar_doc->ID ); ?>
-									<tr>
-										<td><?php echo esc_html( $ibdmar_doc->post_title ); ?></td>
-										<td><?php echo $ibdmar_doc_arquivo ? '<a href="' . esc_url( $ibdmar_doc_arquivo['url'] ) . '" target="_blank" rel="noopener">' . esc_html( basename( $ibdmar_doc_arquivo['url'] ) ) . '</a>' : '—'; ?></td>
-										<td class="ibdmar-admin__actions">
+									<tr role="row">
+										<td data-label="<?php esc_attr_e( 'Título', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_doc->post_title ); ?></td>
+										<td data-label="<?php esc_attr_e( 'Arquivo', 'ibdmar' ); ?>"><?php echo $ibdmar_doc_arquivo ? '<a href="' . esc_url( $ibdmar_doc_arquivo['url'] ) . '" target="_blank" rel="noopener">' . esc_html( basename( $ibdmar_doc_arquivo['url'] ) ) . '</a>' : '—'; ?></td>
+										<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 											<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_evento_doc_delete&doc_id=' . $ibdmar_doc->ID . '&evento_id=' . $ibdmar_post_id ), 'ibdmar_admin_evento_doc_delete_' . $ibdmar_doc->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Excluir este documento?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 										</td>
 									</tr>

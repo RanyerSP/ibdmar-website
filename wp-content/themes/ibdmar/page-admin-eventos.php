@@ -68,19 +68,19 @@ get_header( 'blank' );
 
 		<?php if ( $ibdmar_eventos ) : ?>
 			<div class="ibdmar-admin__table-wrap">
-				<table class="ibdmar-admin__table">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Capa', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Local', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Fotos', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+				<table class="ibdmar-admin__table" role="table">
+					<thead role="rowgroup">
+						<tr role="row">
+							<th role="columnheader"><?php esc_html_e( 'Capa', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Local', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Fotos', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody role="rowgroup">
 						<?php foreach ( $ibdmar_eventos as $ibdmar_ev ) : ?>
 							<?php
 							$ibdmar_local_val    = get_field( 'local', $ibdmar_ev->ID );
@@ -88,24 +88,24 @@ get_header( 'blank' );
 							$ibdmar_capa_id      = get_post_thumbnail_id( $ibdmar_ev->ID );
 							$ibdmar_galeria_qtd  = count( get_attached_media( 'image', $ibdmar_ev->ID ) );
 							?>
-							<tr>
-								<td>
+							<tr role="row">
+								<td data-label="<?php esc_attr_e( 'Capa', 'ibdmar' ); ?>" class="ibdmar-admin__cell-midia">
 									<?php if ( $ibdmar_capa_id ) : ?>
 										<?php echo wp_get_attachment_image( $ibdmar_capa_id, array( 56, 56 ), false, array( 'class' => 'ibdmar-admin__table-thumb' ) ); ?>
 									<?php else : ?>
 										—
 									<?php endif; ?>
 								</td>
-								<td><?php echo esc_html( $ibdmar_ev->post_title ? $ibdmar_ev->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
-								<td><?php echo esc_html( $ibdmar_local_val ? $ibdmar_local_val : '—' ); ?></td>
-								<td><?php echo esc_html( $ibdmar_data_inicio ? date_i18n( get_option( 'date_format' ), strtotime( $ibdmar_data_inicio ) ) : '—' ); ?></td>
-								<td><?php echo esc_html( $ibdmar_galeria_qtd ); ?></td>
-								<td>
+								<td data-label="<?php esc_attr_e( 'Título', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_ev->post_title ? $ibdmar_ev->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Local', 'ibdmar' ); ?>"><?php echo esc_html( $ibdmar_local_val ? $ibdmar_local_val : '—' ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Data', 'ibdmar' ); ?>"><?php echo esc_html( $ibdmar_data_inicio ? date_i18n( get_option( 'date_format' ), strtotime( $ibdmar_data_inicio ) ) : '—' ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Fotos', 'ibdmar' ); ?>"><?php echo esc_html( $ibdmar_galeria_qtd ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Status', 'ibdmar' ); ?>">
 									<span class="ibdmar-admin__pill ibdmar-admin__pill--<?php echo esc_attr( $ibdmar_ev->post_status ); ?>">
 										<?php echo 'publish' === $ibdmar_ev->post_status ? esc_html__( 'Publicado', 'ibdmar' ) : esc_html__( 'Rascunho', 'ibdmar' ); ?>
 									</span>
 								</td>
-								<td class="ibdmar-admin__actions">
+								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/eventos/formulario/?post_id=' . $ibdmar_ev->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_evento_delete&post_id=' . $ibdmar_ev->ID ), 'ibdmar_admin_evento_delete_' . $ibdmar_ev->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover este evento para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>
