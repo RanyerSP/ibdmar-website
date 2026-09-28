@@ -45,7 +45,16 @@
 	/* Text */
 	--color-text-primary: #2b2f37;
 	--color-text-secondary: #4c5f74;
-	--color-text-tertiary: #7d8699;
+	/* 2026-09-28: era #7d8699, amostrado do Figma. Esse valor dá 3,66:1 sobre
+	   branco e 3,40:1 sobre #f4f7f9 — abaixo dos 4,5:1 do WCAG AA, e o token
+	   é usado em 31 lugares, todos texto de 13px (datas de card, autor de
+	   livro, breadcrumb, dicas de formulário...). Nenhum dos 31 passava.
+	   #687185 mantém matiz (221°) e saturação (12%) e só baixa a
+	   luminosidade de 55% para 47%: 4,90:1 sobre branco, 4,55:1 sobre
+	   #f4f7f9. É o primeiro passo que passa nos dois fundos claros, e segue
+	   mais claro que --color-text-secondary (6,57:1), preservando a escala.
+	   DIVERGE DO FIGMA de propósito — ver relatório em docs/. */
+	--color-text-tertiary: #687185;
 	--color-text-inverse: #ffffff;
 	--color-text-heading: #10283d;
 

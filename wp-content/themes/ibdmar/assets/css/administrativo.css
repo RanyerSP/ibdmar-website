@@ -509,10 +509,7 @@ body {
 
 .ibdmar-admin__table th {
 	font: var(--text-caption);
-	/* tertiary (#7d8699) dá 3,66:1 sobre branco e reprova no AA a 13px;
-	   secondary dá 7,4:1. O token global não muda aqui porque é compartilhado
-	   com o site público — esta é uma correção local das listagens. */
-	color: var(--color-text-secondary);
+	color: var(--color-text-tertiary);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
@@ -574,7 +571,7 @@ body {
 	margin-right: var(--sp-8);
 	/* Idioma sem tradução: apagado em relação ao que existe (.is-present, em
 	   teal e negrito), mas ainda legível — é informação, não decoração. */
-	color: var(--color-text-secondary);
+	color: var(--color-text-tertiary);
 	font: var(--text-caption);
 }
 
@@ -748,7 +745,11 @@ body {
 
 .ibdmar-admin__card-preview-media span {
 	display: none;
-	color: var(--color-text-tertiary);
+	/* Único lugar onde o cinza terciário fica sobre o azul-claro do card
+	   (#c7d9ff): ali ele dá 3,45:1 mesmo depois do token ter escurecido.
+	   O fundo é o do card real de /livros/ e não deve mudar, então quem
+	   escurece é o texto — text-primary dá 9,46:1. */
+	color: var(--color-text-primary);
 	font: var(--text-caption);
 }
 
@@ -1080,9 +1081,7 @@ body {
 
 .ibdmar-media__arraste {
 	margin: var(--sp-8) 0 0;
-	/* --color-text-tertiary (#7d8699) dá 3,66:1 sobre branco e reprova no
-	   WCAG AA a 13px; secondary (#4c5f74) dá 7,4:1. */
-	color: var(--color-text-secondary);
+	color: var(--color-text-tertiary);
 	font: var(--text-caption);
 }
 
