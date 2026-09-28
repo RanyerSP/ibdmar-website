@@ -40,8 +40,14 @@ get_header( 'blank' );
 
 		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/rede/' ) ); ?>">← <?php esc_html_e( 'Voltar para Rede', 'ibdmar' ); ?></a>
 
-		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
-			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome e tente novamente.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de sessão expirada toma o lugar do erro genérico:
+		// "confira o título" seria mentira, o título estava certo.
+		if ( ! ibdmar_admin_aviso_sessao_expirada() ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome e tente novamente.', 'ibdmar' ); ?></div>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">

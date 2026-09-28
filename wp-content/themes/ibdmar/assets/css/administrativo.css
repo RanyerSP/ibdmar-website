@@ -368,6 +368,26 @@ body {
 	color: var(--color-text-primary);
 }
 
+/* Faixa de rascunho recuperado (assets/js/admin-form-guard.js). É uma OFERTA,
+   não um alerta: com o âmbar de aviso ela ficava idêntica à mensagem de erro
+   logo acima e as duas viravam uma parede só. */
+.ibdmar-admin__rascunho {
+	border: 1px solid color-mix(in srgb, var(--color-feedback-information) 35%, white);
+	background: var(--color-background-subtle);
+	color: var(--color-text-primary);
+}
+
+.ibdmar-admin__rascunho-acoes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-8);
+	margin-top: var(--sp-8);
+}
+
+.ibdmar-admin__rascunho-acoes .ibdmar-admin__btn {
+	min-height: 44px;
+}
+
 .ibdmar-admin__notice-title {
 	margin: 0 0 var(--sp-8);
 	font: var(--text-body-emphasis);

@@ -21,7 +21,9 @@ function ibdmar_admin_associado_save_handler() {
 	$ibdmar_post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
 
 	if ( ! $ibdmar_post_id || 'associado' !== get_post_type( $ibdmar_post_id ) || ! isset( $_POST['ibdmar_admin_associado_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_associado_nonce'] ) ), 'ibdmar_admin_associado_save_' . $ibdmar_post_id ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/associados/formulario/?post_id=' . ibdmar_admin_post_id_bruto() ) );
 	}
 
 	$ibdmar_nome       = isset( $_POST['nome'] ) ? sanitize_text_field( wp_unslash( $_POST['nome'] ) ) : '';

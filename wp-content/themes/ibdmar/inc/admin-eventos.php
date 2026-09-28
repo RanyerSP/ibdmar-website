@@ -27,7 +27,9 @@ function ibdmar_admin_evento_save_handler() {
 	}
 
 	if ( ! isset( $_POST['ibdmar_admin_evento_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_evento_nonce'] ) ), 'ibdmar_admin_evento_save' ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/eventos/formulario/?post_id=' . ibdmar_admin_post_id_bruto() ) );
 	}
 
 	$ibdmar_post_id       = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
@@ -131,7 +133,9 @@ function ibdmar_admin_evento_foto_upload_handler() {
 	$ibdmar_evento_id = isset( $_POST['evento_id'] ) ? absint( $_POST['evento_id'] ) : 0;
 
 	if ( ! $ibdmar_evento_id || 'evento' !== get_post_type( $ibdmar_evento_id ) || ! isset( $_POST['ibdmar_admin_evento_foto_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_evento_foto_nonce'] ) ), 'ibdmar_admin_evento_foto_upload_' . $ibdmar_evento_id ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/eventos/formulario/?post_id=' . ibdmar_admin_post_id_bruto( 'evento_id' ) ) );
 	}
 
 	if ( ! empty( $_FILES['fotos']['name'][0] ) ) {
@@ -196,7 +200,9 @@ function ibdmar_admin_evento_doc_save_handler() {
 	$ibdmar_evento_id = isset( $_POST['evento_id'] ) ? absint( $_POST['evento_id'] ) : 0;
 
 	if ( ! $ibdmar_evento_id || 'evento' !== get_post_type( $ibdmar_evento_id ) || ! isset( $_POST['ibdmar_admin_evento_doc_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_evento_doc_nonce'] ) ), 'ibdmar_admin_evento_doc_upload_' . $ibdmar_evento_id ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/eventos/formulario/?post_id=' . ibdmar_admin_post_id_bruto( 'evento_id' ) ) );
 	}
 
 	$ibdmar_titulo = isset( $_POST['doc_titulo'] ) ? sanitize_text_field( wp_unslash( $_POST['doc_titulo'] ) ) : '';
@@ -263,7 +269,9 @@ function ibdmar_admin_evento_colab_save_handler() {
 	$ibdmar_evento_id = isset( $_POST['evento_id'] ) ? absint( $_POST['evento_id'] ) : 0;
 
 	if ( ! $ibdmar_evento_id || 'evento' !== get_post_type( $ibdmar_evento_id ) || ! isset( $_POST['ibdmar_admin_evento_colab_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_evento_colab_nonce'] ) ), 'ibdmar_admin_evento_colab_upload_' . $ibdmar_evento_id ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/eventos/formulario/?post_id=' . ibdmar_admin_post_id_bruto( 'evento_id' ) ) );
 	}
 
 	$ibdmar_nome = isset( $_POST['colab_nome'] ) ? sanitize_text_field( wp_unslash( $_POST['colab_nome'] ) ) : '';

@@ -64,6 +64,32 @@ function ibdmar_enqueue_assets() {
 			'page-admin-institucional-form.php',
 		);
 		if ( is_page_template( $ibdmar_admin_form_templates ) ) {
+			// Guarda o que foi digitado enquanto a pessoa preenche e avisa
+			// antes de sair sem salvar. Ver assets/js/admin-form-guard.js.
+			wp_enqueue_script(
+				'ibdmar-admin-form-guard',
+				get_template_directory_uri() . '/assets/js/admin-form-guard.js',
+				array(),
+				ibdmar_asset_version( '/assets/js/admin-form-guard.js' ),
+				true
+			);
+			wp_localize_script(
+				'ibdmar-admin-form-guard',
+				'ibdmarFormGuard',
+				array(
+					'aviso'     => __( 'Você tem alterações nesta tela que não chegaram a ser salvas', 'ibdmar' ),
+					'restaurar' => __( 'Restaurar o que eu havia digitado', 'ibdmar' ),
+					'descartar' => __( 'Descartar', 'ibdmar' ),
+					'agora'     => __( 'agora há pouco', 'ibdmar' ),
+					/* translators: %s: número de minutos. */
+					'minutos'   => __( 'há %s minutos', 'ibdmar' ),
+					/* translators: %s: número de horas. */
+					'horas'     => __( 'há %s horas', 'ibdmar' ),
+					/* translators: %s: número de dias. */
+					'dias'      => __( 'há %s dias', 'ibdmar' ),
+				)
+			);
+
 			wp_enqueue_script(
 				'ibdmar-admin-upload-preview',
 				get_template_directory_uri() . '/assets/js/admin-upload-preview.js',

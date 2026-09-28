@@ -146,7 +146,9 @@ function ibdmar_admin_institucional_save_handler() {
 	$ibdmar_config = ibdmar_institucional_config();
 
 	if ( ! isset( $ibdmar_config[ $ibdmar_tipo ] ) || ! isset( $_POST['ibdmar_admin_institucional_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_institucional_nonce'] ) ), 'ibdmar_admin_institucional_save_' . $ibdmar_tipo ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/institucional/formulario/?tipo=' . $ibdmar_tipo . '&post_id=' . ibdmar_admin_post_id_bruto() ) );
 	}
 
 	$ibdmar_tipo_config = $ibdmar_config[ $ibdmar_tipo ];
