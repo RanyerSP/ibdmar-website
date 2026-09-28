@@ -80,11 +80,8 @@ function ibdmar_admin_podcast_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['capa']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_capa_attach_id = media_handle_upload( 'capa', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_capa_attach_id ) ) {
+		$ibdmar_capa_attach_id = ibdmar_admin_enviar_arquivo( 'capa', $ibdmar_post_id, __( 'a capa', 'ibdmar' ) );
+		if ( $ibdmar_capa_attach_id ) {
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_capa_attach_id );
 		}
 	}

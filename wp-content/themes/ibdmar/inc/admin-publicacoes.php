@@ -76,21 +76,15 @@ function ibdmar_admin_publicacao_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['capa']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_capa_attach_id = media_handle_upload( 'capa', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_capa_attach_id ) ) {
+		$ibdmar_capa_attach_id = ibdmar_admin_enviar_arquivo( 'capa', $ibdmar_post_id, __( 'a capa', 'ibdmar' ) );
+		if ( $ibdmar_capa_attach_id ) {
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_capa_attach_id );
 		}
 	}
 
 	if ( ! empty( $_FILES['pdf']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_pdf_attach_id = media_handle_upload( 'pdf', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_pdf_attach_id ) && function_exists( 'update_field' ) ) {
+		$ibdmar_pdf_attach_id = ibdmar_admin_enviar_arquivo( 'pdf', $ibdmar_post_id, __( 'o PDF do livro', 'ibdmar' ) );
+		if ( $ibdmar_pdf_attach_id && function_exists( 'update_field' ) ) {
 			update_field( 'arquivo_pdf', $ibdmar_pdf_attach_id, $ibdmar_post_id );
 		}
 	}

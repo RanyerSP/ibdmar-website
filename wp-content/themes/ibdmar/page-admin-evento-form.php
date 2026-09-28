@@ -66,31 +66,38 @@ get_header( 'blank' );
 			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
 		<?php endif; ?>
 
-		<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Fotos enviadas com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Foto excluída.', 'ibdmar' ); ?></div>
+		<?php
+		// Esta tela é o destino de três formulários (fotos, documentos e
+		// colaborações). O aviso de falha de envio é consumido uma vez só e
+		// substitui qualquer mensagem de sucesso — ver inc/admin-uploads.php.
+		if ( ! ibdmar_admin_aviso_falha_upload( __( 'O envio foi processado, mas houve problema:', 'ibdmar' ) ) ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Fotos enviadas com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Foto excluída.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
 			<?php endif; ?>
-		<?php endif; ?>
 
-		<?php if ( isset( $_GET['ibdmar_doc_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_doc_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Documento salvo com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_doc_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Documento excluído.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'erro' === $_GET['ibdmar_doc_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar o documento. Confira o título e o arquivo.', 'ibdmar' ); ?></div>
+			<?php if ( isset( $_GET['ibdmar_doc_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_doc_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Documento salvo com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_doc_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Documento excluído.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'erro' === $_GET['ibdmar_doc_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar o documento. Confira o título e o arquivo.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
 			<?php endif; ?>
-		<?php endif; ?>
 
-		<?php if ( isset( $_GET['ibdmar_colab_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_colab_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Colaboração salva com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_colab_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Colaboração excluída.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'erro' === $_GET['ibdmar_colab_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome.', 'ibdmar' ); ?></div>
+			<?php if ( isset( $_GET['ibdmar_colab_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_colab_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Colaboração salva com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_colab_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Colaboração excluída.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'erro' === $_GET['ibdmar_colab_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
 			<?php endif; ?>
 		<?php endif; ?>
 

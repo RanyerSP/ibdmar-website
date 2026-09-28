@@ -92,11 +92,8 @@ function ibdmar_admin_evento_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['capa']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_capa_attach_id = media_handle_upload( 'capa', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_capa_attach_id ) ) {
+		$ibdmar_capa_attach_id = ibdmar_admin_enviar_arquivo( 'capa', $ibdmar_post_id, __( 'a capa', 'ibdmar' ) );
+		if ( $ibdmar_capa_attach_id ) {
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_capa_attach_id );
 		}
 	}
@@ -138,10 +135,6 @@ function ibdmar_admin_evento_foto_upload_handler() {
 	}
 
 	if ( ! empty( $_FILES['fotos']['name'][0] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-
 		$ibdmar_file_count = count( $_FILES['fotos']['name'] );
 		for ( $ibdmar_i = 0; $ibdmar_i < $ibdmar_file_count; $ibdmar_i++ ) {
 			if ( empty( $_FILES['fotos']['name'][ $ibdmar_i ] ) ) {
@@ -155,7 +148,15 @@ function ibdmar_admin_evento_foto_upload_handler() {
 				'size'     => $_FILES['fotos']['size'][ $ibdmar_i ],
 			);
 			$_FILES['ibdmar_foto_unica'] = $ibdmar_single_file;
-			media_handle_upload( 'ibdmar_foto_unica', $ibdmar_evento_id );
+			ibdmar_admin_enviar_arquivo(
+				'ibdmar_foto_unica',
+				$ibdmar_evento_id,
+				sprintf(
+					/* translators: %s: nome do arquivo da foto. */
+					__( 'a foto "%s"', 'ibdmar' ),
+					$ibdmar_single_file['name']
+				)
+			);
 		}
 		unset( $_FILES['ibdmar_foto_unica'] );
 	}
@@ -223,11 +224,8 @@ function ibdmar_admin_evento_doc_save_handler() {
 		update_field( 'evento', $ibdmar_evento_id, $ibdmar_doc_id );
 	}
 
-	require_once ABSPATH . 'wp-admin/includes/image.php';
-	require_once ABSPATH . 'wp-admin/includes/file.php';
-	require_once ABSPATH . 'wp-admin/includes/media.php';
-	$ibdmar_arquivo_attach_id = media_handle_upload( 'doc_arquivo', $ibdmar_doc_id );
-	if ( ! is_wp_error( $ibdmar_arquivo_attach_id ) && function_exists( 'update_field' ) ) {
+	$ibdmar_arquivo_attach_id = ibdmar_admin_enviar_arquivo( 'doc_arquivo', $ibdmar_doc_id, __( 'o documento', 'ibdmar' ) );
+	if ( $ibdmar_arquivo_attach_id && function_exists( 'update_field' ) ) {
 		update_field( 'arquivo', $ibdmar_arquivo_attach_id, $ibdmar_doc_id );
 	}
 
@@ -294,11 +292,8 @@ function ibdmar_admin_evento_colab_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['colab_logo']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_logo_attach_id = media_handle_upload( 'colab_logo', $ibdmar_colab_id );
-		if ( ! is_wp_error( $ibdmar_logo_attach_id ) ) {
+		$ibdmar_logo_attach_id = ibdmar_admin_enviar_arquivo( 'colab_logo', $ibdmar_colab_id, __( 'a logo do parceiro', 'ibdmar' ) );
+		if ( $ibdmar_logo_attach_id ) {
 			set_post_thumbnail( $ibdmar_colab_id, $ibdmar_logo_attach_id );
 		}
 	}

@@ -72,11 +72,8 @@ function ibdmar_admin_rede_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['avatar']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_avatar_attach_id = media_handle_upload( 'avatar', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_avatar_attach_id ) ) {
+		$ibdmar_avatar_attach_id = ibdmar_admin_enviar_arquivo( 'avatar', $ibdmar_post_id, __( 'o avatar', 'ibdmar' ) );
+		if ( $ibdmar_avatar_attach_id ) {
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_avatar_attach_id );
 		}
 	}

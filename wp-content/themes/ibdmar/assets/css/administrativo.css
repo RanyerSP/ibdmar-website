@@ -331,6 +331,31 @@ body {
 	color: var(--color-feedback-error);
 }
 
+/* "Salvou, mas o arquivo não subiu" — nem sucesso nem erro total. Texto em
+   text-primary (13:1) em vez da cor do estado, que sobre o próprio fundo
+   tingido daria 3,5:1 e reprovaria no WCAG AA; a cor do estado fica na borda.
+   Ver inc/admin-uploads.php. */
+.ibdmar-admin__notice--warning {
+	border: 1px solid color-mix(in srgb, var(--color-feedback-warning) 45%, white);
+	background: color-mix(in srgb, var(--color-feedback-warning) 10%, white);
+	color: var(--color-text-primary);
+}
+
+.ibdmar-admin__notice-title {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-body-emphasis);
+	font-size: 14px;
+}
+
+.ibdmar-admin__notice-list {
+	margin: 0 0 var(--sp-8);
+	padding-left: var(--sp-16);
+}
+
+.ibdmar-admin__notice p:last-child {
+	margin-bottom: 0;
+}
+
 .ibdmar-admin__subtabs {
 	display: flex;
 	flex-wrap: wrap;

@@ -33,6 +33,7 @@ require IBDMAR_THEME_DIR . '/inc/post-types.php';
 require IBDMAR_THEME_DIR . '/inc/acf-fields.php';
 require IBDMAR_THEME_DIR . '/inc/contact-form.php';
 require IBDMAR_THEME_DIR . '/inc/translation-audit.php';
+require IBDMAR_THEME_DIR . '/inc/admin-uploads.php';
 require IBDMAR_THEME_DIR . '/inc/admin-noticias.php';
 require IBDMAR_THEME_DIR . '/inc/admin-publicacoes.php';
 require IBDMAR_THEME_DIR . '/inc/admin-podcast.php';

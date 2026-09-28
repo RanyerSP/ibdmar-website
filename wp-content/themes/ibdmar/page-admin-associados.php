@@ -59,11 +59,18 @@ get_header( 'blank' );
 			<p class="ibdmar-admin__user"><?php echo esc_html( $ibdmar_current_user->display_name ); ?></p>
 		</header>
 
-		<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Associado salvo com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Associado movido para a lixeira.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de falha de envio (inc/admin-uploads.php) toma o lugar da
+		// mensagem de sucesso: dizer as duas coisas juntas faz o operador
+		// acreditar na primeira e ir embora sem a imagem.
+		if ( ! ibdmar_admin_aviso_falha_upload( __( 'O associado foi salvo, mas houve problema no envio:', 'ibdmar' ) ) ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Associado salvo com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Associado movido para a lixeira.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
 			<?php endif; ?>
 		<?php endif; ?>
 

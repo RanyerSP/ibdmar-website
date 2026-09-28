@@ -197,24 +197,20 @@ function ibdmar_admin_institucional_save_handler() {
 		wp_update_post( array( 'ID' => $ibdmar_post_id, 'post_status' => 'publish' ) );
 	}
 
-	$ibdmar_needs_upload_includes = $ibdmar_tipo_config['thumbnail'];
-	foreach ( $ibdmar_tipo_config['fields'] as $ibdmar_field ) {
-		if ( 'file' === $ibdmar_field['type'] ) {
-			$ibdmar_needs_upload_includes = true;
-		}
-	}
-	if ( $ibdmar_needs_upload_includes ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-	}
-
 	if ( function_exists( 'update_field' ) ) {
 		foreach ( $ibdmar_tipo_config['fields'] as $ibdmar_field ) {
 			if ( 'file' === $ibdmar_field['type'] ) {
 				if ( ! empty( $_FILES[ $ibdmar_field['name'] ]['name'] ) ) {
-					$ibdmar_file_attach_id = media_handle_upload( $ibdmar_field['name'], $ibdmar_post_id );
-					if ( ! is_wp_error( $ibdmar_file_attach_id ) ) {
+					$ibdmar_file_attach_id = ibdmar_admin_enviar_arquivo(
+						$ibdmar_field['name'],
+						$ibdmar_post_id,
+						sprintf(
+							/* translators: %s: rótulo do campo, ex.: "Portaria". */
+							__( 'o arquivo de "%s"', 'ibdmar' ),
+							$ibdmar_field['label']
+						)
+					);
+					if ( $ibdmar_file_attach_id ) {
 						update_field( $ibdmar_field['name'], $ibdmar_file_attach_id, $ibdmar_post_id );
 					}
 				}
@@ -238,8 +234,8 @@ function ibdmar_admin_institucional_save_handler() {
 	}
 
 	if ( $ibdmar_tipo_config['thumbnail'] && ! empty( $_FILES['capa']['name'] ) ) {
-		$ibdmar_capa_attach_id = media_handle_upload( 'capa', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_capa_attach_id ) ) {
+		$ibdmar_capa_attach_id = ibdmar_admin_enviar_arquivo( 'capa', $ibdmar_post_id, __( 'a capa', 'ibdmar' ) );
+		if ( $ibdmar_capa_attach_id ) {
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_capa_attach_id );
 		}
 	}
