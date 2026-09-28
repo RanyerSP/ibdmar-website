@@ -149,6 +149,14 @@
 	background: var(--color-brand-primary-light);
 }
 
+/* Pôster/arte vertical (ex.: divulgação feita pro WhatsApp) tem o título perto
+   do topo — corte centralizado (padrão acima) esconde ele. Ver
+   card-noticia.php: classe só entra quando o arquivo original é mais alto que
+   largo. */
+.ibdmar-card-noticia__media img.ibdmar-card-noticia__media-img--portrait {
+	object-position: top;
+}
+
 .ibdmar-card-noticia__body {
 	padding: var(--sp-16) var(--sp-16) var(--sp-24);
 }
