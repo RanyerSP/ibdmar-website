@@ -4,7 +4,9 @@
  *   fundo                = #10283d (--color-surface-inverse)
  *   "à Proa" (destaque)  = #3ab2b2 (novo --color-accent-teal, ver tokens.css)
  *   botão Assinar        = #145e6e (--color-secondary, mesmo tom do link de e-mail)
- *   placeholder do input = #7d8699 (--color-text-tertiary) — match exato
+ *   placeholder do input = #7d8699 no Figma — era match exato com
+ *                          --color-text-tertiary, mas o token passou a #687185
+ *                          em 2026-09-28 por contraste (ver tokens.css)
  *   borda do input       = #d9dee5 (--color-border-default) — match exato
  *   linha divisória       = #c3c9ce — sem token equivalente, ~75% branco sobre o fundo
  * Texto secundário sobre o fundo escuro (descrição, endereço, copyright, links
