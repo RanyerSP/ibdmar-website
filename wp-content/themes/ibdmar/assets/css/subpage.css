@@ -374,17 +374,12 @@
 	color: var(--color-text-secondary);
 }
 
+/* Mapa do Fale Conosco (componente .ibdmar-mapa, base.css): ocupa o resto
+   da coluna ao lado do formulário, com altura mínima para ser legível. */
 .ibdmar-contact-info__map {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 160px;
-	border-radius: 8px;
-	background: var(--color-brand-primary-light);
-	color: var(--color-text-secondary);
-	font: var(--text-caption);
-	text-align: center;
 	flex: 1;
+	min-height: 240px;
+	aspect-ratio: auto;
 }
 
 /* Apoios Permanentes */

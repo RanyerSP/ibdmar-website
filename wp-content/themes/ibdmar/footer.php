@@ -131,19 +131,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</span>
 					</p>
 
-					<?php
-					// Mapa: o <iframe> do Google só é criado depois do aceite de
-					// cookies ou do clique em "Ver mapa" (assets/js/mapa.js, LGPD).
-					?>
-					<div class="ibdmar-footer__map" data-ibdmar-mapa
-						data-src="<?php echo esc_url( ibdmar_mapa_embed_url() ); ?>"
-						data-title="<?php esc_attr_e( 'Mapa com a localização do IBDMAR', 'ibdmar' ); ?>">
-						<button type="button" class="ibdmar-footer__map-btn">
-							<?php echo ibdmar_icon( 'map-pin', array( 'size' => 22 ) ); ?>
-							<span class="ibdmar-footer__map-label"><?php esc_html_e( 'Ver mapa', 'ibdmar' ); ?></span>
-							<span class="ibdmar-footer__map-note"><?php esc_html_e( 'Carrega o Google Maps', 'ibdmar' ); ?></span>
-						</button>
-					</div>
+					<?php echo ibdmar_mapa_html( 'ibdmar-mapa--escuro' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ver inc/endereco.php ?>
 				</div>
 
 			</div>

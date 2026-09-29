@@ -86,3 +86,26 @@ function ibdmar_mapa_embed_url() {
 function ibdmar_mapa_link_url() {
 	return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( ibdmar_endereco_mapa() );
 }
+
+/**
+ * Caixa do mapa (rodapé e Fale Conosco da página Instituto). O <iframe> do
+ * Google só é criado depois do aceite de cookies ou do clique em "Ver mapa"
+ * (assets/js/mapa.js, LGPD) — até lá, só o botão.
+ *
+ * @param string $class Classe extra (variação de cor/tamanho do lugar).
+ */
+function ibdmar_mapa_html( $class = '' ) {
+	ob_start();
+	?>
+	<div class="ibdmar-mapa<?php echo $class ? ' ' . esc_attr( $class ) : ''; ?>" data-ibdmar-mapa
+		data-src="<?php echo esc_url( ibdmar_mapa_embed_url() ); ?>"
+		data-title="<?php esc_attr_e( 'Mapa com a localização do IBDMAR', 'ibdmar' ); ?>">
+		<button type="button" class="ibdmar-mapa__btn">
+			<?php echo ibdmar_icon( 'map-pin', array( 'size' => 22 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<span class="ibdmar-mapa__label"><?php esc_html_e( 'Ver mapa', 'ibdmar' ); ?></span>
+			<span class="ibdmar-mapa__note"><?php esc_html_e( 'Carrega o Google Maps', 'ibdmar' ); ?></span>
+		</button>
+	</div>
+	<?php
+	return ob_get_clean();
+}

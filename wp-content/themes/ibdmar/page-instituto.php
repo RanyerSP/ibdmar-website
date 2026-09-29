@@ -217,9 +217,7 @@ get_template_part(
 						<p><?php echo esc_html( $ibdmar_email ? $ibdmar_email : 'contato@ibdmar.org.br' ); ?></p>
 					</div>
 				</div>
-				<div class="ibdmar-contact-info__map">
-					<?php esc_html_e( '🗺 Mapa (localização) — pendente', 'ibdmar' ); ?>
-				</div>
+				<?php echo ibdmar_mapa_html( 'ibdmar-contact-info__map' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ver inc/endereco.php ?>
 			</div>
 		</div>
 	</div>
