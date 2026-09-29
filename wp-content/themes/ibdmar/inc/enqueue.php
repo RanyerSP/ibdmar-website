@@ -203,6 +203,16 @@ function ibdmar_enqueue_assets() {
 		true
 	);
 
+	// Mapa do rodapé: só cria o iframe do Google Maps depois do aceite de
+	// cookies ou do clique em "Ver mapa" (LGPD). Ver assets/js/mapa.js.
+	wp_enqueue_script(
+		'ibdmar-mapa',
+		get_template_directory_uri() . '/assets/js/mapa.js',
+		array(),
+		ibdmar_asset_version( '/assets/js/mapa.js' ),
+		true
+	);
+
 	// Newsletter — envia pro endpoint real do backend (POST /ibdmar/v1/newsletter,
 	// mu-plugin do Marcelo). Ver ibdmar-project memory.
 	wp_enqueue_script(

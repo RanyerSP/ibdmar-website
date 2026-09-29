@@ -35,13 +35,21 @@
 	display: block;
 }
 
-/* Caixa 2:3, a proporção real das capas (~0,69): a capa aparece inteira e
-   ocupa a caixa toda (inc/moldura.php). Era 3:4 com o cover cortando uma
-   fatia do topo (2026-09-17). O placeholder mantém a mesma caixa. */
+.ibdmar-book-card__media img,
 .ibdmar-book-card__placeholder {
+	/* 2026-09-17: era height:300px fixo — achatava a capa (proporção real de
+	   livro, ~2:3) numa faixa baixa e larga, cortando título/autor da capa.
+	   Ajustado pra 3:4 (card mais compacto, pedido do Ranyer) com
+	   object-position:bottom — corta só uma fatia do topo (a parte
+	   decorativa da foto, sem texto) e mantém título/autor/logo (que ficam
+	   na metade de baixo da capa) sempre visíveis inteiros.
+	   2026-09-28: testada a capa inteira (moldura); o Ranyer preferiu este
+	   enquadramento, que continua sendo o do Catálogo. */
 	display: block;
 	width: 100%;
-	aspect-ratio: 2 / 3;
+	aspect-ratio: 3 / 4;
+	object-fit: cover;
+	object-position: center bottom;
 	background: var(--color-brand-primary-light);
 }
 

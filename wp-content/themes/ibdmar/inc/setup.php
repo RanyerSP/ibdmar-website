@@ -22,13 +22,20 @@ function ibdmar_setup() {
 		)
 	);
 
-	// Sem tamanhos próprios desde 2026-09-28. 'ibdmar-card' (464x180),
-	// 'ibdmar-card-wide' (728x360) e 'ibdmar-book-cover' (670x1005) eram
-	// todos cortados (crop=true) — o arquivo gerado já nascia sem o topo e a
-	// base da imagem. Toda imagem de conteúdo agora passa pela moldura de
-	// imagem inteira (inc/moldura.php), que usa os tamanhos padrão do WP,
-	// sem corte, via srcset. Os arquivos já gerados continuam no disco; só
-	// deixam de ser criados a cada novo upload.
+	// 'ibdmar-card' (464x180) e 'ibdmar-card-wide' (728x360) saíram em
+	// 2026-09-28: eram cortados (crop=true) e as imagens de conteúdo agora
+	// passam pela moldura de imagem inteira (inc/moldura.php), com os
+	// tamanhos padrão do WP, sem corte, via srcset.
+	//
+	// 2026-09-17: capas de Livro (.ibdmar-book-card__media) usavam 'medium'
+	// (300px no lado maior) — menor que a caixa exibida, esticado por
+	// object-fit:cover. Tamanho dedicado em 2x (nítido em tela retina),
+	// 2:3 (mesma proporção real das capas, ver publicacoes.css) em vez do
+	// 680x600 anterior, que achatava a capa demais.
+	// Largura 670 (não 680): a capa mais estreita das 8 reais de hoje tem só
+	// 679px de origem — 680 ficava 1px acima disso e o WP pulava esse
+	// tamanho pra essa capa em vez de gerar (sem upscale por padrão).
+	add_image_size( 'ibdmar-book-cover', 670, 1005, true );
 }
 add_action( 'after_setup_theme', 'ibdmar_setup' );
 

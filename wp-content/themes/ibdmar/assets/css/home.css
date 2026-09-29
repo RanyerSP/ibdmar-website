@@ -120,9 +120,13 @@
 	padding-block: var(--sp-48);
 }
 
+/* Cards com a largura da imagem 4:5 (360px -> imagem 360x450, a mesma
+   altura da caixa quadrada anterior): o card "abraça" o cartaz em vez de
+   sobrar faixa dos lados. Centralizados quando sobra espaço na linha. */
 .ibdmar-cards-noticias {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(auto-fill, 360px);
+	justify-content: center;
 	gap: var(--sp-24);
 	margin-bottom: var(--sp-32);
 }
@@ -142,13 +146,13 @@
 
 /* 2026-09-28: era uma faixa de 464x180 com object-fit:cover — a maioria
    das capas reais (quadradas e cartazes 4:5) perdia mais da metade da
-   altura. Agora quadrada, a proporção da maioria das capas, com a imagem
-   sempre inteira (inc/moldura.php). Diverge do Figma (180px) de propósito,
+   altura. Agora 4:5, o formato dos cartazes, com a imagem sempre inteira
+   (inc/moldura.php). Diverge do Figma (180px) de propósito,
    aprovado pelo Ranyer. */
 .ibdmar-card-noticia__media-placeholder {
 	display: block;
 	width: 100%;
-	aspect-ratio: 1 / 1;
+	aspect-ratio: 4 / 5;
 	background: var(--color-brand-primary-light);
 }
 
@@ -251,34 +255,54 @@
 	color: rgba(255, 255, 255, 0.8);
 }
 
+/* Episódios em faixa horizontal, como a lista de um app de podcast
+   (2026-09-28, pedido do Ranyer: a capa grande "não tinha cara de
+   podcast"). 2 colunas x 2 linhas no desktop. */
 .ibdmar-section-podcast__carousel {
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--sp-16);
 }
 
 .ibdmar-podcast-card {
-	display: block;
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	gap: var(--sp-16);
+	align-items: center;
+	padding: var(--sp-12, 12px);
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.08);
 	text-decoration: none;
 	color: var(--color-text-inverse);
 	scroll-snap-align: start;
+	transition: background-color 0.15s ease;
 }
 
-/* Quadrada, a proporção das capas de episódio do Spotify (640x640). Era
-   152px de altura, uma faixa larga onde a capa sobrava nas laterais. */
+.ibdmar-podcast-card:hover,
+.ibdmar-podcast-card:focus-visible {
+	background: rgba(255, 255, 255, 0.16);
+}
+
+/* Capa quadrada pequena (as capas do Spotify são 640x640), com o play no
+   canto inferior direito para não cobrir o rosto do convidado. */
 .ibdmar-podcast-card__thumb {
 	position: relative;
 	display: flex;
-	/* Play no canto inferior direito (era no centro): com a capa inteira à
-	   mostra, o centro é onde ficam o rosto e o nome do convidado. */
 	align-items: flex-end;
 	justify-content: flex-end;
-	padding: var(--sp-8);
+	padding: 6px;
+	width: 96px;
 	aspect-ratio: 1 / 1;
 	overflow: hidden;
-	margin-bottom: var(--sp-8);
 	border-radius: 8px;
 	background: var(--color-secondary);
+}
+
+.ibdmar-podcast-card__info {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-4);
+	min-width: 0;
 }
 
 /* Moldura de imagem inteira (inc/moldura.php), tanto pra foto do episódio
@@ -298,8 +322,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 44px;
-	height: 44px;
+	width: 30px;
+	height: 30px;
 	border-radius: 50%;
 	background: var(--color-surface-primary);
 	color: var(--color-secondary);
@@ -311,8 +335,10 @@
 }
 
 .ibdmar-podcast-card__title {
-	display: block;
-	margin-bottom: var(--sp-4);
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
 	font: var(--text-body-emphasis);
 	color: var(--color-text-inverse);
 }
@@ -458,7 +484,7 @@
 	}
 
 	.ibdmar-podcast-card {
-		flex: 0 0 270px;
+		flex: 0 0 340px;
 	}
 
 	.ibdmar-section-videos__carousel {
@@ -476,7 +502,7 @@
 
 @media (max-width: 767px) {
 	.ibdmar-cards-noticias {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 400px);
 	}
 
 	/* Home mobile (node 159:4) não inclui Vídeos/Podcast — só

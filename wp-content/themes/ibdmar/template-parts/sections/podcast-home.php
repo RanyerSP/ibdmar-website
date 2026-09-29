@@ -106,30 +106,30 @@ $ibdmar_episodios = new WP_Query(
 					<a href="<?php echo esc_url( $ibdmar_link_card ); ?>" target="_blank" rel="noopener" class="ibdmar-podcast-card">
 						<span class="ibdmar-podcast-card__thumb">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'class' => 'ibdmar-podcast-card__thumb-img', 'sizes' => '(min-width: 1280px) 336px, 270px', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'class' => 'ibdmar-podcast-card__thumb-img', 'sizes' => '96px', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php else : ?>
 								<?php
-								// Capa do Spotify (300x300) quando o episódio não tem foto própria:
-								// inteira, com o desfocado dela em volta — o título "Ao Mar!" fica
-								// sempre visível sem precisar de object-position calibrado.
+								// Capa do programa (300x300) quando o episódio não tem capa própria.
 								echo ibdmar_moldura_url( $ibdmar_podcast_cover, array( 'class' => 'ibdmar-podcast-card__thumb-img', 'width' => 300, 'height' => 300 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 								?>
 							<?php endif; ?>
 							<span class="ibdmar-podcast-card__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</span>
-						<span class="ibdmar-podcast-card__title"><?php the_title(); ?></span>
-						<?php if ( $ibdmar_numero_ep || $ibdmar_duracao ) : ?>
-							<span class="ibdmar-podcast-card__source">
-								<?php
-								if ( $ibdmar_numero_ep ) {
-									echo esc_html( sprintf( __( 'EP %s', 'ibdmar' ), $ibdmar_numero_ep ) );
-									echo $ibdmar_duracao ? ' · ' . esc_html( $ibdmar_duracao ) : '';
-								} else {
-									echo esc_html( $ibdmar_duracao );
-								}
-								?>
-							</span>
-						<?php endif; ?>
+						<span class="ibdmar-podcast-card__info">
+							<?php if ( $ibdmar_numero_ep || $ibdmar_duracao ) : ?>
+								<span class="ibdmar-podcast-card__source">
+									<?php
+									if ( $ibdmar_numero_ep ) {
+										echo esc_html( sprintf( __( 'EP %s', 'ibdmar' ), $ibdmar_numero_ep ) );
+										echo $ibdmar_duracao ? ' · ' . esc_html( $ibdmar_duracao ) : '';
+									} else {
+										echo esc_html( $ibdmar_duracao );
+									}
+									?>
+								</span>
+							<?php endif; ?>
+							<span class="ibdmar-podcast-card__title"><?php the_title(); ?></span>
+						</span>
 					</a>
 				<?php endwhile; wp_reset_postdata(); ?>
 			</div>

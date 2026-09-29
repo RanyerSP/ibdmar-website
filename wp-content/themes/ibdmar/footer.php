@@ -122,12 +122,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<?php echo ibdmar_icon( 'email', array( 'size' => 16 ) ); ?>
 						<a href="mailto:contato@ibdmar.org.br">contato@ibdmar.org.br</a>
 					</p>
+					<?php // Endereço: mesmo campo da página Instituto (inc/endereco.php). ?>
 					<p class="ibdmar-footer__contact-line">
 						<?php echo ibdmar_icon( 'map-pin', array( 'size' => 16 ) ); ?>
 						<span class="ibdmar-footer__muted">
-							<?php esc_html_e( 'Instituto Brasileiro de Direito do Mar — (endereço institucional a confirmar).', 'ibdmar' ); ?>
+							<?php echo esc_html( ibdmar_endereco() ); ?><br>
+							<a href="<?php echo esc_url( ibdmar_mapa_link_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Abrir no Google Maps', 'ibdmar' ); ?></a>
 						</span>
 					</p>
+
+					<?php
+					// Mapa: o <iframe> do Google só é criado depois do aceite de
+					// cookies ou do clique em "Ver mapa" (assets/js/mapa.js, LGPD).
+					?>
+					<div class="ibdmar-footer__map" data-ibdmar-mapa
+						data-src="<?php echo esc_url( ibdmar_mapa_embed_url() ); ?>"
+						data-title="<?php esc_attr_e( 'Mapa com a localização do IBDMAR', 'ibdmar' ); ?>">
+						<button type="button" class="ibdmar-footer__map-btn">
+							<?php echo ibdmar_icon( 'map-pin', array( 'size' => 22 ) ); ?>
+							<span class="ibdmar-footer__map-label"><?php esc_html_e( 'Ver mapa', 'ibdmar' ); ?></span>
+							<span class="ibdmar-footer__map-note"><?php esc_html_e( 'Carrega o Google Maps', 'ibdmar' ); ?></span>
+						</button>
+					</div>
 				</div>
 
 			</div>

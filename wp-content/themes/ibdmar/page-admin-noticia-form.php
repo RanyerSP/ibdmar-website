@@ -104,8 +104,8 @@ get_header( 'blank' );
 
 				<div class="ibdmar-admin__form-col-meta">
 					<?php
-					// Card de notícia: caixa quadrada (até 464 x 464 px), imagem
-					// sempre inteira (inc/moldura.php). Ideal 2x.
+					// Card de notícia: caixa 4:5 (360 x 450 px), imagem sempre
+					// inteira (inc/moldura.php). Ideal 2x.
 					get_template_part(
 						'template-parts/admin/campo-midia',
 						null,
@@ -113,11 +113,11 @@ get_header( 'blank' );
 							'name'          => 'capa',
 							'label'         => __( 'Capa', 'ibdmar' ),
 							'attachment_id' => $ibdmar_capa_id,
-							'ratio'         => '1/1',
-							'largura'       => 464,
-							'min_w'         => 928,
-							'min_h'         => 928,
-							'destino'       => __( 'Card de notícia na Home e em /noticias/ — padrão quadrado 1:1, ideal 1080 × 1080 px (tamanho de post do Instagram)', 'ibdmar' ),
+							'ratio'         => '4/5',
+							'largura'       => 360,
+							'min_w'         => 720,
+							'min_h'         => 900,
+							'destino'       => __( 'Card de notícia na Home e em /noticias/ — padrão retrato 4:5, ideal 1080 × 1350 px (post vertical do Instagram)', 'ibdmar' ),
 						)
 					);
 					?>

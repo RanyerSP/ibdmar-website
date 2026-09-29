@@ -18,9 +18,11 @@ if ( ! $ibdmar_card_post instanceof WP_Post ) {
 	<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>" class="ibdmar-card-noticia__media">
 		<?php if ( has_post_thumbnail( $ibdmar_card_post ) ) : ?>
 			<?php
-			// Caixa quadrada: 17 das 20 capas reais de homolog são quadradas ou
-			// cartazes 4:5 de Instagram. A imagem aparece sempre inteira
-			// (inc/moldura.php). Substitui o corte 464x180 + tratamento especial de
+			// Caixa 4:5, o formato dos cartazes de Instagram que o Instituto
+			// publica (as capas mais recentes são todas assim): o card tem a
+			// largura da imagem, sem sobra. A imagem aparece sempre inteira
+			// (inc/moldura.php); uma quadrada fica com faixa clara fina em
+			// cima e embaixo. Substitui o corte 464x180 + tratamento especial de
 			// pôster vertical (PRs #17/#18): nenhuma posição de corte numa faixa
 			// tão baixa mostrava o cartaz inteiro.
 			// sizes: 3 colunas de 768px pra cima (até 464px com o container
@@ -28,8 +30,8 @@ if ( ! $ibdmar_card_post instanceof WP_Post ) {
 			echo ibdmar_moldura( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				get_post_thumbnail_id( $ibdmar_card_post ),
 				array(
-					'ratio' => '1/1',
-					'sizes' => '(min-width: 1488px) 464px, (min-width: 768px) calc((100vw - 96px) / 3), calc(100vw - 32px)',
+					'ratio' => '4/5',
+					'sizes' => '(min-width: 768px) 360px, calc(100vw - 32px)',
 					'alt'   => '',
 				)
 			);

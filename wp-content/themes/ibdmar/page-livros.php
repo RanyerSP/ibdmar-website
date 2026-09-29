@@ -106,7 +106,7 @@ get_template_part(
 					<article class="ibdmar-book-card">
 						<div class="ibdmar-book-card__media">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'ratio' => '2/3', 'sizes' => '(min-width: 1280px) 342px, (min-width: 768px) 50vw, calc(100vw - 32px)', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<?php the_post_thumbnail( 'ibdmar-book-cover' ); ?>
 							<?php else : ?>
 								<span class="ibdmar-book-card__placeholder" aria-hidden="true"></span>
 							<?php endif; ?>
