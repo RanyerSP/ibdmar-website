@@ -226,6 +226,14 @@
 	flex-shrink: 0;
 }
 
+/* 2026-09-29: a logo passou a ser um <picture> (versão WebP + PNG de
+   reserva, ver header.php). <picture> é inline por padrão, e um elemento
+   inline reserva espaço para o "rabo" das letras mesmo sem texto dentro —
+   sobrariam ~4px de folga embaixo da logo. display:block tira isso. */
+.ibdmar-header__logo picture {
+	display: block;
+}
+
 .ibdmar-header__logo img {
 	/* 2026-09-05: arquivo novo (ver header.php) tem aspecto bem mais largo
 	   (5,73:1 vs 2,70:1 do anterior). Primeira tentativa manteve a mesma

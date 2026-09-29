@@ -41,7 +41,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<meta property="og:title" content="<?php echo esc_attr( wp_get_document_title() ); ?>">
 	<meta property="og:description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
 	<meta property="og:url" content="<?php echo esc_url( home_url( add_query_arg( null, null ) ) ); ?>">
-	<meta property="og:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>">
+	<?php
+	/**
+	 * 2026-09-29: a prévia de link passa a usar og-default.jpg (1200x630),
+	 * não a logo solta. WhatsApp, LinkedIn e X recortam a imagem de prévia
+	 * em ~1,91:1; a logo é 5,73:1, então vinha ou espremida numa tarja fina
+	 * ou cortada nas pontas ("IBDMAR | BIL…"). og-default.jpg é a mesma
+	 * logo centralizada sobre fundo branco já NA proporção que os cards
+	 * usam — nada é cortado. 40 KB contra 488 KB da logo.
+	 * og:image:width/height deixam o card montar o espaço antes de baixar a
+	 * imagem (sem isso a prévia "pula" no WhatsApp).
+	 */
+	?>
+	<meta property="og:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/og-default.jpg' ); ?>">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
 	<?php
 	/**
 	 * 2026-09-09: Twitter/X Card — sem isso, colar o link no X cai no
@@ -53,7 +67,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<meta name="twitter:card" content="summary_large_image">
 	<meta name="twitter:title" content="<?php echo esc_attr( wp_get_document_title() ); ?>">
 	<meta name="twitter:description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
-	<meta name="twitter:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>">
+	<meta name="twitter:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/og-default.jpg' ); ?>">
 	<?php
 	/**
 	 * 2026-09-09: theme-color — pinta a barra de endereço do navegador
@@ -262,11 +276,42 @@ if ( ! defined( 'ABSPATH' ) ) {
 				 * junto, senão a logo ficaria larga demais e apertaria o menu.
 				 */
 				?>
-				<img
-					src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>"
-					alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>"
-					width="2623" height="458"
-				>
+				<?php
+				/**
+				 * 2026-09-29 (performance): <picture> com uma versão WebP de
+				 * 1719x300 na frente do PNG. A logo aparece em TODA página do
+				 * site e era o maior arquivo de cada uma depois do hero:
+				 * 488 KB de PNG, num arquivo de 2623px de largura, pra ser
+				 * exibida a 100px de altura (~573px de largura, ver
+				 * .ibdmar-header__logo img em header.css). 1719px é justamente
+				 * 3x esses 573px — o teto em que um display Retina ainda ganha
+				 * nitidez; acima disso são bytes que ninguém enxerga.
+				 * O WebP tem 113 KB: -375 KB por página.
+				 *
+				 * O <source> é só uma OFERTA: navegador sem WebP (Safari < 14)
+				 * ignora e usa o <img> com o PNG original, que continua no
+				 * repositório — é ele também a fonte pra gerar og-default.jpg
+				 * e os favicons.
+				 *
+				 * width/height ficam no <img> (não no <source>) e são os do
+				 * WebP: é o par que o navegador usa pra reservar o espaço da
+				 * logo antes de baixá-la, evitando o "pulo" do layout (CLS).
+				 * Como as duas versões têm a mesma proporção, o par vale
+				 * para as duas.
+				 */
+				?>
+				<picture>
+					<source
+						srcset="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.webp' ); ?>"
+						type="image/webp"
+					>
+					<img
+						src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-ibdmar.png' ); ?>"
+						alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>"
+						width="1719" height="300"
+						decoding="async"
+					>
+				</picture>
 			</a>
 
 			<button

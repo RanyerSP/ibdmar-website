@@ -31,7 +31,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 <section class="ibdmar-hero" style="<?php echo ibdmar_hero_bg_style( 'hero-home.jpg' ); ?>">
 	<div class="ibdmar-container ibdmar-hero__inner">
 		<p class="ibdmar-hero__kicker"><?php esc_html_e( 'Direito do Mar · Pesquisa · Diplomacia', 'ibdmar' ); ?></p>
-		<p class="ibdmar-hero__subtitle"><?php esc_html_e( 'Pelos oceanos do Brasil e do mundo, conhecimento que navega.', 'ibdmar' ); ?></p>
+		<?php
+		/**
+		 * 2026-09-29 (acessibilidade/SEO): esta frase era um <p> e a Home
+		 * inteira não tinha NENHUM <h1> — nem aqui nem nas seções abaixo.
+		 * Isso é um problema real em duas frentes:
+		 *  - quem navega com leitor de tela pula de título em título (tecla H);
+		 *    sem H1 a página não anuncia do que ela trata, e a primeira parada
+		 *    era "Últimas Notícias", lá embaixo;
+		 *  - o Google usa o H1 como o título do assunto da página. Sem ele, a
+		 *    página mais importante do site ficava sem essa sinalização.
+		 * Virou <h1> mantendo a MESMA classe: .ibdmar-hero__subtitle já define
+		 * font/color/margin (ver home.css) e classe vence seletor de elemento
+		 * na cascata do CSS — ou seja, nada muda visualmente, só o significado
+		 * do elemento para quem lê o HTML (leitor de tela e buscador).
+		 */
+		?>
+		<h1 class="ibdmar-hero__subtitle"><?php esc_html_e( 'Pelos oceanos do Brasil e do mundo, conhecimento que navega.', 'ibdmar' ); ?></h1>
 		<p class="ibdmar-hero__body">
 			<?php esc_html_e( 'Há mais de duas décadas, o IBDMAR produz e divulga pesquisas, congrega especialistas e promove o diálogo institucional sobre o Direito do Mar — pilar da soberania, da sustentabilidade e da cooperação internacional.', 'ibdmar' ); ?>
 		</p>

@@ -68,13 +68,25 @@ $ibdmar_episodios = new WP_Query(
 	)
 );
 ?>
-<section class="ibdmar-section-podcast">
+<section class="ibdmar-section-podcast" aria-labelledby="ibdmar-home-podcast">
 	<div class="ibdmar-container">
 		<div class="ibdmar-section-podcast__channel">
 			<div class="ibdmar-section-podcast__channel-info">
 				<span class="ibdmar-section-podcast__icon" aria-hidden="true"><?php echo ibdmar_icon( 'spotify', array( 'size' => 28 ) ); ?></span>
 				<div>
-					<p class="ibdmar-section-podcast__channel-name"><?php esc_html_e( 'Podcast Ao Mar!', 'ibdmar' ); ?></p>
+										<?php
+					/**
+					 * 2026-09-29 (acessibilidade): era um <p>, então esta
+					 * <section> não tinha título nenhum — na lista de títulos
+					 * de um leitor de tela a Home saltava de "Últimas Notícias"
+					 * direto para o rodapé, e estas duas seções inteiras
+					 * ficavam invisíveis nessa navegação. Virou <h2> com a
+					 * MESMA classe (o CSS não muda: classe vence seletor de
+					 * elemento), e o id liga a <section> ao título via
+					 * aria-labelledby, o que dá nome à região.
+					 */
+					?>
+					<h2 class="ibdmar-section-podcast__channel-name" id="ibdmar-home-podcast"><?php esc_html_e( 'Podcast Ao Mar!', 'ibdmar' ); ?></h2>
 					<p class="ibdmar-section-podcast__channel-meta">
 						<?php
 						echo esc_html(
