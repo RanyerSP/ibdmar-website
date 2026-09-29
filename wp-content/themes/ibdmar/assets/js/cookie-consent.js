@@ -64,7 +64,14 @@
 			reopenLink.addEventListener( 'click', function ( e ) {
 				e.preventDefault();
 				showBanner();
-				banner.scrollIntoView( { behavior: 'smooth', block: 'end' } );
+				// 2026-09-29: respeita "reduzir movimento" do sistema. O CSS
+				// já cobre as animações do tema (ver base.css), mas rolagem
+				// disparada por JS não passa por lá — precisa ser consultada
+				// aqui. Para quem tem sensibilidade a movimento, a rolagem
+				// suave é justamente o que provoca sintoma; o salto direto
+				// leva ao mesmo lugar sem isso.
+				var semMovimento = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+				banner.scrollIntoView( { behavior: semMovimento ? 'auto' : 'smooth', block: 'end' } );
 			} );
 		}
 	} );

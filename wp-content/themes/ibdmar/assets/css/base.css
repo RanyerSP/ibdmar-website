@@ -79,11 +79,30 @@ svg {
 	white-space: nowrap;
 }
 
+/* 2026-09-29: ao receber foco, o link "Pular para o conteúdo" (primeiro
+   elemento do <body>, ver header.php) voltava para o fluxo com
+   position:static — ou seja, EMPURRAVA o header e todo o resto da página
+   para baixo no momento em que a pessoa apertava Tab, e reaparecia sem
+   estilo nenhum, como um link solto no canto.
+   Agora ele flutua sobre o topo da página, com a cara dos outros botões do
+   site: nada se move, e quem navega por teclado vê claramente onde está.
+   Continua invisível enquanto não tem foco — é um atalho para quem usa
+   teclado ou leitor de tela, não um item de menu. */
 .screen-reader-text:focus {
-	position: static;
+	position: fixed;
+	top: var(--sp-8);
+	left: var(--sp-8);
+	z-index: 1000;
 	width: auto;
 	height: auto;
 	clip: auto;
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 8px;
+	background: var(--color-brand-primary);
+	color: var(--color-text-inverse);
+	font: var(--text-body-emphasis);
+	text-decoration: none;
+	box-shadow: 0 4px 16px rgba(16, 40, 61, 0.35);
 }
 
 /* Mapa do endereço (Google Maps) — rodapé e Fale Conosco da página
@@ -145,4 +164,34 @@ svg {
 
 .ibdmar-mapa.is-carregado .ibdmar-mapa__btn {
 	display: none;
+}
+
+/*
+ * "Reduzir movimento" — 2026-09-29.
+ *
+ * Todo sistema operacional tem uma opção de acessibilidade chamada "reduzir
+ * movimento" (Windows, Android, iOS, macOS). Quem tem enxaqueca vestibular,
+ * labirintite ou sensibilidade a movimento a liga porque animação e rolagem
+ * suave provocam sintoma físico de verdade — não é preferência estética.
+ * O navegador repassa essa escolha ao CSS por esta media query.
+ *
+ * O painel administrativo (administrativo.css) já respeitava isso desde o
+ * início; o site público, não — as transições do header, dos cards e a
+ * rolagem suave ao clicar numa âncora rodavam para todo mundo.
+ *
+ * Como funciona: em vez de caçar cada `transition` e cada `animation` do
+ * tema (são 8 arquivos de CSS), a regra zera todas de uma vez. Os valores
+ * são 0,01ms e não 0 de propósito — um evento `transitionend`/`animationend`
+ * que algum script espere ainda dispara, em vez de o JS ficar travado
+ * aguardando um evento que nunca chega.
+ */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }

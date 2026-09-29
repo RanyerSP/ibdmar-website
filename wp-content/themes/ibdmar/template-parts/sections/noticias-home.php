@@ -21,10 +21,10 @@ $ibdmar_noticias_query = new WP_Query(
 	)
 );
 ?>
-<section class="ibdmar-section-noticias">
+<section class="ibdmar-section-noticias" aria-labelledby="ibdmar-home-noticias">
 	<div class="ibdmar-container">
 		<p class="ibdmar-section-eyebrow"><?php esc_html_e( 'Atualidades', 'ibdmar' ); ?></p>
-		<h2 class="ibdmar-section-title"><?php esc_html_e( 'Últimas Notícias', 'ibdmar' ); ?></h2>
+		<h2 class="ibdmar-section-title" id="ibdmar-home-noticias"><?php esc_html_e( 'Últimas Notícias', 'ibdmar' ); ?></h2>
 		<span class="ibdmar-section-rule" aria-hidden="true"></span>
 
 		<?php if ( $ibdmar_noticias_query->have_posts() ) : ?>

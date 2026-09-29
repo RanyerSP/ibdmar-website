@@ -41,6 +41,27 @@
 	background-repeat: no-repeat;
 }
 
+/* 2026-09-29 (performance): a MESMA foto em WebP, quando existe
+   ("<nome>.webp" ao lado do JPG — ver ibdmar_hero_bg_style() em
+   inc/enqueue.php). O hero é a maior imagem de cada página e trava a
+   primeira pintura; em WebP ele cai pela metade sem diferença visível
+   (Home 2,4 MB → 1,5 MB).
+
+   Por que @supports e não trocar a linha acima: image-set() não existe em
+   Safari < 17 nem em navegadores antigos. Se a declaração fosse única e o
+   navegador não entendesse a função, a propriedade inteira seria descartada
+   e o hero ficaria SEM foto nenhuma. Dentro do @supports, quem não suporta
+   simplesmente ignora o bloco e continua com o JPG declarado acima.
+
+   O var() tem fallback duplo (…-set, …-bg) de propósito: se um dia um hero
+   novo entrar sem que o PHP defina a variável, a regra ainda resolve para o
+   JPG em vez de zerar o fundo. */
+@supports (background-image: image-set(url("x.webp") type("image/webp"))) {
+	.ibdmar-hero {
+		background-image: linear-gradient(90deg, rgba(16, 40, 61, 0.6) 0%, rgba(16, 40, 61, 0.45) 30%, rgba(16, 40, 61, 0.15) 55%, rgba(16, 40, 61, 0) 72%), var(--ibdmar-hero-bg-set, var(--ibdmar-hero-bg));
+	}
+}
+
 .ibdmar-hero__inner {
 	display: flex;
 	flex-direction: column;

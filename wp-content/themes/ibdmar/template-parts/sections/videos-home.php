@@ -34,7 +34,7 @@ $ibdmar_videos_query = new WP_Query(
 	)
 );
 ?>
-<section class="ibdmar-section-videos">
+<section class="ibdmar-section-videos" aria-labelledby="ibdmar-home-videos">
 	<div class="ibdmar-container">
 		<div class="ibdmar-section-videos__channel">
 			<div class="ibdmar-section-videos__channel-info">
@@ -43,7 +43,19 @@ $ibdmar_videos_query = new WP_Query(
 					alt="" width="48" height="48" loading="lazy" decoding="async"
 				>
 				<div>
-					<p class="ibdmar-section-videos__channel-name">IBDMAR BILOS</p>
+										<?php
+					/**
+					 * 2026-09-29 (acessibilidade): era um <p>, então esta
+					 * <section> não tinha título nenhum — na lista de títulos
+					 * de um leitor de tela a Home saltava de "Últimas Notícias"
+					 * direto para o rodapé, e estas duas seções inteiras
+					 * ficavam invisíveis nessa navegação. Virou <h2> com a
+					 * MESMA classe (o CSS não muda: classe vence seletor de
+					 * elemento), e o id liga a <section> ao título via
+					 * aria-labelledby, o que dá nome à região.
+					 */
+					?>
+					<h2 class="ibdmar-section-videos__channel-name" id="ibdmar-home-videos">IBDMAR BILOS</h2>
 					<p class="ibdmar-section-videos__channel-meta">
 						<?php
 						echo esc_html(

@@ -247,18 +247,46 @@ add_action( 'wp_enqueue_scripts', 'ibdmar_enqueue_assets' );
  * antes o celular baixava a foto panorâmica inteira (até 3840px de largura)
  * pra mostrar só uma fatia do meio dela.
  *
- * Ao trocar uma foto de hero, gerar a versão -mobile.webp junto — sem ela o
- * celular volta a usar a original (continua funcionando, só mais pesado).
+ * Sem a versão -mobile.webp o celular volta a usar a original (continua
+ * funcionando, só mais pesado).
+ *
+ * Define também --ibdmar-hero-bg-set (adicionado 2026-09-29): o MESMO recorte
+ * do desktop em WebP, quando existe um "<nome>.webp" ao lado do JPG. WebP
+ * comprime foto bem melhor que JPEG na mesma qualidade visual (Home:
+ * 2,4 MB → 1,5 MB; Notícias 1,1 MB → 731 KB; Rede 561 KB → 300 KB), e o
+ * home.css/subpage.css só usam essa variável dentro de um @supports — quem
+ * não suporta image-set() continua recebendo o JPG da linha de cima.
+ * O valor cai no próprio JPG quando não há WebP (ex.: subpage-hero-eventos,
+ * cujo WebP ficou MAIOR que o JPEG e por isso não foi gerado), pra a
+ * variável nunca ficar indefinida dentro do @supports.
+ *
+ * Ao trocar uma foto de hero, gerar as duas versões junto: "<nome>.webp"
+ * (mesmas dimensões, qualidade 88) e "<nome>-mobile.webp".
  *
  * @param string $image Nome do arquivo em assets/images/ (ex.: 'hero-home.jpg').
  * @return string Valor pronto pra style="", já escapado.
  */
 function ibdmar_hero_bg_style( $image ) {
-	$style = sprintf( "--ibdmar-hero-bg: url('%s');", esc_url( IBDMAR_THEME_URI . '/assets/images/' . $image ) );
+	$dir = get_template_directory() . '/assets/images/';
+	$uri = IBDMAR_THEME_URI . '/assets/images/';
+
+	$original = sprintf( "url('%s')", esc_url( $uri . $image ) );
+	$style    = sprintf( '--ibdmar-hero-bg: %s;', $original );
 
 	$mobile = preg_replace( '/\.(jpe?g|png)$/i', '-mobile.webp', $image );
-	if ( $mobile !== $image && file_exists( get_template_directory() . '/assets/images/' . $mobile ) ) {
-		$style .= sprintf( " --ibdmar-hero-bg-mobile: url('%s');", esc_url( IBDMAR_THEME_URI . '/assets/images/' . $mobile ) );
+	if ( $mobile !== $image && file_exists( $dir . $mobile ) ) {
+		$style .= sprintf( " --ibdmar-hero-bg-mobile: url('%s');", esc_url( $uri . $mobile ) );
+	}
+
+	$webp = preg_replace( '/\.(jpe?g|png)$/i', '.webp', $image );
+	if ( $webp !== $image && file_exists( $dir . $webp ) ) {
+		$style .= sprintf(
+			" --ibdmar-hero-bg-set: image-set(url('%s') type('image/webp'), %s type('image/jpeg'));",
+			esc_url( $uri . $webp ),
+			$original
+		);
+	} else {
+		$style .= sprintf( ' --ibdmar-hero-bg-set: %s;', $original );
 	}
 
 	return esc_attr( $style );
