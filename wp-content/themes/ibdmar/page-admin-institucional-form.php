@@ -48,8 +48,14 @@ get_header( 'blank' );
 
 		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/institucional/?tipo=' . $ibdmar_tipo ) ); ?>">← <?php echo esc_html( sprintf( __( 'Voltar para %s', 'ibdmar' ), $ibdmar_tipo_config['label'] ) ); ?></a>
 
-		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
-			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de sessão expirada toma o lugar do erro genérico:
+		// "confira o título" seria mentira, o título estava certo.
+		if ( ! ibdmar_admin_aviso_sessao_expirada() ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
@@ -68,7 +74,7 @@ get_header( 'blank' );
 					<?php foreach ( $ibdmar_tipo_config['fields'] as $ibdmar_field ) : ?>
 						<?php $ibdmar_field_val = $ibdmar_editing ? get_field( $ibdmar_field['name'], $ibdmar_post_id ) : ''; ?>
 						<div class="ibdmar-admin__field">
-							<label for="ibdmar-<?php echo esc_attr( $ibdmar_field['name'] ); ?>"><?php echo esc_html( $ibdmar_field['label'] ); ?></label>
+							<label for="<?php echo 'file' === $ibdmar_field['type'] ? 'ibdmar-arquivo-' : 'ibdmar-'; ?><?php echo esc_attr( $ibdmar_field['name'] ); ?>"><?php echo esc_html( $ibdmar_field['label'] ); ?></label>
 							<?php if ( 'select' === $ibdmar_field['type'] ) : ?>
 								<select id="ibdmar-<?php echo esc_attr( $ibdmar_field['name'] ); ?>" name="<?php echo esc_attr( $ibdmar_field['name'] ); ?>">
 									<?php foreach ( $ibdmar_field['choices'] as $ibdmar_choice_val => $ibdmar_choice_label ) : ?>
@@ -86,7 +92,8 @@ get_header( 'blank' );
 									<?php else : ?>
 										<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhum arquivo enviado', 'ibdmar' ); ?></span>
 									<?php endif; ?>
-									<input type="file" name="<?php echo esc_attr( $ibdmar_field['name'] ); ?>" accept="application/pdf">
+									<input type="file" name="<?php echo esc_attr( $ibdmar_field['name'] ); ?>" accept="application/pdf" id="ibdmar-arquivo-<?php echo esc_attr( $ibdmar_field['name'] ); ?>">
+									<label class="ibdmar-admin__upload-btn" for="ibdmar-arquivo-<?php echo esc_attr( $ibdmar_field['name'] ); ?>"><?php esc_html_e( 'Escolher PDF', 'ibdmar' ); ?></label>
 								</div>
 							<?php else : ?>
 								<input type="<?php echo 'url' === $ibdmar_field['type'] ? 'url' : 'text'; ?>" id="ibdmar-<?php echo esc_attr( $ibdmar_field['name'] ); ?>" name="<?php echo esc_attr( $ibdmar_field['name'] ); ?>" <?php echo ! empty( $ibdmar_field['required'] ) ? 'required' : ''; ?> value="<?php echo esc_attr( $ibdmar_field_val ); ?>" <?php echo ! empty( $ibdmar_field['placeholder'] ) ? 'placeholder="' . esc_attr( $ibdmar_field['placeholder'] ) . '"' : ( 'url' === $ibdmar_field['type'] ? 'placeholder="https://"' : '' ); ?>>
@@ -96,7 +103,7 @@ get_header( 'blank' );
 
 					<?php if ( $ibdmar_tipo_config['editor'] ) : ?>
 						<div class="ibdmar-admin__field">
-							<label for="ibdmar-conteudo"><?php esc_html_e( 'Texto', 'ibdmar' ); ?></label>
+							<label for="ibdmar_conteudo"><?php esc_html_e( 'Texto', 'ibdmar' ); ?></label>
 							<?php
 							wp_editor(
 								$ibdmar_conteudo,
@@ -114,19 +121,33 @@ get_header( 'blank' );
 				</div>
 
 				<div class="ibdmar-admin__form-col-meta">
-					<?php if ( $ibdmar_tipo_config['thumbnail'] ) : ?>
-						<div class="ibdmar-admin__field">
-							<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
-							<div class="ibdmar-admin__upload">
-								<?php if ( $ibdmar_capa_id ) : ?>
-									<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
-								<?php else : ?>
-									<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
-								<?php endif; ?>
-								<input type="file" name="capa" accept="image/*">
-							</div>
-						</div>
-					<?php endif; ?>
+					<?php
+					if ( $ibdmar_tipo_config['thumbnail'] ) :
+						// Cada tipo aparece numa caixa diferente no site (foto
+						// de pessoa, logo de apoiador, retrato de memorial) —
+						// a proporção vem da config em inc/admin-institucional.php.
+						$ibdmar_preview = wp_parse_args(
+							$ibdmar_tipo_config['preview'] ?? array(),
+							array( 'ratio' => '3/2', 'fit' => 'inteira', 'shape' => 'rect', 'largura' => 0, 'min_w' => 0, 'min_h' => 0, 'destino' => '' )
+						);
+						get_template_part(
+							'template-parts/admin/campo-midia',
+							null,
+							array(
+								'name'          => 'capa',
+								'label'         => __( 'Capa', 'ibdmar' ),
+								'attachment_id' => $ibdmar_capa_id,
+								'ratio'         => $ibdmar_preview['ratio'],
+								'fit'           => $ibdmar_preview['fit'],
+								'shape'         => $ibdmar_preview['shape'],
+								'largura'       => $ibdmar_preview['largura'],
+								'min_w'         => $ibdmar_preview['min_w'],
+								'min_h'         => $ibdmar_preview['min_h'],
+								'destino'       => $ibdmar_preview['destino'],
+							)
+						);
+					endif;
+					?>
 
 					<?php if ( $ibdmar_tipo_config['has_ordem'] ) : ?>
 						<div class="ibdmar-admin__field">

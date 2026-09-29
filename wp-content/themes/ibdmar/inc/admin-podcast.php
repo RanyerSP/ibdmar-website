@@ -17,7 +17,9 @@ function ibdmar_admin_podcast_save_handler() {
 	}
 
 	if ( ! isset( $_POST['ibdmar_admin_podcast_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_podcast_nonce'] ) ), 'ibdmar_admin_podcast_save' ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/podcast/formulario/?post_id=' . ibdmar_admin_post_id_bruto() ) );
 	}
 
 	$ibdmar_post_id      = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
@@ -80,11 +82,8 @@ function ibdmar_admin_podcast_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['capa']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_capa_attach_id = media_handle_upload( 'capa', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_capa_attach_id ) ) {
+		$ibdmar_capa_attach_id = ibdmar_admin_enviar_arquivo( 'capa', $ibdmar_post_id, __( 'a capa', 'ibdmar' ) );
+		if ( $ibdmar_capa_attach_id ) {
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_capa_attach_id );
 		}
 	}

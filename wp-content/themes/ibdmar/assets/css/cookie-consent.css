@@ -32,7 +32,11 @@
 
 .ibdmar-cookie-banner__text {
 	margin: 0;
-	font: var(--text-body);
+	/* Era var(--text-body), token que nunca existiu: os definidos em
+	   tokens.css são --text-body-default/-large/-emphasis. A declaração
+	   inteira caía fora e o texto do banner herdava a fonte padrão do
+	   navegador em vez de Open Sans 16px. */
+	font: var(--text-body-default);
 	color: var(--color-text-inverse);
 	flex: 1 1 320px;
 }

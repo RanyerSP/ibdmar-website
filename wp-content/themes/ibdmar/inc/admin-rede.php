@@ -16,7 +16,9 @@ function ibdmar_admin_rede_save_handler() {
 	}
 
 	if ( ! isset( $_POST['ibdmar_admin_rede_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_rede_nonce'] ) ), 'ibdmar_admin_rede_save' ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/rede/formulario/?post_id=' . ibdmar_admin_post_id_bruto() ) );
 	}
 
 	$ibdmar_post_id  = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
@@ -72,11 +74,8 @@ function ibdmar_admin_rede_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['avatar']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_avatar_attach_id = media_handle_upload( 'avatar', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_avatar_attach_id ) ) {
+		$ibdmar_avatar_attach_id = ibdmar_admin_enviar_arquivo( 'avatar', $ibdmar_post_id, __( 'o avatar', 'ibdmar' ) );
+		if ( $ibdmar_avatar_attach_id ) {
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_avatar_attach_id );
 		}
 	}

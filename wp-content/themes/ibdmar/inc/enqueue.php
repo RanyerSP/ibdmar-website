@@ -35,6 +35,9 @@ function ibdmar_enqueue_assets() {
 		'ibdmar-fonts'  => '/assets/css/fonts.css',
 		'ibdmar-tokens' => '/assets/css/tokens.css',
 		'ibdmar-base'   => '/assets/css/base.css',
+		// Moldura de imagem inteira (inc/moldura.php): usada no site e na
+		// pré-visualização de upload do painel, por isso fica na lista comum.
+		'ibdmar-moldura' => '/assets/css/moldura.css',
 	);
 
 	// Painel Administrativo (page-admin-login.php/page-admin-dashboard.php) é
@@ -49,6 +52,80 @@ function ibdmar_enqueue_assets() {
 		foreach ( $css_files as $handle => $path ) {
 			wp_enqueue_style( $handle, get_template_directory_uri() . $path, $last_handle ? array( $last_handle ) : array(), ibdmar_asset_version( $path ) );
 			$last_handle = $handle;
+		}
+
+		// Pré-visualização da imagem escolhida nos formulários (capa, avatar,
+		// logo, galeria…). Só nas telas de formulário — as listagens não têm
+		// campo de arquivo. Ver assets/js/admin-upload-preview.js.
+		$ibdmar_admin_form_templates = array(
+			'page-admin-noticia-form.php',
+			'page-admin-publicacao-form.php',
+			'page-admin-podcast-form.php',
+			'page-admin-evento-form.php',
+			'page-admin-rede-form.php',
+			'page-admin-associado-form.php',
+			'page-admin-institucional-form.php',
+		);
+		if ( is_page_template( $ibdmar_admin_form_templates ) ) {
+			// Guarda o que foi digitado enquanto a pessoa preenche e avisa
+			// antes de sair sem salvar. Ver assets/js/admin-form-guard.js.
+			wp_enqueue_script(
+				'ibdmar-admin-form-guard',
+				get_template_directory_uri() . '/assets/js/admin-form-guard.js',
+				array(),
+				ibdmar_asset_version( '/assets/js/admin-form-guard.js' ),
+				true
+			);
+			wp_localize_script(
+				'ibdmar-admin-form-guard',
+				'ibdmarFormGuard',
+				array(
+					'aviso'     => __( 'Você tem alterações nesta tela que não chegaram a ser salvas', 'ibdmar' ),
+					'restaurar' => __( 'Restaurar o que eu havia digitado', 'ibdmar' ),
+					'descartar' => __( 'Descartar', 'ibdmar' ),
+					'agora'     => __( 'agora há pouco', 'ibdmar' ),
+					/* translators: %s: número de minutos. */
+					'minutos'   => __( 'há %s minutos', 'ibdmar' ),
+					/* translators: %s: número de horas. */
+					'horas'     => __( 'há %s horas', 'ibdmar' ),
+					/* translators: %s: número de dias. */
+					'dias'      => __( 'há %s dias', 'ibdmar' ),
+				)
+			);
+
+			wp_enqueue_script(
+				'ibdmar-admin-upload-preview',
+				get_template_directory_uri() . '/assets/js/admin-upload-preview.js',
+				array(),
+				ibdmar_asset_version( '/assets/js/admin-upload-preview.js' ),
+				true
+			);
+			wp_localize_script(
+				'ibdmar-admin-upload-preview',
+				'ibdmarUploadPreview',
+				array(
+					// Teto real deste servidor: o JS avisa antes de enviar, em
+					// vez de o arquivo sumir em silêncio no upload.
+					'maxUpload'       => wp_max_upload_size(),
+					'novaImagem'      => __( 'Nova imagem — ainda não salva', 'ibdmar' ),
+					'novasImagens'    => __( 'Novas imagens — ainda não salvas', 'ibdmar' ),
+					'arquivos'        => __( 'arquivos', 'ibdmar' ),
+					'selecionado'     => __( 'Arquivo escolhido (ainda não salvo)', 'ibdmar' ),
+					'removida'        => __( 'Seleção cancelada. A imagem salva foi mantida.', 'ibdmar' ),
+					'verInteira'      => __( 'Ver imagem inteira', 'ibdmar' ),
+					'verRecorte'      => __( 'Ver só o recorte', 'ibdmar' ),
+					'naoImagem'       => __( 'Esse arquivo não é uma imagem. Envie JPG, PNG ou WebP.', 'ibdmar' ),
+					'algunsRecusados' => __( 'Alguns arquivos foram ignorados por não serem imagens.', 'ibdmar' ),
+					'avisoOk'         => __( 'Tamanho e proporção adequados para este espaço.', 'ibdmar' ),
+					'avisoPequena'    => __( 'A imagem tem %s e o site precisa de pelo menos %s — vai sair borrada.', 'ibdmar' ),
+					'avisoCorte'      => __( 'O recorte do site vai descartar cerca de %s da imagem. Confira em "Ver imagem inteira" se nada importante sai.', 'ibdmar' ),
+					'avisoMenor'      => __( 'A imagem tem só %s. Para não ficar borrada, o site vai mostrá-la menor que o espaço, centralizada. Para ocupar o espaço todo, envie pelo menos %s.', 'ibdmar' ),
+					'avisoSuave'      => __( 'A imagem tem %s: fica nítida em computador, mas um pouco suave em celular. Ideal: %s ou maior.', 'ibdmar' ),
+					'avisoOkInteira'  => __( 'Boa resolução para este espaço. A imagem aparece inteira, sem cortes.', 'ibdmar' ),
+					'avisoPeso'       => __( 'O arquivo tem %s. Acima de 2 MB a página fica lenta no celular.', 'ibdmar' ),
+					'avisoTeto'       => __( 'O arquivo tem %s e o servidor aceita no máximo %s. Reduza a imagem antes de salvar — do jeito que está, ela não será enviada.', 'ibdmar' ),
+				)
+			);
 		}
 		return;
 	}
@@ -123,6 +200,16 @@ function ibdmar_enqueue_assets() {
 		get_template_directory_uri() . '/assets/js/cookie-consent.js',
 		array(),
 		ibdmar_asset_version( '/assets/js/cookie-consent.js' ),
+		true
+	);
+
+	// Mapa do rodapé: só cria o iframe do Google Maps depois do aceite de
+	// cookies ou do clique em "Ver mapa" (LGPD). Ver assets/js/mapa.js.
+	wp_enqueue_script(
+		'ibdmar-mapa',
+		get_template_directory_uri() . '/assets/js/mapa.js',
+		array(),
+		ibdmar_asset_version( '/assets/js/mapa.js' ),
 		true
 	);
 

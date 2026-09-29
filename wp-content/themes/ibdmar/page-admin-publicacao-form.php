@@ -8,9 +8,12 @@
  * "Livro" (esta tela não cobre Podcast/Revista — decisão do Ranyer,
  * 2026-08-22, ver ibdmar-project memory).
  *
- * Inclui um preview ao vivo (JS puro, sem lib externa) que replica o card
- * real do Catálogo (.ibdmar-book-card em page-livros.php) — pedido explícito
- * do Ranyer pra ver "como a imagem vai aparecer na tela" antes de salvar.
+ * Duas pré-visualizações, com papéis diferentes: o campo de Capa
+ * (template-parts/admin/campo-midia.php) mostra o recorte 3:4 do arquivo e
+ * avisa sobre resolução/peso; o bloco "Como vai aparecer no Catálogo" replica
+ * o card real (.ibdmar-book-card em page-livros.php) com título e autor —
+ * pedido explícito do Ranyer pra ver "como a imagem vai aparecer na tela"
+ * antes de salvar.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -48,8 +51,14 @@ get_header( 'blank' );
 
 		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/publicacoes/' ) ); ?>">← <?php esc_html_e( 'Voltar para Publicações', 'ibdmar' ); ?></a>
 
-		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
-			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de sessão expirada toma o lugar do erro genérico:
+		// "confira o título" seria mentira, o título estava certo.
+		if ( ! ibdmar_admin_aviso_sessao_expirada() ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
@@ -81,31 +90,46 @@ get_header( 'blank' );
 					</div>
 
 					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'PDF do livro', 'ibdmar' ); ?></label>
+						<label for="ibdmar-arquivo-pdf"><?php esc_html_e( 'PDF do livro', 'ibdmar' ); ?></label>
 						<div class="ibdmar-admin__upload">
 							<?php if ( $ibdmar_pdf_url ) : ?>
 								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( $ibdmar_pdf_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( basename( wp_parse_url( $ibdmar_pdf_url, PHP_URL_PATH ) ) ); ?></a></p>
 							<?php else : ?>
 								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhum PDF enviado', 'ibdmar' ); ?></span>
 							<?php endif; ?>
-							<input type="file" name="pdf" accept="application/pdf">
+							<input type="file" name="pdf" accept="application/pdf" id="ibdmar-arquivo-pdf">
+							<label class="ibdmar-admin__upload-btn" for="ibdmar-arquivo-pdf"><?php esc_html_e( 'Escolher PDF', 'ibdmar' ); ?></label>
 						</div>
 						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Gera o botão "Baixar PDF" no Catálogo. Enviar um novo arquivo substitui o atual; deixar em branco mantém o existente.', 'ibdmar' ); ?></p>
 					</div>
 				</div>
 
 				<div class="ibdmar-admin__form-col-meta">
-					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
-						<div class="ibdmar-admin__upload">
-							<?php if ( $ibdmar_capa_id ) : ?>
-								<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
-							<?php else : ?>
-								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
-							<?php endif; ?>
-							<input type="file" name="capa" accept="image/*" id="ibdmar-capa-input">
-						</div>
-					</div>
+					<?php
+					// Capa do livro: 3:4 na tela (.ibdmar-book-card__media,
+					// assets/css/publicacoes.css), arquivo gerado em 670x1005
+					// ('ibdmar-book-cover', inc/setup.php). Quadro compacto
+					// porque o card completo do Catálogo aparece logo abaixo.
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'          => 'capa',
+							'label'         => __( 'Capa', 'ibdmar' ),
+							'attachment_id' => $ibdmar_capa_id,
+							'ratio'         => '3/4',
+							// O card real corta pelo rodapé de propósito
+							// (publicacoes.css): título e autor da capa ficam
+							// na metade de baixo e precisam sobreviver.
+							'fit'           => 'cover',
+							'position'      => 'center bottom',
+							'min_w'         => 670,
+							'min_h'         => 1005,
+							'destino'       => __( 'Card do Catálogo em /livros/ — retrato 2:3, ideal 1000 × 1500 px; o card mostra a parte de baixo da capa em 3:4', 'ibdmar' ),
+							'frame_max'     => '132px',
+						)
+					);
+					?>
 
 					<div class="ibdmar-admin__field">
 						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>
@@ -128,7 +152,12 @@ get_header( 'blank' );
 								<?php $ibdmar_preview_img_class = 'ibdmar-admin__card-preview-img' . ( $ibdmar_capa_url ? '' : ' is-empty' );
 								$ibdmar_preview_placeholder_class = 'ibdmar-admin__card-preview-placeholder' . ( $ibdmar_capa_url ? '' : ' is-empty' );
 								?>
-								<img id="ibdmar-preview-img" src="<?php echo esc_url( $ibdmar_capa_url ); ?>" alt="" class="<?php echo esc_attr( $ibdmar_preview_img_class ); ?>">
+								<?php
+									// Sem capa, um pixel transparente em vez de src="" — src vazio
+									// faz alguns navegadores repetirem a requisição da própria página.
+									$ibdmar_preview_src = $ibdmar_capa_url ? $ibdmar_capa_url : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+									?>
+									<img id="ibdmar-preview-img" src="<?php echo esc_url( $ibdmar_preview_src ); ?>" alt="" class="<?php echo esc_attr( $ibdmar_preview_img_class ); ?>">
 								<span id="ibdmar-preview-placeholder" class="<?php echo esc_attr( $ibdmar_preview_placeholder_class ); ?>"><?php esc_html_e( 'Sem capa', 'ibdmar' ); ?></span>
 							</div>
 							<div class="ibdmar-admin__card-preview-body">
@@ -149,7 +178,7 @@ get_header( 'blank' );
 ( function () {
 	var tituloInput = document.getElementById( 'ibdmar-titulo' );
 	var autorInput = document.getElementById( 'ibdmar-autor' );
-	var capaInput = document.getElementById( 'ibdmar-capa-input' );
+	var capaInput = document.getElementById( 'ibdmar-midia-capa' );
 	var previewTitulo = document.getElementById( 'ibdmar-preview-titulo' );
 	var previewAutor = document.getElementById( 'ibdmar-preview-autor' );
 	var previewImg = document.getElementById( 'ibdmar-preview-img' );

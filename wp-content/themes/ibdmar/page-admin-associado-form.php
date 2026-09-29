@@ -66,10 +66,16 @@ get_header( 'blank' );
 
 		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/associados/' ) ); ?>">← <?php esc_html_e( 'Voltar para Associados', 'ibdmar' ); ?></a>
 
-		<?php if ( isset( $_GET['ibdmar_erro'] ) && 'cpf' === $_GET['ibdmar_erro'] ) : ?>
-			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'CPF inválido. Confira os números digitados ou deixe o campo em branco.', 'ibdmar' ); ?></div>
-		<?php elseif ( isset( $_GET['ibdmar_erro'] ) ) : ?>
-			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome e tente novamente.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de sessão expirada toma o lugar do erro genérico:
+		// "confira o título" seria mentira, o título estava certo.
+		if ( ! ibdmar_admin_aviso_sessao_expirada() ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_erro'] ) && 'cpf' === $_GET['ibdmar_erro'] ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'CPF inválido. Confira os números digitados ou deixe o campo em branco.', 'ibdmar' ); ?></div>
+			<?php elseif ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome e tente novamente.', 'ibdmar' ); ?></div>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
@@ -127,14 +133,15 @@ get_header( 'blank' );
 					</div>
 
 					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Comprovante de pagamento', 'ibdmar' ); ?></label>
+						<label for="ibdmar-comprovante"><?php esc_html_e( 'Comprovante de pagamento', 'ibdmar' ); ?></label>
 						<div class="ibdmar-admin__upload">
 							<?php if ( $ibdmar_comprovante ) : ?>
 								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( $ibdmar_comprovante['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( basename( $ibdmar_comprovante['url'] ) ); ?></a></p>
 							<?php else : ?>
 								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhum comprovante anexado', 'ibdmar' ); ?></span>
 							<?php endif; ?>
-							<input type="file" name="comprovante">
+							<input type="file" name="comprovante" accept="image/*,application/pdf" id="ibdmar-comprovante">
+							<label class="ibdmar-admin__upload-btn" for="ibdmar-comprovante"><?php esc_html_e( 'Escolher arquivo', 'ibdmar' ); ?></label>
 						</div>
 						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'O associado só vê o botão "Baixar comprovante" na Minha Área quando este campo estiver preenchido.', 'ibdmar' ); ?></p>
 					</div>

@@ -29,6 +29,9 @@ function ibdmar_institucional_config() {
 			'label'          => __( 'Diretoria', 'ibdmar' ),
 			'label_singular' => __( 'Membro da Diretoria', 'ibdmar' ),
 			'thumbnail'      => true,
+			// Foto no card de pessoa (.ibdmar-people-card__photo,
+			// assets/css/subpage.css): 342x220 na grade de 4 colunas.
+			'preview'        => array( 'ratio' => '3/2', 'largura' => 342, 'min_w' => 684, 'min_h' => 456, 'destino' => __( 'Foto no card da Diretoria em /instituto/ — padrão paisagem 3:2, ideal 1200 × 800 px', 'ibdmar' ) ),
 			'editor'         => false,
 			'has_ordem'      => true,
 			'fields'         => array(
@@ -40,6 +43,7 @@ function ibdmar_institucional_config() {
 			'label'          => __( 'Conselho Fiscal', 'ibdmar' ),
 			'label_singular' => __( 'Membro do Conselho Fiscal', 'ibdmar' ),
 			'thumbnail'      => true,
+			'preview'        => array( 'ratio' => '3/2', 'largura' => 342, 'min_w' => 684, 'min_h' => 456, 'destino' => __( 'Foto no card do Conselho Fiscal em /instituto/ — padrão paisagem 3:2, ideal 1200 × 800 px', 'ibdmar' ) ),
 			'editor'         => false,
 			'has_ordem'      => true,
 			'fields'         => array(
@@ -55,6 +59,9 @@ function ibdmar_institucional_config() {
 			'label'          => __( 'Apoios Permanentes', 'ibdmar' ),
 			'label_singular' => __( 'Apoio Permanente', 'ibdmar' ),
 			'thumbnail'      => true,
+			// Logo com object-fit:contain (.ibdmar-support-card__logo): aparece
+			// inteira, sem corte, numa faixa de 70px de altura.
+			'preview'        => array( 'ratio' => '227/70', 'fit' => 'contain', 'min_w' => 227, 'min_h' => 70, 'destino' => __( 'Logo na faixa de apoiadores em /instituto/ — 70 px de altura, sem corte', 'ibdmar' ) ),
 			'editor'         => false,
 			'has_ordem'      => true,
 			'fields'         => array(),
@@ -63,6 +70,8 @@ function ibdmar_institucional_config() {
 			'label'          => __( 'Memoriais', 'ibdmar' ),
 			'label_singular' => __( 'Memorial', 'ibdmar' ),
 			'thumbnail'      => true,
+			// Retrato quadrado de 200px (assets/css/memorial.css).
+			'preview'        => array( 'ratio' => '1/1', 'shape' => 'circle', 'min_w' => 400, 'min_h' => 400, 'destino' => __( 'Retrato na página do Memorial — padrão quadrado 1:1, ideal 800 × 800 px, rosto centralizado (o círculo corta os cantos)', 'ibdmar' ) ),
 			'editor'         => true,
 			'has_ordem'      => false,
 			'fields'         => array(
@@ -137,7 +146,9 @@ function ibdmar_admin_institucional_save_handler() {
 	$ibdmar_config = ibdmar_institucional_config();
 
 	if ( ! isset( $ibdmar_config[ $ibdmar_tipo ] ) || ! isset( $_POST['ibdmar_admin_institucional_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_institucional_nonce'] ) ), 'ibdmar_admin_institucional_save_' . $ibdmar_tipo ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/institucional/formulario/?tipo=' . $ibdmar_tipo . '&post_id=' . ibdmar_admin_post_id_bruto() ) );
 	}
 
 	$ibdmar_tipo_config = $ibdmar_config[ $ibdmar_tipo ];
@@ -188,24 +199,20 @@ function ibdmar_admin_institucional_save_handler() {
 		wp_update_post( array( 'ID' => $ibdmar_post_id, 'post_status' => 'publish' ) );
 	}
 
-	$ibdmar_needs_upload_includes = $ibdmar_tipo_config['thumbnail'];
-	foreach ( $ibdmar_tipo_config['fields'] as $ibdmar_field ) {
-		if ( 'file' === $ibdmar_field['type'] ) {
-			$ibdmar_needs_upload_includes = true;
-		}
-	}
-	if ( $ibdmar_needs_upload_includes ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-	}
-
 	if ( function_exists( 'update_field' ) ) {
 		foreach ( $ibdmar_tipo_config['fields'] as $ibdmar_field ) {
 			if ( 'file' === $ibdmar_field['type'] ) {
 				if ( ! empty( $_FILES[ $ibdmar_field['name'] ]['name'] ) ) {
-					$ibdmar_file_attach_id = media_handle_upload( $ibdmar_field['name'], $ibdmar_post_id );
-					if ( ! is_wp_error( $ibdmar_file_attach_id ) ) {
+					$ibdmar_file_attach_id = ibdmar_admin_enviar_arquivo(
+						$ibdmar_field['name'],
+						$ibdmar_post_id,
+						sprintf(
+							/* translators: %s: rótulo do campo, ex.: "Portaria". */
+							__( 'o arquivo de "%s"', 'ibdmar' ),
+							$ibdmar_field['label']
+						)
+					);
+					if ( $ibdmar_file_attach_id ) {
 						update_field( $ibdmar_field['name'], $ibdmar_file_attach_id, $ibdmar_post_id );
 					}
 				}
@@ -229,8 +236,8 @@ function ibdmar_admin_institucional_save_handler() {
 	}
 
 	if ( $ibdmar_tipo_config['thumbnail'] && ! empty( $_FILES['capa']['name'] ) ) {
-		$ibdmar_capa_attach_id = media_handle_upload( 'capa', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_capa_attach_id ) ) {
+		$ibdmar_capa_attach_id = ibdmar_admin_enviar_arquivo( 'capa', $ibdmar_post_id, __( 'a capa', 'ibdmar' ) );
+		if ( $ibdmar_capa_attach_id ) {
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_capa_attach_id );
 		}
 	}

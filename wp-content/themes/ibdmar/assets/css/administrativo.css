@@ -133,9 +133,36 @@ body {
 }
 
 .ibdmar-admin__wordmark {
-	margin: 0 0 var(--sp-32);
 	font: var(--text-body-emphasis);
 	color: var(--color-text-heading);
+}
+
+/* O <details> herda o papel de coluna que era da própria <aside>, para o
+   "Sair" continuar empurrado para o rodapé pelo flex:1 da <nav>. */
+.ibdmar-admin__menu {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+}
+
+.ibdmar-admin__menu-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-16);
+	margin-bottom: var(--sp-32);
+	/* Tira o triângulo padrão: a seta é o chevron do design system. */
+	list-style: none;
+	cursor: default;
+}
+
+.ibdmar-admin__menu-toggle::-webkit-details-marker {
+	display: none;
+}
+
+/* No desktop o menu está sempre aberto e o resumo é só o wordmark. */
+.ibdmar-admin__menu-estado {
+	display: none;
 }
 
 .ibdmar-admin__nav {
@@ -331,6 +358,51 @@ body {
 	color: var(--color-feedback-error);
 }
 
+/* "Salvou, mas o arquivo não subiu" — nem sucesso nem erro total. Texto em
+   text-primary (13:1) em vez da cor do estado, que sobre o próprio fundo
+   tingido daria 3,5:1 e reprovaria no WCAG AA; a cor do estado fica na borda.
+   Ver inc/admin-uploads.php. */
+.ibdmar-admin__notice--warning {
+	border: 1px solid color-mix(in srgb, var(--color-feedback-warning) 45%, white);
+	background: color-mix(in srgb, var(--color-feedback-warning) 10%, white);
+	color: var(--color-text-primary);
+}
+
+/* Faixa de rascunho recuperado (assets/js/admin-form-guard.js). É uma OFERTA,
+   não um alerta: com o âmbar de aviso ela ficava idêntica à mensagem de erro
+   logo acima e as duas viravam uma parede só. */
+.ibdmar-admin__rascunho {
+	border: 1px solid color-mix(in srgb, var(--color-feedback-information) 35%, white);
+	background: var(--color-background-subtle);
+	color: var(--color-text-primary);
+}
+
+.ibdmar-admin__rascunho-acoes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-8);
+	margin-top: var(--sp-8);
+}
+
+.ibdmar-admin__rascunho-acoes .ibdmar-admin__btn {
+	min-height: 44px;
+}
+
+.ibdmar-admin__notice-title {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-body-emphasis);
+	font-size: 14px;
+}
+
+.ibdmar-admin__notice-list {
+	margin: 0 0 var(--sp-8);
+	padding-left: var(--sp-16);
+}
+
+.ibdmar-admin__notice p:last-child {
+	margin-bottom: 0;
+}
+
 .ibdmar-admin__subtabs {
 	display: flex;
 	flex-wrap: wrap;
@@ -421,6 +493,17 @@ body {
 	padding: var(--sp-16);
 	text-align: left;
 	border-bottom: 1px solid var(--color-border-default);
+}
+
+/* O white-space:nowrap era global em th/td: um título longo esticava a
+   tabela até 1292px dentro de uma caixa de 1082px e jogava a coluna "Ações"
+   para fora da tela até no notebook. Agora só o cabeçalho e os campos curtos
+   (ações, pílulas de status, chips de idioma) ficam sem quebra; o título
+   quebra em duas linhas e a tabela inteira cabe. */
+.ibdmar-admin__table th,
+.ibdmar-admin__table .ibdmar-admin__actions,
+.ibdmar-admin__table td:has( .ibdmar-admin__lang ),
+.ibdmar-admin__table td:has( .ibdmar-admin__pill ) {
 	white-space: nowrap;
 }
 
@@ -435,22 +518,29 @@ body {
 	border-bottom: none;
 }
 
+/* A cor do estado ia no texto, sobre o próprio fundo tingido: "Publicado"
+   dava 4,36:1 e "Rascunho" 3,53:1, os dois abaixo dos 4,5:1 do WCAG AA num
+   texto de 13px — e a pílula virou elemento central do cartão no celular.
+   Agora o texto é text-primary (10 a 11:1) e o estado é dito pelo fundo, pela
+   borda e pela própria palavra, que continua lá. */
 .ibdmar-admin__pill {
 	display: inline-flex;
 	padding: var(--sp-4) var(--sp-8);
+	border: 1px solid transparent;
 	border-radius: 999px;
+	color: var(--color-text-primary);
 	font: var(--text-caption);
 	font-weight: 600;
 }
 
 .ibdmar-admin__pill--publish {
 	background: color-mix(in srgb, var(--color-feedback-success) 15%, white);
-	color: var(--color-feedback-success);
+	border-color: color-mix(in srgb, var(--color-feedback-success) 45%, white);
 }
 
 .ibdmar-admin__pill--draft {
 	background: color-mix(in srgb, var(--color-feedback-warning) 15%, white);
-	color: var(--color-feedback-warning);
+	border-color: color-mix(in srgb, var(--color-feedback-warning) 45%, white);
 }
 
 /* Situação de Associado — mesmas 4 cores do badge público (Minha Área,
@@ -458,27 +548,29 @@ body {
    ficar consistente entre a tela administrativa e a pública. */
 .ibdmar-admin__pill--ativa {
 	background: rgba(30, 122, 63, 0.12);
-	color: var(--color-feedback-success);
+	border-color: color-mix(in srgb, var(--color-feedback-success) 45%, white);
 }
 
 .ibdmar-admin__pill--em-analise {
 	background: rgba(20, 94, 110, 0.12);
-	color: var(--color-feedback-information);
+	border-color: color-mix(in srgb, var(--color-feedback-information) 45%, white);
 }
 
 .ibdmar-admin__pill--pendente {
 	background: rgba(178, 106, 0, 0.12);
-	color: var(--color-feedback-warning);
+	border-color: color-mix(in srgb, var(--color-feedback-warning) 45%, white);
 }
 
 .ibdmar-admin__pill--inativa {
 	background: rgba(179, 38, 30, 0.12);
-	color: var(--color-feedback-error);
+	border-color: color-mix(in srgb, var(--color-feedback-error) 45%, white);
 }
 
 .ibdmar-admin__lang {
 	display: inline-block;
 	margin-right: var(--sp-8);
+	/* Idioma sem tradução: apagado em relação ao que existe (.is-present, em
+	   teal e negrito), mas ainda legível — é informação, não decoração. */
 	color: var(--color-text-tertiary);
 	font: var(--text-caption);
 }
@@ -489,7 +581,14 @@ body {
 }
 
 .ibdmar-admin__actions a {
-	margin-right: var(--sp-16);
+	display: inline-flex;
+	align-items: center;
+	/* Os links mediam 34x15px, menos de um terço do alvo de toque de 44px
+	   recomendado, com "Excluir" a 16px de "Editar". O padding vertical dá a
+	   área de toque sem mudar a aparência da linha. */
+	min-height: 44px;
+	margin-right: var(--sp-8);
+	padding: 0 var(--sp-8);
 	color: var(--color-interactive-link);
 	text-decoration: none;
 	font: var(--text-caption);
@@ -533,7 +632,12 @@ body {
 	color: var(--color-text-heading);
 }
 
-.ibdmar-admin__field input[type="text"],
+/* Lista por exclusão em vez de por tipo: a versão antiga só cobria
+   input[type="text"], então url/date/tel/number/email caíam no estilo padrão
+   do navegador (185px de largura e 13px de fonte ao lado de campos de 752px —
+   visível no campo "Link externo" do formulário de Livro e nas datas do de
+   Evento). Fonte de 16px também evita o zoom automático do Safari no iPhone. */
+.ibdmar-admin__field input:not([type="radio"]):not([type="checkbox"]):not([type="file"]):not([type="hidden"]),
 .ibdmar-admin__field textarea,
 .ibdmar-admin__field select {
 	width: 100%;
@@ -557,6 +661,45 @@ body {
 	text-align: center;
 }
 
+/* O input nativo sai de vista (mas continua focável pelo teclado) e o <label>
+   vira o botão — clicar num <label for> abre o seletor de arquivos por
+   comportamento nativo do HTML, sem depender de JavaScript. Isso tira o
+   "Choose File / No file chosen" em inglês de uma interface em português. */
+.ibdmar-admin__upload input[type="file"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.ibdmar-admin__upload-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding: 0 var(--sp-16);
+	border: 1px solid var(--color-border-strong);
+	border-radius: 6px;
+	background: transparent;
+	color: var(--color-interactive-link);
+	font: var(--text-caption);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.ibdmar-admin__upload-btn:hover {
+	background: var(--color-background-subtle);
+	color: var(--color-interactive-link-hover);
+}
+
+.ibdmar-admin__upload input[type="file"]:focus-visible + .ibdmar-admin__upload-btn {
+	outline: 2px solid var(--color-interactive-focus);
+	outline-offset: 2px;
+}
+
 .ibdmar-admin__table-thumb {
 	display: block;
 	width: 40px;
@@ -571,7 +714,8 @@ body {
    pra mostrar ao funcionário o resultado no Catálogo antes de salvar. */
 .ibdmar-admin__card-preview {
 	border: 1px solid var(--color-border-default);
-	border-radius: 8px;
+	/* 12px = mesmo raio do .ibdmar-book-card real (publicacoes.css). */
+	border-radius: 12px;
 	overflow: hidden;
 	max-width: 220px;
 }
@@ -589,24 +733,35 @@ body {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+	/* O card real corta pelo rodapé de propósito (título/autor da capa ficam
+	   na metade de baixo) — ver publicacoes.css. Sem isto a réplica mostrava
+	   um corte central, diferente do que o visitante vê. */
+	object-position: center bottom;
 }
 
 .ibdmar-admin__card-preview-media img.is-empty {
 	display: none;
 }
 
-.ibdmar-admin__card-preview-media span {
+.ibdmar-admin__card-preview-media .ibdmar-admin__card-preview-placeholder {
 	display: none;
-	color: var(--color-text-tertiary);
+	/* Único lugar onde o cinza terciário fica sobre o azul-claro do card
+	   (#c7d9ff): ali ele dá 3,45:1 mesmo depois do token ter escurecido.
+	   O fundo é o do card real de /livros/ e não deve mudar, então quem
+	   escurece é o texto — text-primary dá 9,46:1. */
+	color: var(--color-text-primary);
 	font: var(--text-caption);
 }
 
-.ibdmar-admin__card-preview-media span.is-empty {
+.ibdmar-admin__card-preview-media .ibdmar-admin__card-preview-placeholder.is-empty {
 	display: block;
 }
 
 .ibdmar-admin__card-preview-body {
-	padding: var(--sp-12);
+	/* --sp-12 não existe na escala de tokens ([IDM-15]: 4/8/16/24/32/48);
+	   a declaração antiga caía pra padding:0 e o título colava na borda.
+	   16px é o mesmo padding do card real (.ibdmar-book-card__body). */
+	padding: var(--sp-16);
 }
 
 .ibdmar-admin__card-preview-title {
@@ -634,6 +789,343 @@ body {
 	font: var(--text-caption);
 }
 
+/* [hidden] precisa de reforço aqui: o display:block/inline das regras acima
+   ganha do estilo padrão do navegador. */
+.ibdmar-admin__upload-preview[hidden],
+.ibdmar-admin__upload-placeholder[hidden] {
+	display: none;
+}
+
+/* Pré-visualização em campo de arquivo simples (PDF, comprovante) — só o nome
+   do arquivo escolhido, confirmando que é o arquivo certo antes de salvar. */
+.ibdmar-admin__upload-new {
+	margin-bottom: var(--sp-16);
+}
+
+.ibdmar-admin__upload-new-label {
+	margin: 0 0 var(--sp-8);
+	color: var(--color-text-secondary);
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__upload-new-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-8);
+	justify-content: center;
+}
+
+.ibdmar-admin__upload-new-img {
+	max-width: 100%;
+	max-height: 180px;
+	border-radius: 6px;
+	border: 1px solid var(--color-border-default);
+	object-fit: contain;
+}
+
+.ibdmar-admin__upload-new-file {
+	max-width: 100%;
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 6px;
+	background: var(--color-background-subtle);
+	color: var(--color-text-primary);
+	font: var(--text-caption);
+	overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------------------
+   Campo de mídia (.ibdmar-media) — template-parts/admin/campo-midia.php
+   Quadro na proporção REAL da caixa do site público, para o operador ver o
+   recorte antes de salvar. --ibdmar-media-ratio e --ibdmar-media-max vêm
+   inline de cada campo.
+   --------------------------------------------------------------------------- */
+.ibdmar-media {
+	margin-bottom: var(--sp-24);
+}
+
+.ibdmar-media__label {
+	display: block;
+	margin-bottom: var(--sp-4);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-media__destino {
+	margin: 0 0 var(--sp-8);
+	color: var(--color-text-secondary);
+	font: var(--text-caption);
+}
+
+.ibdmar-media__box {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: var(--sp-16);
+	padding: var(--sp-16);
+	border: 1px dashed var(--color-border-default);
+	border-radius: 10px;
+	background: var(--color-surface-primary);
+	transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.ibdmar-media__box.is-dragover {
+	border-color: var(--color-interactive-focus);
+	border-style: solid;
+	background: var(--color-background-subtle);
+}
+
+.ibdmar-media__frames {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-8);
+	flex: 0 0 auto;
+	width: min(var(--ibdmar-media-max, 200px), 100%);
+}
+
+.ibdmar-media__frame {
+	position: relative;
+	width: 100%;
+	aspect-ratio: var(--ibdmar-media-ratio, 3 / 2);
+	border-radius: 8px;
+	overflow: hidden;
+	background: var(--color-background-subtle);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	/* xadrez leve: deixa claro que a área cinza é "vazio", não fundo branco
+	   da imagem — importante em logo com fundo transparente. */
+	background-image: linear-gradient(45deg, rgba(125, 134, 153, 0.09) 25%, transparent 25%, transparent 75%, rgba(125, 134, 153, 0.09) 75%),
+		linear-gradient(45deg, rgba(125, 134, 153, 0.09) 25%, transparent 25%, transparent 75%, rgba(125, 134, 153, 0.09) 75%);
+	background-size: 14px 14px;
+	background-position: 0 0, 7px 7px;
+}
+
+.ibdmar-media__frame--circle {
+	border-radius: 50%;
+}
+
+.ibdmar-media__frame.is-multi {
+	width: calc(50% - var(--sp-8) / 2);
+}
+
+.ibdmar-media__img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	/* Cada campo declara de onde o site corta (o card de Livro corta pelo
+	   rodapé, o de notícia pelo topo quando a arte é vertical). */
+	object-position: var(--ibdmar-media-position, center);
+	display: block;
+}
+
+.ibdmar-media__frame[data-fit="contain"] .ibdmar-media__img {
+	object-fit: contain;
+}
+
+/* Modo "imagem inteira": mostra o arquivo completo e escurece o que o corte
+   vai descartar, com o retângulo do recorte tracejado por cima. O quadro
+   abandona a proporção do destino e cresce, senão um retrato inteiro dentro
+   de uma faixa 464x180 fica pequeno demais para julgar o corte. */
+.ibdmar-media__frame.is-inteira {
+	aspect-ratio: auto;
+	height: 240px;
+}
+
+.ibdmar-media__frame.is-inteira .ibdmar-media__img {
+	object-fit: contain;
+}
+
+.ibdmar-media__mascara {
+	position: absolute;
+	background: rgba(16, 40, 61, 0.62);
+	pointer-events: none;
+}
+
+.ibdmar-media__corte {
+	position: absolute;
+	border: 1px dashed var(--color-surface-primary);
+	box-shadow: 0 0 0 1px rgba(16, 40, 61, 0.45);
+	pointer-events: none;
+}
+
+.ibdmar-media__empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-media__info {
+	flex: 1 1 200px;
+	min-width: 0;
+}
+
+.ibdmar-media__estado {
+	margin: 0 0 var(--sp-4);
+	font: var(--text-body-emphasis);
+	font-size: 14px;
+	color: var(--color-text-heading);
+}
+
+.ibdmar-media__estado.is-nova::before {
+	content: "";
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	margin-right: 7px;
+	border-radius: 50%;
+	background: var(--color-feedback-warning);
+	vertical-align: middle;
+}
+
+.ibdmar-media__meta {
+	margin: 0 0 var(--sp-4);
+	color: var(--color-text-secondary);
+	font: var(--text-caption);
+	overflow-wrap: anywhere;
+}
+
+/* Mesmo tratamento dos avisos que o painel já usa (.ibdmar-admin__notice):
+   fundo tingido + borda inteira na cor do estado. A primeira versão usava
+   uma barra lateral de 3px — o detector de design a sinaliza como marca
+   registrada de interface gerada por IA, e ela também não existe em nenhum
+   outro lugar deste tema. O texto fica em text-primary (13:1) em vez da cor
+   do estado, que sobre o próprio fundo tingido dá só 3,5:1. */
+.ibdmar-media__aviso {
+	margin: 0 0 var(--sp-8);
+	padding: var(--sp-8) var(--sp-16);
+	border-radius: 6px;
+	border: 1px solid color-mix(in srgb, var(--color-feedback-warning) 45%, white);
+	background: color-mix(in srgb, var(--color-feedback-warning) 10%, white);
+	color: var(--color-text-primary);
+	font: var(--text-caption);
+}
+
+.ibdmar-media__aviso.is-erro {
+	border-color: color-mix(in srgb, var(--color-feedback-error) 45%, white);
+	background: color-mix(in srgb, var(--color-feedback-error) 10%, white);
+}
+
+.ibdmar-media__aviso.is-ok {
+	border-color: color-mix(in srgb, var(--color-feedback-success) 45%, white);
+	background: color-mix(in srgb, var(--color-feedback-success) 10%, white);
+}
+
+.ibdmar-media__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-8);
+	margin-top: var(--sp-8);
+}
+
+/* O input nativo fica invisível mas ainda focável pelo teclado: o <label> é o
+   botão visível, e o anel de foco é desenhado nele quando o input recebe foco.
+   (display:none tiraria o campo da ordem de tabulação.) */
+.ibdmar-media__input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+.ibdmar-media__btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding: 0 var(--sp-16);
+	border: 1px solid var(--color-brand-primary);
+	border-radius: 6px;
+	background: var(--color-brand-primary);
+	color: var(--color-text-inverse);
+	font: var(--text-caption);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.ibdmar-media__btn:hover {
+	background: var(--color-brand-primary-hover);
+	border-color: var(--color-brand-primary-hover);
+}
+
+/* display:inline-flex acima ganha do [hidden] padrão do navegador, então
+   "Remover" e "Ver imagem inteira" apareciam antes de existir arquivo. */
+.ibdmar-media__btn[hidden],
+.ibdmar-media__meta[hidden],
+.ibdmar-media__aviso[hidden] {
+	display: none;
+}
+
+.ibdmar-media__btn--ghost {
+	background: transparent;
+	color: var(--color-interactive-link);
+	border-color: var(--color-border-strong);
+}
+
+.ibdmar-media__btn--ghost:hover {
+	background: var(--color-background-subtle);
+	color: var(--color-interactive-link-hover);
+}
+
+.ibdmar-media__input:focus-visible + .ibdmar-media__btn,
+.ibdmar-media__btn:focus-visible {
+	outline: 2px solid var(--color-interactive-focus);
+	outline-offset: 2px;
+}
+
+.ibdmar-media__arraste {
+	margin: var(--sp-8) 0 0;
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+}
+
+/* Narração para leitor de tela: o aviso visível já mostra o mesmo texto, então
+   este parágrafo existe só para o aria-live anunciar a mudança. */
+.ibdmar-media__status {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* O campo funciona sem JavaScript: clicar no <label for> abre o seletor de
+   arquivos por comportamento nativo do HTML, sem script nenhum. O JS só
+   acrescenta pré-visualização, arrastar-e-soltar e os avisos. */
+
+/* Em tela de toque não existe arrastar arquivo: a frase só ocuparia espaço
+   prometendo algo que não funciona ali. */
+@media (hover: none) {
+	.ibdmar-media__arraste {
+		display: none;
+	}
+}
+
+@media (max-width: 480px) {
+	.ibdmar-media__frames {
+		width: 100%;
+	}
+
+	.ibdmar-media__btn {
+		flex: 1 1 auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ibdmar-media__box,
+	.ibdmar-admin__menu-seta {
+		transition: none;
+	}
+}
+
 .ibdmar-admin__message-body {
 	margin: 0;
 	padding: var(--sp-16);
@@ -653,6 +1145,14 @@ body {
 .ibdmar-admin__pill-choice {
 	display: flex;
 	gap: var(--sp-8);
+}
+
+/* O input real é opacity:0, então o anel de foco do base.css era desenhado
+   num elemento invisível: navegar por teclado no Status não mostrava nada.
+   Aqui a pílula inteira recebe o anel quando o rádio de dentro está focado. */
+.ibdmar-admin__pill-option:has(input:focus-visible) {
+	outline: 2px solid var(--color-interactive-focus);
+	outline-offset: 2px;
 }
 
 .ibdmar-admin__pill-option {
@@ -733,8 +1233,90 @@ body {
 		flex-direction: column;
 	}
 
+	/* -----------------------------------------------------------------
+	   Menu no celular: antes a barra lateral virava uma pilha de 14 itens
+	   (~700px) acima do conteúdo, em toda página do painel — era preciso
+	   rolar o menu inteiro para chegar no título da tela. Agora ela é uma
+	   barra fina, grudada no topo, com o nome da seção atual e um botão
+	   que abre a lista.
+	   ----------------------------------------------------------------- */
 	.ibdmar-admin__sidebar {
 		flex: none;
+		position: sticky;
+		top: 0;
+		z-index: 20;
+		padding: var(--sp-8) var(--sp-16);
+		border-bottom: 1px solid var(--color-border-default);
+	}
+
+	.ibdmar-admin__menu-toggle {
+		min-height: 44px;
+		margin-bottom: 0;
+		padding: var(--sp-4) var(--sp-8);
+		border-radius: 6px;
+		cursor: pointer;
+	}
+
+	.ibdmar-admin__menu-toggle:hover {
+		background: color-mix(in srgb, var(--color-brand-primary-light) 50%, transparent);
+	}
+
+	/* O <summary> recebe o foco do teclado; sem isto o anel não apareceria
+	   porque o base.css só cobre a/button/input. */
+	.ibdmar-admin__menu-toggle:focus-visible {
+		outline: 2px solid var(--color-interactive-focus);
+		outline-offset: 2px;
+	}
+
+	.ibdmar-admin__menu-estado {
+		display: flex;
+		align-items: center;
+		gap: var(--sp-8);
+		color: var(--color-text-secondary);
+		font: var(--text-caption);
+	}
+
+	/* Com o menu fechado, é esta palavra que diz em que seção a pessoa está. */
+	.ibdmar-admin__menu-secao {
+		font-weight: 600;
+		color: var(--color-brand-primary);
+	}
+
+	.ibdmar-admin__menu-seta {
+		transition: transform 150ms ease;
+	}
+
+	.ibdmar-admin__menu[open] .ibdmar-admin__menu-seta {
+		transform: rotate(180deg);
+	}
+
+	.ibdmar-admin__menu[open] .ibdmar-admin__nav {
+		margin-top: var(--sp-8);
+	}
+
+	/* A lista aberta empurra o conteúdo, como qualquer sanfona. A primeira
+	   versão limitava a altura com overflow próprio, mas isso criava uma
+	   área de rolagem dentro da página (ruim no toque) e cortava o último
+	   item pela metade, o que parecia defeito. */
+	.ibdmar-admin__nav-item {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+	}
+
+	/* "Sair" só aparece com o menu aberto — fechado, a barra mostra apenas o
+	   nome da seção e o botão. O seletor de irmão consegue ler o estado do
+	   <details> porque o link vem logo depois dele no HTML. */
+	.ibdmar-admin__menu:not( [open] ) ~ .ibdmar-admin__nav-item--exit {
+		display: none;
+	}
+
+	/* "Sair" não é uma seção: separado do resto por uma linha. */
+	.ibdmar-admin__nav-item--exit {
+		margin-top: var(--sp-8);
+		padding-top: var(--sp-8);
+		border-top: 1px solid var(--color-border-default);
+		border-radius: 0;
 	}
 
 	.ibdmar-admin__main {
@@ -743,5 +1325,127 @@ body {
 
 	.ibdmar-admin__toolbar {
 		flex-wrap: wrap;
+	}
+
+	/* ---------------------------------------------------------------------
+	   Listagens no celular: a tabela virava uma faixa de 1292px dentro de
+	   340px — 74% de cada linha fora da tela, sem barra de rolagem visível,
+	   e o "Editar" inalcançável. Aqui cada linha vira um cartão: rótulo à
+	   esquerda (vem do data-label), valor à direita.
+
+	   Os papéis ARIA explícitos no HTML (role="table"/"row"/"cell") existem
+	   por causa disto: display:block apaga a semântica de tabela que o
+	   navegador dá de graça, e sem eles o leitor de tela passaria a ver uma
+	   pilha de divs.
+	   --------------------------------------------------------------------- */
+	.ibdmar-admin__table-wrap {
+		overflow-x: visible;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.ibdmar-admin__table,
+	.ibdmar-admin__table tbody,
+	.ibdmar-admin__table tr,
+	.ibdmar-admin__table td {
+		display: block;
+		width: 100%;
+	}
+
+	/* O cabeçalho sai: cada valor já carrega o próprio rótulo no cartão. */
+	.ibdmar-admin__table thead {
+		display: none;
+	}
+
+	.ibdmar-admin__table tr {
+		margin-bottom: var(--sp-16);
+		padding: var(--sp-16);
+		border: 1px solid var(--color-border-default);
+		border-radius: 8px;
+		background: var(--color-surface-primary);
+	}
+
+	.ibdmar-admin__table tr:last-child {
+		margin-bottom: 0;
+	}
+
+	.ibdmar-admin__table td {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--sp-16);
+		padding: 0 0 var(--sp-8);
+		border-bottom: 0;
+		text-align: right;
+	}
+
+	.ibdmar-admin__table td::before {
+		content: attr(data-label);
+		flex: 0 0 auto;
+		color: var(--color-text-secondary);
+		font: var(--text-caption);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		text-align: left;
+	}
+
+	/* A coluna que identifica o registro é o título do cartão: ocupa a linha
+	   inteira, sem rótulo, e é o que a pessoa procura ao varrer a lista. */
+	.ibdmar-admin__table td.ibdmar-admin__cell-nome {
+		display: block;
+		margin-bottom: var(--sp-8);
+		font: var(--text-body-emphasis);
+		color: var(--color-text-heading);
+		text-align: left;
+	}
+
+	.ibdmar-admin__table td.ibdmar-admin__cell-nome::before {
+		display: none;
+	}
+
+	/* Ações viram dois botões de largura cheia, lado a lado. */
+	.ibdmar-admin__table td.ibdmar-admin__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--sp-8);
+		margin-top: var(--sp-8);
+		padding-bottom: 0;
+		white-space: nowrap;
+	}
+
+	.ibdmar-admin__table td.ibdmar-admin__actions::before {
+		display: none;
+	}
+
+	/* flex-basis maior que zero + wrap: com três ações (Editar, Traduzir
+	   agora, Excluir) os botões não se espremem a ponto de quebrar a
+	   palavra; a terceira desce para a linha de baixo. */
+	.ibdmar-admin__table td.ibdmar-admin__actions a {
+		flex: 1 1 96px;
+		justify-content: center;
+		margin-right: 0;
+		border: 1px solid var(--color-border-strong);
+		border-radius: 6px;
+		font-weight: 600;
+	}
+
+	/* Excluir não estica: sobrando sozinho na segunda linha ele virava o maior
+	   botão do cartão, dando à ação destrutiva o maior alvo de toque. */
+	.ibdmar-admin__table td.ibdmar-admin__actions .ibdmar-admin__delete-link {
+		flex: 0 1 auto;
+		border-color: color-mix(in srgb, var(--color-feedback-error) 40%, white);
+	}
+
+	/* A miniatura é a capa do cartão: sem rótulo, alinhada à esquerda, acima
+	   do título. Com o tratamento padrão ela ficava solta na direita com um
+	   "CAPA" perdido do outro lado da linha. */
+	.ibdmar-admin__table td.ibdmar-admin__cell-midia {
+		display: block;
+		padding-bottom: var(--sp-8);
+		text-align: left;
+	}
+
+	.ibdmar-admin__table td.ibdmar-admin__cell-midia::before {
+		display: none;
 	}
 }

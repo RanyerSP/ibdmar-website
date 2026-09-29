@@ -22,9 +22,11 @@ function ibdmar_setup() {
 		)
 	);
 
-	// Tamanhos de imagem usados pelos cards do Figma (Notícias, Eventos, Publicações).
-	add_image_size( 'ibdmar-card', 464, 180, true );
-	add_image_size( 'ibdmar-card-wide', 728, 360, true );
+	// 'ibdmar-card' (464x180) e 'ibdmar-card-wide' (728x360) saíram em
+	// 2026-09-28: eram cortados (crop=true) e as imagens de conteúdo agora
+	// passam pela moldura de imagem inteira (inc/moldura.php), com os
+	// tamanhos padrão do WP, sem corte, via srcset.
+	//
 	// 2026-09-17: capas de Livro (.ibdmar-book-card__media) usavam 'medium'
 	// (300px no lado maior) — menor que a caixa exibida, esticado por
 	// object-fit:cover. Tamanho dedicado em 2x (nítido em tela retina),

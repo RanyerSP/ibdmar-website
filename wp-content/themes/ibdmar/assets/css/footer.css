@@ -4,7 +4,9 @@
  *   fundo                = #10283d (--color-surface-inverse)
  *   "à Proa" (destaque)  = #3ab2b2 (novo --color-accent-teal, ver tokens.css)
  *   botão Assinar        = #145e6e (--color-secondary, mesmo tom do link de e-mail)
- *   placeholder do input = #7d8699 (--color-text-tertiary) — match exato
+ *   placeholder do input = #7d8699 no Figma — era match exato com
+ *                          --color-text-tertiary, mas o token passou a #687185
+ *                          em 2026-09-28 por contraste (ver tokens.css)
  *   borda do input       = #d9dee5 (--color-border-default) — match exato
  *   linha divisória       = #c3c9ce — sem token equivalente, ~75% branco sobre o fundo
  * Texto secundário sobre o fundo escuro (descrição, endereço, copyright, links
@@ -233,6 +235,30 @@
 
 .ibdmar-footer__contact-line a:hover {
 	color: var(--color-text-inverse);
+}
+
+/* Mapa no fundo azul-marinho do rodapé — variação escura do componente
+   .ibdmar-mapa (base.css, inc/endereco.php). */
+.ibdmar-mapa--escuro {
+	border-color: var(--ibdmar-footer-divider);
+	background: rgba(255, 255, 255, 0.05);
+}
+
+.ibdmar-mapa--escuro .ibdmar-mapa__btn {
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-mapa--escuro .ibdmar-mapa__btn:hover,
+.ibdmar-mapa--escuro .ibdmar-mapa__btn:focus-visible {
+	background: rgba(255, 255, 255, 0.08);
+}
+
+.ibdmar-mapa--escuro .ibdmar-mapa__btn svg {
+	color: var(--color-accent-teal);
+}
+
+.ibdmar-mapa--escuro .ibdmar-mapa__note {
+	color: var(--ibdmar-footer-muted);
 }
 
 /* Barra inferior */

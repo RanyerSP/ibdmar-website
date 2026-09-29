@@ -120,9 +120,13 @@
 	padding-block: var(--sp-48);
 }
 
+/* Cards com a largura da imagem 4:5 (360px -> imagem 360x450, a mesma
+   altura da caixa quadrada anterior): o card "abraça" o cartaz em vez de
+   sobrar faixa dos lados. Centralizados quando sobra espaço na linha. */
 .ibdmar-cards-noticias {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(auto-fill, 360px);
+	justify-content: center;
 	gap: var(--sp-24);
 	margin-bottom: var(--sp-32);
 }
@@ -140,21 +144,16 @@
 	display: block;
 }
 
-.ibdmar-card-noticia__media img,
+/* 2026-09-28: era uma faixa de 464x180 com object-fit:cover — a maioria
+   das capas reais (quadradas e cartazes 4:5) perdia mais da metade da
+   altura. Agora 4:5, o formato dos cartazes, com a imagem sempre inteira
+   (inc/moldura.php). Diverge do Figma (180px) de propósito,
+   aprovado pelo Ranyer. */
 .ibdmar-card-noticia__media-placeholder {
 	display: block;
 	width: 100%;
-	height: 180px;
-	object-fit: cover;
+	aspect-ratio: 4 / 5;
 	background: var(--color-brand-primary-light);
-}
-
-/* Pôster/arte vertical (ex.: divulgação feita pro WhatsApp) tem o título perto
-   do topo — corte centralizado (padrão acima) esconde ele. Ver
-   card-noticia.php: classe só entra quando o arquivo original é mais alto que
-   largo. */
-.ibdmar-card-noticia__media img.ibdmar-card-noticia__media-img--portrait {
-	object-position: top;
 }
 
 .ibdmar-card-noticia__body {
@@ -256,51 +255,65 @@
 	color: rgba(255, 255, 255, 0.8);
 }
 
+/* Episódios em faixa horizontal, como a lista de um app de podcast
+   (2026-09-28, pedido do Ranyer: a capa grande "não tinha cara de
+   podcast"). 2 colunas x 2 linhas no desktop. */
 .ibdmar-section-podcast__carousel {
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: var(--sp-16);
 }
 
 .ibdmar-podcast-card {
-	display: block;
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	gap: var(--sp-16);
+	align-items: center;
+	padding: var(--sp-12, 12px);
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.08);
 	text-decoration: none;
 	color: var(--color-text-inverse);
 	scroll-snap-align: start;
+	transition: background-color 0.15s ease;
 }
 
+.ibdmar-podcast-card:hover,
+.ibdmar-podcast-card:focus-visible {
+	background: rgba(255, 255, 255, 0.16);
+}
+
+/* Capa quadrada pequena (as capas do Spotify são 640x640), com o play no
+   canto inferior direito para não cobrir o rosto do convidado. */
 .ibdmar-podcast-card__thumb {
 	position: relative;
 	display: flex;
-	align-items: center;
-	justify-content: center;
-	height: 152px;
-	margin-bottom: var(--sp-8);
+	align-items: flex-end;
+	justify-content: flex-end;
+	padding: 6px;
+	width: 96px;
+	aspect-ratio: 1 / 1;
+	overflow: hidden;
 	border-radius: 8px;
 	background: var(--color-secondary);
 }
 
-/* Usada tanto pra foto real do episódio quanto pro fallback (capa do
-   Spotify, quando o episódio ainda não tem foto própria) — mesmo
-   tratamento visual pros dois casos, preenchendo o card inteiro. Uma
-   primeira versão do fallback usava object-fit:contain só pra ele (media
-   sobrando fundo sólido nas laterais), mas ficou "estranho" (2026-08-29,
-   Ranyer) — voltou a ser sempre cover, igual em todos os cards. */
+.ibdmar-podcast-card__info {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-4);
+	min-width: 0;
+}
+
+/* Moldura de imagem inteira (inc/moldura.php), tanto pra foto do episódio
+   quanto pra capa do Spotify. Histórico: em 2026-08-29 o contain com faixas
+   de cor sólida numa caixa larga ficou "estranho" (Ranyer) e voltou a ser
+   cover. Desde 2026-09-28 a caixa é quadrada como as capas, então a imagem
+   aparece inteira e sem sobra. */
 .ibdmar-podcast-card__thumb-img {
 	position: absolute;
 	inset: 0;
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
 	border-radius: 8px;
-}
-
-/* A capa do Spotify é quadrada (300x300) com 3 blocos empilhados: crédito
-   pequeno no topo, círculo/concha no meio, "Ao Mar! podcast" embaixo. Corte
-   central (padrão) mostrava só o círculo, sem nenhum texto — ajustado pra
-   enquadrar mais pra baixo e mostrar o nome "Ao Mar!" (2026-08-29). */
-.ibdmar-podcast-card__thumb-img--capa-spotify {
-	object-position: center 72%;
 }
 
 .ibdmar-podcast-card__play {
@@ -309,11 +322,12 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 52px;
-	height: 52px;
+	width: 30px;
+	height: 30px;
 	border-radius: 50%;
 	background: var(--color-surface-primary);
 	color: var(--color-secondary);
+	box-shadow: 0 2px 8px rgba(16, 40, 61, 0.28);
 }
 
 .ibdmar-podcast-card__play svg {
@@ -321,8 +335,10 @@
 }
 
 .ibdmar-podcast-card__title {
-	display: block;
-	margin-bottom: var(--sp-4);
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
 	font: var(--text-body-emphasis);
 	color: var(--color-text-inverse);
 }
@@ -395,17 +411,23 @@
 	scroll-snap-align: start;
 }
 
+/* 16:9, a proporção do vídeo (era 152px de altura, ~2,2:1). */
 .ibdmar-video-card__thumb {
 	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: 152px;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
 	margin-bottom: var(--sp-8);
 	border-radius: 8px;
 	background: var(--color-secondary);
 }
 
+/* Com foto enviada: moldura de imagem inteira (inc/moldura.php).
+   Sem foto: miniatura do YouTube (<img>), que continua em cover DE
+   PROPÓSITO — o hqdefault.jpg é 4:3 com faixas pretas embutidas acima e
+   abaixo do vídeo 16:9; o cover corta só essas faixas, não conteúdo. */
 .ibdmar-video-card__thumb-img {
 	position: absolute;
 	inset: 0;
@@ -462,7 +484,7 @@
 	}
 
 	.ibdmar-podcast-card {
-		flex: 0 0 270px;
+		flex: 0 0 340px;
 	}
 
 	.ibdmar-section-videos__carousel {
@@ -480,7 +502,7 @@
 
 @media (max-width: 767px) {
 	.ibdmar-cards-noticias {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 400px);
 	}
 
 	/* Home mobile (node 159:4) não inclui Vídeos/Podcast — só

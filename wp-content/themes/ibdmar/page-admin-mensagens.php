@@ -72,33 +72,33 @@ get_header( 'blank' );
 
 		<?php if ( $ibdmar_mensagens ) : ?>
 			<div class="ibdmar-admin__table-wrap">
-				<table class="ibdmar-admin__table">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Nome', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Assunto', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+				<table class="ibdmar-admin__table" role="table">
+					<thead role="rowgroup">
+						<tr role="row">
+							<th role="columnheader"><?php esc_html_e( 'Nome', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Assunto', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody role="rowgroup">
 						<?php foreach ( $ibdmar_mensagens as $ibdmar_m ) : ?>
 							<?php
 							$ibdmar_nome_val = get_field( 'nome', $ibdmar_m->ID );
 							$ibdmar_assunto  = get_field( 'assunto', $ibdmar_m->ID );
 							$ibdmar_respondida_val = get_field( 'respondida', $ibdmar_m->ID );
 							?>
-							<tr>
-								<td><?php echo esc_html( $ibdmar_nome_val ? $ibdmar_nome_val : '—' ); ?></td>
-								<td><?php echo esc_html( $ibdmar_assunto ? $ibdmar_assunto : '—' ); ?></td>
-								<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_m->post_date ) ); ?></td>
-								<td>
+							<tr role="row">
+								<td data-label="<?php esc_attr_e( 'Nome', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_nome_val ? $ibdmar_nome_val : '—' ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Assunto', 'ibdmar' ); ?>"><?php echo esc_html( $ibdmar_assunto ? $ibdmar_assunto : '—' ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Data', 'ibdmar' ); ?>"><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_m->post_date ) ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Status', 'ibdmar' ); ?>">
 									<span class="ibdmar-admin__pill ibdmar-admin__pill--<?php echo esc_attr( $ibdmar_respondida_val ? 'ativa' : 'pendente' ); ?>">
 										<?php echo $ibdmar_respondida_val ? esc_html__( 'Respondida', 'ibdmar' ) : esc_html__( 'Sem resposta', 'ibdmar' ); ?>
 									</span>
 								</td>
-								<td class="ibdmar-admin__actions">
+								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/mensagens/formulario/?post_id=' . $ibdmar_m->ID ) ); ?>"><?php esc_html_e( 'Ver', 'ibdmar' ); ?></a>
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_mensagem_delete&post_id=' . $ibdmar_m->ID ), 'ibdmar_admin_mensagem_delete_' . $ibdmar_m->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover esta mensagem para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>

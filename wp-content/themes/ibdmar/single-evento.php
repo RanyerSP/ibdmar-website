@@ -84,7 +84,7 @@ while ( have_posts() ) :
 				<h2 class="ibdmar-page-section__title" style="text-align:left;"><?php esc_html_e( 'Galeria de fotos', 'ibdmar' ); ?></h2>
 				<div class="ibdmar-photo-grid">
 					<?php foreach ( $ibdmar_galeria as $ibdmar_foto ) : ?>
-						<?php echo wp_get_attachment_image( $ibdmar_foto->ID, 'medium', false, array( 'class' => 'ibdmar-photo-grid__img' ) ); ?>
+						<?php echo ibdmar_moldura( $ibdmar_foto->ID, array( 'class' => 'ibdmar-photo-grid__img', 'sizes' => '(min-width: 1280px) 266px, (min-width: 768px) 33vw, 50vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endforeach; ?>
 				</div>
 			</div>

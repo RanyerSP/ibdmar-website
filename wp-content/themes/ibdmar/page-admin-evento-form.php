@@ -62,35 +62,48 @@ get_header( 'blank' );
 
 		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/eventos/' ) ); ?>">← <?php esc_html_e( 'Voltar para Eventos', 'ibdmar' ); ?></a>
 
-		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
-			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
-		<?php endif; ?>
-
-		<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Fotos enviadas com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Foto excluída.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de sessão expirada toma o lugar do erro genérico:
+		// "confira o título" seria mentira, o título estava certo.
+		if ( ! ibdmar_admin_aviso_sessao_expirada() ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
 			<?php endif; ?>
 		<?php endif; ?>
 
-		<?php if ( isset( $_GET['ibdmar_doc_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_doc_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Documento salvo com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_doc_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Documento excluído.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'erro' === $_GET['ibdmar_doc_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar o documento. Confira o título e o arquivo.', 'ibdmar' ); ?></div>
+		<?php
+		// Esta tela é o destino de três formulários (fotos, documentos e
+		// colaborações). O aviso de falha de envio é consumido uma vez só e
+		// substitui qualquer mensagem de sucesso — ver inc/admin-uploads.php.
+		if ( ! ibdmar_admin_aviso_falha_upload( __( 'O envio foi processado, mas houve problema:', 'ibdmar' ) ) ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Fotos enviadas com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Foto excluída.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
 			<?php endif; ?>
-		<?php endif; ?>
 
-		<?php if ( isset( $_GET['ibdmar_colab_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_colab_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Colaboração salva com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_colab_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Colaboração excluída.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'erro' === $_GET['ibdmar_colab_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome.', 'ibdmar' ); ?></div>
+			<?php if ( isset( $_GET['ibdmar_doc_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_doc_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Documento salvo com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_doc_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Documento excluído.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'erro' === $_GET['ibdmar_doc_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar o documento. Confira o título e o arquivo.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
+			<?php endif; ?>
+
+			<?php if ( isset( $_GET['ibdmar_colab_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_colab_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Colaboração salva com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_colab_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Colaboração excluída.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'erro' === $_GET['ibdmar_colab_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
 			<?php endif; ?>
 		<?php endif; ?>
 
@@ -112,7 +125,7 @@ get_header( 'blank' );
 					</div>
 
 					<div class="ibdmar-admin__field">
-						<label for="ibdmar-conteudo"><?php esc_html_e( 'Texto completo', 'ibdmar' ); ?></label>
+						<label for="ibdmar_conteudo"><?php esc_html_e( 'Texto completo', 'ibdmar' ); ?></label>
 						<?php
 						wp_editor(
 							$ibdmar_conteudo,
@@ -149,17 +162,24 @@ get_header( 'blank' );
 				</div>
 
 				<div class="ibdmar-admin__form-col-meta">
-					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
-						<div class="ibdmar-admin__upload">
-							<?php if ( $ibdmar_capa_id ) : ?>
-								<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
-							<?php else : ?>
-								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
-							<?php endif; ?>
-							<input type="file" name="capa" accept="image/*">
-						</div>
-					</div>
+					<?php
+					// Card do congresso: 260x160 (.ibdmar-congress-row__media,
+					// assets/css/eventos.css), origem em 2x.
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'          => 'capa',
+							'label'         => __( 'Capa', 'ibdmar' ),
+							'attachment_id' => $ibdmar_capa_id,
+							'ratio'         => '3/2',
+							'largura'       => 260,
+							'min_w'         => 520,
+							'min_h'         => 347,
+							'destino'       => __( 'Card do congresso em /eventos/ — padrão paisagem 3:2, ideal 1200 × 800 px', 'ibdmar' ),
+						)
+					);
+					?>
 
 					<div class="ibdmar-admin__field">
 						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>
@@ -190,12 +210,26 @@ get_header( 'blank' );
 					<input type="hidden" name="evento_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
 					<?php wp_nonce_field( 'ibdmar_admin_evento_foto_upload_' . $ibdmar_post_id, 'ibdmar_admin_evento_foto_nonce' ); ?>
 
-					<div class="ibdmar-admin__field">
-						<div class="ibdmar-admin__upload">
-							<input type="file" name="fotos[]" accept="image/*" multiple>
-							<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Pode selecionar várias imagens de uma vez.', 'ibdmar' ); ?></p>
-						</div>
-					</div>
+					<?php
+					// Grade de fotos da página do evento: 266x180
+					// (.ibdmar-photo-grid__img, assets/css/eventos.css).
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'      => 'fotos[]',
+							'label'     => __( 'Fotos', 'ibdmar' ),
+							'ratio'     => '3/2',
+							'largura'   => 266,
+							'min_w'     => 532,
+							'min_h'     => 355,
+							'multiple'  => true,
+							'destino'   => __( 'Grade de fotos da página do congresso — padrão paisagem 3:2, ideal 1200 × 800 px', 'ibdmar' ),
+							'hint'      => __( 'Pode selecionar várias imagens de uma vez.', 'ibdmar' ),
+							'frame_max' => '260px',
+						)
+					);
+					?>
 
 					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary"><?php esc_html_e( 'Enviar fotos', 'ibdmar' ); ?></button>
 				</form>
@@ -230,7 +264,8 @@ get_header( 'blank' );
 
 					<div class="ibdmar-admin__field">
 						<div class="ibdmar-admin__upload">
-							<input type="file" name="doc_arquivo" accept="application/pdf">
+							<input type="file" name="doc_arquivo" accept="application/pdf" id="ibdmar-doc-arquivo">
+							<label class="ibdmar-admin__upload-btn" for="ibdmar-doc-arquivo"><?php esc_html_e( 'Escolher PDF', 'ibdmar' ); ?></label>
 						</div>
 					</div>
 
@@ -239,21 +274,21 @@ get_header( 'blank' );
 
 				<?php if ( $ibdmar_documentos ) : ?>
 					<div class="ibdmar-admin__table-wrap">
-						<table class="ibdmar-admin__table">
-							<thead>
-								<tr>
-									<th><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
-									<th><?php esc_html_e( 'Arquivo', 'ibdmar' ); ?></th>
-									<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+						<table class="ibdmar-admin__table" role="table">
+							<thead role="rowgroup">
+								<tr role="row">
+									<th role="columnheader"><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
+									<th role="columnheader"><?php esc_html_e( 'Arquivo', 'ibdmar' ); ?></th>
+									<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 								</tr>
 							</thead>
-							<tbody>
+							<tbody role="rowgroup">
 								<?php foreach ( $ibdmar_documentos as $ibdmar_doc ) : ?>
 									<?php $ibdmar_doc_arquivo = get_field( 'arquivo', $ibdmar_doc->ID ); ?>
-									<tr>
-										<td><?php echo esc_html( $ibdmar_doc->post_title ); ?></td>
-										<td><?php echo $ibdmar_doc_arquivo ? '<a href="' . esc_url( $ibdmar_doc_arquivo['url'] ) . '" target="_blank" rel="noopener">' . esc_html( basename( $ibdmar_doc_arquivo['url'] ) ) . '</a>' : '—'; ?></td>
-										<td class="ibdmar-admin__actions">
+									<tr role="row">
+										<td data-label="<?php esc_attr_e( 'Título', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_doc->post_title ); ?></td>
+										<td data-label="<?php esc_attr_e( 'Arquivo', 'ibdmar' ); ?>"><?php echo $ibdmar_doc_arquivo ? '<a href="' . esc_url( $ibdmar_doc_arquivo['url'] ) . '" target="_blank" rel="noopener">' . esc_html( basename( $ibdmar_doc_arquivo['url'] ) ) . '</a>' : '—'; ?></td>
+										<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 											<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_evento_doc_delete&doc_id=' . $ibdmar_doc->ID . '&evento_id=' . $ibdmar_post_id ), 'ibdmar_admin_evento_doc_delete_' . $ibdmar_doc->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Excluir este documento?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 										</td>
 									</tr>
@@ -280,12 +315,25 @@ get_header( 'blank' );
 						<input type="text" id="ibdmar-colab-nome" name="colab_nome" placeholder="<?php esc_attr_e( 'Ex.: CONPEDI', 'ibdmar' ); ?>">
 					</div>
 
-					<div class="ibdmar-admin__field">
-						<div class="ibdmar-admin__upload">
-							<input type="file" name="colab_logo" accept="image/*">
-							<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Logo, opcional.', 'ibdmar' ); ?></p>
-						</div>
-					</div>
+					<?php
+					// Logo do parceiro: caixa de 90px de altura com
+					// object-fit:contain (.ibdmar-evento-colab-card__logo) —
+					// a logo inteira aparece, sem corte.
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'      => 'colab_logo',
+							'label'     => __( 'Logo do parceiro', 'ibdmar' ),
+							'ratio'     => '220/90',
+							'fit'       => 'contain',
+							'min_w'     => 220,
+							'min_h'     => 90,
+							'destino'   => __( 'Logo na página do congresso — faixa de 90 px de altura, sem corte (a logo inteira aparece)', 'ibdmar' ),
+							'hint'      => __( 'Opcional. Fundo transparente (PNG) fica melhor.', 'ibdmar' ),
+						)
+					);
+					?>
 
 					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary"><?php esc_html_e( 'Adicionar colaboração', 'ibdmar' ); ?></button>
 				</form>

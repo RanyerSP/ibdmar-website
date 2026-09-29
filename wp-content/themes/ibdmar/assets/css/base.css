@@ -85,3 +85,64 @@ svg {
 	height: auto;
 	clip: auto;
 }
+
+/* Mapa do endereço (Google Maps) — rodapé e Fale Conosco da página
+   Instituto (inc/endereco.php). O iframe só é criado depois do aceite de
+   cookies ou do clique no botão (assets/js/mapa.js, LGPD). Versão clara
+   aqui; a escura, do rodapé, fica em footer.css. */
+.ibdmar-mapa {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border: 1px solid var(--color-border-default);
+	border-radius: 8px;
+	overflow: hidden;
+	background: var(--color-background-subtle);
+}
+
+.ibdmar-mapa iframe {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+.ibdmar-mapa__btn {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--sp-4);
+	width: 100%;
+	border: 0;
+	background: transparent;
+	color: var(--color-text-heading);
+	font: inherit;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+
+.ibdmar-mapa__btn:hover,
+.ibdmar-mapa__btn:focus-visible {
+	background: var(--color-brand-primary-light);
+}
+
+.ibdmar-mapa__btn svg {
+	color: var(--color-secondary);
+}
+
+.ibdmar-mapa__label {
+	font-weight: 600;
+}
+
+.ibdmar-mapa__note {
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-mapa.is-carregado .ibdmar-mapa__btn {
+	display: none;
+}

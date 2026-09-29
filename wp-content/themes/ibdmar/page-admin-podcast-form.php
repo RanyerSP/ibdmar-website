@@ -47,8 +47,14 @@ get_header( 'blank' );
 
 		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/podcast/' ) ); ?>">← <?php esc_html_e( 'Voltar para Podcast', 'ibdmar' ); ?></a>
 
-		<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
-			<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de sessão expirada toma o lugar do erro genérico:
+		// "confira o título" seria mentira, o título estava certo.
+		if ( ! ibdmar_admin_aviso_sessao_expirada() ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_erro'] ) ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o título e tente novamente.', 'ibdmar' ); ?></div>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
@@ -92,17 +98,25 @@ get_header( 'blank' );
 				</div>
 
 				<div class="ibdmar-admin__form-col-meta">
-					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Capa', 'ibdmar' ); ?></label>
-						<div class="ibdmar-admin__upload">
-							<?php if ( $ibdmar_capa_id ) : ?>
-								<?php echo wp_get_attachment_image( $ibdmar_capa_id, 'medium', false, array( 'class' => 'ibdmar-admin__upload-preview' ) ); ?>
-							<?php else : ?>
-								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhuma imagem enviada', 'ibdmar' ); ?></span>
-							<?php endif; ?>
-							<input type="file" name="capa" accept="image/*">
-						</div>
-					</div>
+					<?php
+					// Miniatura do episódio: quadrado de 150px (.ibdmar-episode-row__thumb,
+					// assets/css/publicacoes.css) — 300px de origem para telas retina.
+					get_template_part(
+						'template-parts/admin/campo-midia',
+						null,
+						array(
+							'name'          => 'capa',
+							'label'         => __( 'Capa', 'ibdmar' ),
+							'attachment_id' => $ibdmar_capa_id,
+							'ratio'         => '1/1',
+							'largura'       => 336,
+							'min_w'         => 640,
+							'min_h'         => 640,
+							'destino'       => __( 'Card do episódio na Home e em /podcast/ — padrão quadrado 1:1, ideal 1000 × 1000 px (a capa do Spotify, 640 × 640, também serve)', 'ibdmar' ),
+							'frame_max'     => '168px',
+						)
+					);
+					?>
 
 					<div class="ibdmar-admin__field">
 						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>

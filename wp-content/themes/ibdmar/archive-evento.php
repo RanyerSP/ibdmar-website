@@ -98,7 +98,7 @@ $ibdmar_ano_ativo = isset( $_GET['ano_evento'] ) ? sanitize_text_field( wp_unsla
 					<article class="ibdmar-congress-row">
 						<div class="ibdmar-congress-row__media">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php the_post_thumbnail( 'medium' ); ?>
+								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'sizes' => '(min-width: 768px) 260px, calc(100vw - 32px)', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php endif; ?>
 						</div>
 						<div class="ibdmar-congress-row__body">

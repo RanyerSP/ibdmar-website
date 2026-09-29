@@ -516,7 +516,6 @@ msgstr "Voir les partenaires"
 msgid "Olá, %s"
 msgstr "Bonjour, %s"
 
-
 msgid "Sair"
 msgstr "Se déconnecter"
 
@@ -529,8 +528,8 @@ msgstr "Panneau d'administration"
 msgid "Completar Cadastro"
 msgstr "Compléter l'inscription"
 
-# Menu (submenus Publicações/Associados), selo "Equipe" do header e meta description — 2026-09-24
-
+# Menu (submenus Publicações/Associados), selo "Equipe" do header e meta
+# description — 2026-09-24
 msgid "Benefícios e Associação"
 msgstr "Avantages et adhésion"
 
@@ -544,10 +543,22 @@ msgid "Equipe"
 msgstr "Équipe"
 
 msgid ""
-"O IBDMAR (BILOS) produz pesquisa e promove diálogo institucional "
-"sobre o Direito do Mar, unindo soberania, sustentabilidade e "
-"cooperação internacional."
+"O IBDMAR (BILOS) produz pesquisa e promove diálogo institucional sobre o "
+"Direito do Mar, unindo soberania, sustentabilidade e cooperação "
+"internacional."
 msgstr ""
 "L'IBDMAR (BILOS) produit de la recherche et favorise le dialogue "
 "institutionnel sur le droit de la mer, en conjuguant souveraineté, "
 "durabilité et coopération internationale."
+
+msgid "Abrir no Google Maps"
+msgstr "Ouvrir dans Google Maps"
+
+msgid "Mapa com a localização do IBDMAR"
+msgstr "Carte avec l'emplacement de l'IBDMAR"
+
+msgid "Ver mapa"
+msgstr "Voir la carte"
+
+msgid "Carrega o Google Maps"
+msgstr "Charge Google Maps"

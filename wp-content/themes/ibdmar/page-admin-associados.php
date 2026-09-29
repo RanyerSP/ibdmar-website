@@ -59,11 +59,18 @@ get_header( 'blank' );
 			<p class="ibdmar-admin__user"><?php echo esc_html( $ibdmar_current_user->display_name ); ?></p>
 		</header>
 
-		<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Associado salvo com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Associado movido para a lixeira.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de falha de envio (inc/admin-uploads.php) toma o lugar da
+		// mensagem de sucesso: dizer as duas coisas juntas faz o operador
+		// acreditar na primeira e ir embora sem a imagem.
+		if ( ! ibdmar_admin_aviso_falha_upload( __( 'O associado foi salvo, mas houve problema no envio:', 'ibdmar' ) ) ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Associado salvo com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Associado movido para a lixeira.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
 			<?php endif; ?>
 		<?php endif; ?>
 
@@ -81,18 +88,18 @@ get_header( 'blank' );
 
 		<?php if ( $ibdmar_associados ) : ?>
 			<div class="ibdmar-admin__table-wrap">
-				<table class="ibdmar-admin__table">
-					<thead>
-						<tr>
-							<th><?php esc_html_e( 'Nome', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Situação', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Cadastro', 'ibdmar' ); ?></th>
-							<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+				<table class="ibdmar-admin__table" role="table">
+					<thead role="rowgroup">
+						<tr role="row">
+							<th role="columnheader"><?php esc_html_e( 'Nome', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Situação', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Cadastro', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody role="rowgroup">
 						<?php foreach ( $ibdmar_associados as $ibdmar_a ) : ?>
 							<?php
 							$ibdmar_badge     = ibdmar_associado_status_badge( $ibdmar_a );
@@ -100,17 +107,17 @@ get_header( 'blank' );
 							$ibdmar_user_id   = get_field( 'usuario_vinculado', $ibdmar_a->ID );
 							$ibdmar_user_obj  = $ibdmar_user_id ? get_userdata( is_array( $ibdmar_user_id ) ? ( $ibdmar_user_id['ID'] ?? 0 ) : $ibdmar_user_id ) : false;
 							?>
-							<tr>
-								<td><?php echo esc_html( $ibdmar_a->post_title ? $ibdmar_a->post_title : __( '(sem nome)', 'ibdmar' ) ); ?></td>
-								<td><?php echo $ibdmar_user_obj ? esc_html( $ibdmar_user_obj->user_email ) : '—'; ?></td>
-								<td><?php echo $ibdmar_categoria ? esc_html( $ibdmar_categoria ) : '—'; ?></td>
-								<td>
+							<tr role="row">
+								<td data-label="<?php esc_attr_e( 'Nome', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_a->post_title ? $ibdmar_a->post_title : __( '(sem nome)', 'ibdmar' ) ); ?></td>
+								<td data-label="<?php esc_attr_e( 'E-mail', 'ibdmar' ); ?>"><?php echo $ibdmar_user_obj ? esc_html( $ibdmar_user_obj->user_email ) : '—'; ?></td>
+								<td data-label="<?php esc_attr_e( 'Categoria', 'ibdmar' ); ?>"><?php echo $ibdmar_categoria ? esc_html( $ibdmar_categoria ) : '—'; ?></td>
+								<td data-label="<?php esc_attr_e( 'Situação', 'ibdmar' ); ?>">
 									<span class="ibdmar-admin__pill ibdmar-admin__pill--<?php echo esc_attr( $ibdmar_badge['class'] ); ?>">
 										<?php echo esc_html( $ibdmar_badge['label'] ); ?>
 									</span>
 								</td>
-								<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_a->post_date ) ); ?></td>
-								<td class="ibdmar-admin__actions">
+								<td data-label="<?php esc_attr_e( 'Cadastro', 'ibdmar' ); ?>"><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_a->post_date ) ); ?></td>
+								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/associados/formulario/?post_id=' . $ibdmar_a->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_associado_delete&post_id=' . $ibdmar_a->ID ), 'ibdmar_admin_associado_delete_' . $ibdmar_a->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover este associado para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>

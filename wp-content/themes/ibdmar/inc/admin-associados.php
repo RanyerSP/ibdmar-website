@@ -21,7 +21,9 @@ function ibdmar_admin_associado_save_handler() {
 	$ibdmar_post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
 
 	if ( ! $ibdmar_post_id || 'associado' !== get_post_type( $ibdmar_post_id ) || ! isset( $_POST['ibdmar_admin_associado_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_associado_nonce'] ) ), 'ibdmar_admin_associado_save_' . $ibdmar_post_id ) ) {
-		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
+		// Nada é gravado: a pessoa volta ao próprio formulário e recupera o
+		// que digitou pelo rascunho local. Ver inc/admin-formularios.php.
+		ibdmar_admin_sessao_expirada( home_url( '/administrativo/associados/formulario/?post_id=' . ibdmar_admin_post_id_bruto() ) );
 	}
 
 	$ibdmar_nome       = isset( $_POST['nome'] ) ? sanitize_text_field( wp_unslash( $_POST['nome'] ) ) : '';
@@ -71,11 +73,8 @@ function ibdmar_admin_associado_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['comprovante']['name'] ) ) {
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		$ibdmar_comprovante_id = media_handle_upload( 'comprovante', $ibdmar_post_id );
-		if ( ! is_wp_error( $ibdmar_comprovante_id ) && function_exists( 'update_field' ) ) {
+		$ibdmar_comprovante_id = ibdmar_admin_enviar_arquivo( 'comprovante', $ibdmar_post_id, __( 'o comprovante', 'ibdmar' ) );
+		if ( $ibdmar_comprovante_id && function_exists( 'update_field' ) ) {
 			update_field( 'comprovante', $ibdmar_comprovante_id, $ibdmar_post_id );
 		}
 	}

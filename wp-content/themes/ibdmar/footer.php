@@ -122,12 +122,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<?php echo ibdmar_icon( 'email', array( 'size' => 16 ) ); ?>
 						<a href="mailto:contato@ibdmar.org.br">contato@ibdmar.org.br</a>
 					</p>
+					<?php // Endereço: mesmo campo da página Instituto (inc/endereco.php). ?>
 					<p class="ibdmar-footer__contact-line">
 						<?php echo ibdmar_icon( 'map-pin', array( 'size' => 16 ) ); ?>
 						<span class="ibdmar-footer__muted">
-							<?php esc_html_e( 'Instituto Brasileiro de Direito do Mar — (endereço institucional a confirmar).', 'ibdmar' ); ?>
+							<?php echo esc_html( ibdmar_endereco() ); ?><br>
+							<a href="<?php echo esc_url( ibdmar_mapa_link_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Abrir no Google Maps', 'ibdmar' ); ?></a>
 						</span>
 					</p>
+
+					<?php echo ibdmar_mapa_html( 'ibdmar-mapa--escuro' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ver inc/endereco.php ?>
 				</div>
 
 			</div>

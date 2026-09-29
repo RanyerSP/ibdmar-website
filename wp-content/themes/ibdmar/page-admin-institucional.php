@@ -59,11 +59,18 @@ get_header( 'blank' );
 			<?php endforeach; ?>
 		</nav>
 
-		<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
-			<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Salvo com sucesso.', 'ibdmar' ); ?></div>
-			<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
-				<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Movido para a lixeira.', 'ibdmar' ); ?></div>
+		<?php
+		// O aviso de falha de envio (inc/admin-uploads.php) toma o lugar da
+		// mensagem de sucesso: dizer as duas coisas juntas faz o operador
+		// acreditar na primeira e ir embora sem a imagem.
+		if ( ! ibdmar_admin_aviso_falha_upload( __( 'O registro foi salvo, mas houve problema no envio:', 'ibdmar' ) ) ) :
+			?>
+			<?php if ( isset( $_GET['ibdmar_status'] ) ) : ?>
+				<?php if ( 'salvo' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Salvo com sucesso.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Movido para a lixeira.', 'ibdmar' ); ?></div>
+				<?php endif; ?>
 			<?php endif; ?>
 		<?php endif; ?>
 
@@ -74,27 +81,27 @@ get_header( 'blank' );
 
 		<?php if ( $ibdmar_itens ) : ?>
 			<div class="ibdmar-admin__table-wrap">
-				<table class="ibdmar-admin__table">
-					<thead>
-						<tr>
+				<table class="ibdmar-admin__table" role="table">
+					<thead role="rowgroup">
+						<tr role="row">
 							<?php if ( $ibdmar_tipo_config['thumbnail'] ) : ?>
-								<th><?php esc_html_e( 'Capa', 'ibdmar' ); ?></th>
+								<th role="columnheader"><?php esc_html_e( 'Capa', 'ibdmar' ); ?></th>
 							<?php endif; ?>
-							<th><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
 							<?php foreach ( $ibdmar_tipo_config['fields'] as $ibdmar_field ) : ?>
-								<th><?php echo esc_html( $ibdmar_field['label'] ); ?></th>
+								<th role="columnheader"><?php echo esc_html( $ibdmar_field['label'] ); ?></th>
 							<?php endforeach; ?>
 							<?php if ( $ibdmar_tipo_config['has_ordem'] ) : ?>
-								<th><?php esc_html_e( 'Ordem', 'ibdmar' ); ?></th>
+								<th role="columnheader"><?php esc_html_e( 'Ordem', 'ibdmar' ); ?></th>
 							<?php endif; ?>
-							<th><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody role="rowgroup">
 						<?php foreach ( $ibdmar_itens as $ibdmar_item ) : ?>
-							<tr>
+							<tr role="row">
 								<?php if ( $ibdmar_tipo_config['thumbnail'] ) : ?>
-									<td>
+									<td data-label="<?php esc_attr_e( 'Capa', 'ibdmar' ); ?>" class="ibdmar-admin__cell-midia">
 										<?php if ( has_post_thumbnail( $ibdmar_item->ID ) ) : ?>
 											<?php echo get_the_post_thumbnail( $ibdmar_item->ID, array( 40, 40 ), array( 'class' => 'ibdmar-admin__table-thumb' ) ); ?>
 										<?php else : ?>
@@ -102,10 +109,10 @@ get_header( 'blank' );
 										<?php endif; ?>
 									</td>
 								<?php endif; ?>
-								<td><?php echo esc_html( $ibdmar_item->post_title ? $ibdmar_item->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
+								<td data-label="<?php esc_attr_e( 'Título', 'ibdmar' ); ?>" class="ibdmar-admin__cell-nome"><?php echo esc_html( $ibdmar_item->post_title ? $ibdmar_item->post_title : __( '(sem título)', 'ibdmar' ) ); ?></td>
 								<?php foreach ( $ibdmar_tipo_config['fields'] as $ibdmar_field ) : ?>
 									<?php $ibdmar_val = get_field( $ibdmar_field['name'], $ibdmar_item->ID, true ); ?>
-									<td>
+									<td data-label="<?php echo esc_attr( $ibdmar_field['label'] ); ?>">
 										<?php if ( 'date' === $ibdmar_field['type'] ) : ?>
 											<?php echo $ibdmar_val ? esc_html( date_i18n( get_option( 'date_format' ), strtotime( $ibdmar_val ) ) ) : '—'; ?>
 										<?php elseif ( 'file' === $ibdmar_field['type'] ) : ?>
@@ -116,9 +123,9 @@ get_header( 'blank' );
 									</td>
 								<?php endforeach; ?>
 								<?php if ( $ibdmar_tipo_config['has_ordem'] ) : ?>
-									<td><?php echo esc_html( get_field( 'ordem', $ibdmar_item->ID ) ?: '0' ); ?></td>
+									<td data-label="<?php esc_attr_e( 'Ordem', 'ibdmar' ); ?>"><?php echo esc_html( get_field( 'ordem', $ibdmar_item->ID ) ?: '0' ); ?></td>
 								<?php endif; ?>
-								<td class="ibdmar-admin__actions">
+								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/institucional/formulario/?tipo=' . $ibdmar_tipo . '&post_id=' . $ibdmar_item->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
 									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_institucional_delete&tipo=' . $ibdmar_tipo . '&post_id=' . $ibdmar_item->ID ), 'ibdmar_admin_institucional_delete_' . $ibdmar_item->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>
