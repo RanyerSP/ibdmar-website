@@ -47,7 +47,15 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_esqueci_nonc
 			// (conteúdo customizado via o filtro retrieve_password_message, em
 			// inc/auth-security.php). Erros específicos (e-mail não encontrado)
 			// não são revelados na tela — a mensagem de sucesso é sempre a mesma.
-			retrieve_password( $ibdmar_login_ou_email );
+			//
+			// Até 5 pedidos por hora a partir do mesmo IP (seção 3 de
+			// inc/auth-security.php): sem limite, dava para encher a caixa de
+			// alguém de e-mails de redefinição. Passado o limite, a tela mostra
+			// a mesma mensagem, só não envia.
+			if ( ! ibdmar_limite_atingido( 'esqueci_senha', 5 ) ) {
+				ibdmar_limite_registrar( 'esqueci_senha', HOUR_IN_SECONDS );
+				retrieve_password( $ibdmar_login_ou_email );
+			}
 			$ibdmar_enviado = true;
 		}
 	}

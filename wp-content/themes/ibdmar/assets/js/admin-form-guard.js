@@ -74,10 +74,40 @@
 		return ed && ! ed.isHidden() ? ed : null;
 	}
 
+	/**
+	 * Apaga todos os rascunhos guardados de um formulário (qualquer post_id).
+	 */
+	function apagarRascunhosDe( acao ) {
+		if ( ! loja ) {
+			return;
+		}
+		try {
+			var inicio = PREFIXO + acao + ':';
+			for ( var i = loja.length - 1; i >= 0; i-- ) {
+				var k = loja.key( i );
+				if ( k && 0 === k.indexOf( inicio ) ) {
+					loja.removeItem( k );
+				}
+			}
+		} catch ( e ) {}
+	}
+
 	function iniciar( form, indice ) {
 		var acao = form.querySelector( 'input[name="action"]' );
 		var postId = form.querySelector( 'input[name="post_id"], input[name="evento_id"]' );
 		var chave = PREFIXO + ( acao ? acao.value : 'form' + indice ) + ':' + ( postId ? postId.value : '0' );
+
+		/*
+		 * data-ibdmar-sem-rascunho: formulário com dado pessoal (o de Associado
+		 * tem CPF e telefone). O aviso antes de sair continua; só não se guarda
+		 * cópia no navegador — o rascunho ficava lá até alguém reabrir aquele
+		 * mesmo cadastro, num computador que pode ser de uso compartilhado. Ao
+		 * abrir um desses formulários, apaga as cópias que ficaram de antes.
+		 */
+		var semRascunho = form.hasAttribute( 'data-ibdmar-sem-rascunho' );
+		if ( semRascunho ) {
+			apagarRascunhosDe( acao ? acao.value : 'form' + indice );
+		}
 
 		var sujo = false;
 		var enviando = false;
@@ -160,7 +190,7 @@
 		}
 
 		function guardar() {
-			if ( ! loja ) {
+			if ( ! loja || semRascunho ) {
 				return;
 			}
 			try {
@@ -222,7 +252,7 @@
 		}
 
 		function oferecerRascunho() {
-			if ( ! loja ) {
+			if ( ! loja || semRascunho ) {
 				return;
 			}
 			var bruto;

@@ -44,6 +44,12 @@ Contato, Dashboard, e uma tela única, orientada por configuração
 Benefício Associado, Portaria, Comunicado) — evitando duplicar 8 conjuntos de
 arquivos quase idênticos.
 
+Acesso: só Editor e Administrador (capacidade `edit_others_posts`). A regra
+fica numa função só, `ibdmar_pode_usar_painel()` em
+`inc/auth-security.php`, que todas as telas e handlers do painel chamam. Até
+2026-09-29 bastava `edit_posts`, o que abria o painel também para Colaborador
+e Autor.
+
 Cada tela segue o mesmo padrão: template de listagem + template de formulário
 + handler via `admin_post_*` (com nonce), usando `get_header('blank')` /
 `get_footer('blank')` como shell e `template-parts/admin/sidebar.php` como
@@ -90,8 +96,12 @@ comando manual acima continua válido para rodar o deploy fora de um push.
 Isso mudou o ponto de checagem, e vale ter claro: **não há mais nenhum passo
 manual entre mesclar e publicar em homolog — mesclar um PR na `main`
 publica.** Testar no Local deixou de ser "antes de rodar o deploy" e passou a
-ser antes do merge. É a única barreira de qualidade do projeto, porque o
-repositório não tem CI de teste: o único workflow é o de deploy.
+ser antes do merge. É a principal barreira de qualidade do projeto.
+
+A única checagem automática é o job `lint` do mesmo workflow: roda `php -l`
+em todo arquivo PHP, em cada pull request pra `main` e antes de cada deploy,
+e o deploy só começa se ele passar. Pega erro de sintaxe (que derrubaria o
+site inteiro), não erro de lógica — não substitui o teste no Local.
 
 Páginas novas do WordPress (quando um novo template de admin precisa de rota)
 podem ser criadas em lote via REST API (`wp/v2/pages`) usando o nonce

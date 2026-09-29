@@ -230,7 +230,6 @@ function ibdmar_enqueue_assets() {
 			'lang'      => function_exists( 'pll_current_language' ) ? pll_current_language() : 'pt',
 			'sending'   => __( 'Enviando…', 'ibdmar' ),
 			'success'   => __( 'Inscrição confirmada! Obrigado.', 'ibdmar' ),
-			'duplicate' => __( 'Este e-mail já está inscrito.', 'ibdmar' ),
 			'error'     => __( 'Não foi possível concluir a inscrição. Tente novamente.', 'ibdmar' ),
 		)
 	);

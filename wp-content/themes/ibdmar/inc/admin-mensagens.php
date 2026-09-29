@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function ibdmar_admin_mensagem_respondida_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
@@ -34,7 +34,7 @@ function ibdmar_admin_mensagem_respondida_handler() {
 add_action( 'admin_post_ibdmar_admin_mensagem_respondida', 'ibdmar_admin_mensagem_respondida_handler' );
 
 function ibdmar_admin_mensagem_delete_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 

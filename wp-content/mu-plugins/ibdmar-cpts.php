@@ -8,8 +8,9 @@
  * ficado pra trás e não tinha o CPT `membro_rede` (+ campos), nem
  * `field_pub_link_spotify`, e ainda carregava um rate-limit de login que
  * duplicava (mesma constante) a proteção que o tema já faz em
- * `inc/auth-security.php` desde 26/08 — removido daqui por esse motivo (ver
- * comentário em `ibdmar_login`). Ver también o PR aberto em
+ * `inc/auth-security.php` desde 26/08 — removido daqui por esse motivo (o
+ * endpoint /login, que usava esse rate-limit, também saiu, em 2026-09-29 —
+ * ver seção "SENHAS DE APLICATIVO" abaixo). Ver también o PR aberto em
  * RanyerSP/ibdmar-website com a mesma reconciliação + a seção de tradução
  * automática abaixo.
  */
@@ -296,6 +297,15 @@ add_action('init', function () {
 });
 
 add_action('init', function () {
+    // Basta criar os termos uma vez. Até 2026-09-29 isto rodava term_exists()
+    // para cada termo da lista em TODA requisição do site (uma ou duas
+    // consultas ao banco por termo); a opção marca que já foi feito. Para
+    // incluir um termo novo na lista, subir $versao.
+    $versao = 1;
+    if ((int) get_option('ibdmar_termos_iniciais_versao') >= $versao) {
+        return;
+    }
+
     $termos_iniciais = [
         'categoria_noticia' => [
             'Panorama Internacional', 'Radar Acadêmico', 'Panorama Nacional', 'Institucional',
@@ -305,12 +315,17 @@ add_action('init', function () {
         'tipo_video' => ['Palestra', 'Debate', 'Aula Aberta'],
     ];
 
+    $todos_ok = true;
     foreach ($termos_iniciais as $taxonomy => $termos) {
         foreach ($termos as $termo) {
-            if (!term_exists($termo, $taxonomy)) {
-                wp_insert_term($termo, $taxonomy);
+            if (!term_exists($termo, $taxonomy) && is_wp_error(wp_insert_term($termo, $taxonomy))) {
+                $todos_ok = false; // tenta de novo na próxima requisição
             }
         }
+    }
+
+    if ($todos_ok) {
+        update_option('ibdmar_termos_iniciais_versao', $versao);
     }
 }, 20);
 
@@ -578,80 +593,28 @@ add_action('rest_api_init', function () {
 });
 
 // ============================================================
-// ENDPOINT: LOGIN (emite Application Password pro front)
+// SENHAS DE APLICATIVO "ibdmar-front" (desativadas)
 // ============================================================
 
-add_action('rest_api_init', function () {
-    register_rest_route('ibdmar/v1', '/login', [
-        'methods' => 'POST',
-        'callback' => 'ibdmar_login',
-        'permission_callback' => '__return_true',
-        'args' => [
-            'username' => ['required' => true, 'type' => 'string'],
-            'password' => ['required' => true, 'type' => 'string'],
-        ],
-    ]);
-});
-
 /**
- * Application Passwords só pode ser gerada manualmente em /wp-admin/profile.php
- * por padrão — sem uso num front estático. Este endpoint valida usuário/senha
- * e devolve uma Application Password nova, pra guardar no front e usar como
- * "Authorization: Basic base64(username:token)" nas chamadas seguintes
- * (inclui /associado/me e os endpoints nativos wp/v2/* de quem tiver permissão).
+ * Até 2026-09-29 existia aqui o endpoint público POST /ibdmar/v1/login, do
+ * front estático que nunca foi ao ar: recebia usuário e senha e devolvia uma
+ * Application Password nova ("ibdmar-front") — credencial que não expira e
+ * vale para toda a REST API com as permissões do usuário (de um
+ * administrador, inclusive). O tema renderiza tudo no servidor e nada mais o
+ * chamava; saiu junto com o GET /ibdmar/v1/associado/me, que só servia a
+ * esse front.
  *
- * Rate-limit por IP: esta função tinha uma camada própria aqui (transient, 5
- * tentativas/5min), removida na reconciliação de 2026-08-31 — duplicava, com
- * o mesmo nome de constante (`IBDMAR_LOGIN_MAX_TENTATIVAS`), a proteção que o
- * tema já tem em `inc/auth-security.php` (filtro nativo `authenticate`, desde
- * 2026-08-26) — as duas juntas causavam warning de constante redeclarada.
- * Como esta função chama `wp_authenticate()` diretamente, ela já passa pelo
- * filtro do tema e já fica protegida sem precisar de nada extra aqui.
+ * Tirar o endpoint não invalida as senhas que ele já emitiu. Em vez de
+ * apagá-las do banco, este gancho recusa qualquer autenticação feita com uma
+ * senha de aplicativo chamada "ibdmar-front". Senhas de aplicativo criadas à
+ * mão no perfil do usuário (com outros nomes) continuam funcionando.
  */
-function ibdmar_login(WP_REST_Request $request)
-{
-    if (!class_exists('WP_Application_Passwords') || !wp_is_application_passwords_available()) {
-        return new WP_Error('application_passwords_indisponivel', 'Application Passwords não está disponível neste site (exige HTTPS).', ['status' => 500]);
+add_action('wp_authenticate_application_password_errors', function ($error, $user, $item) {
+    if (isset($item['name']) && 'ibdmar-front' === $item['name']) {
+        $error->add('ibdmar_front_desativado', 'Esta senha de aplicativo foi desativada.');
     }
-
-    $username = sanitize_user($request->get_param('username'));
-    $password = $request->get_param('password');
-
-    $user = wp_authenticate($username, $password);
-
-    if (is_wp_error($user)) {
-        return new WP_Error('credenciais_invalidas', 'Usuário ou senha inválidos.', ['status' => 401]);
-    }
-
-    $nome_app = 'ibdmar-front';
-
-    // Reaproveita o slot existente pra não acumular uma Application Password nova a cada login
-    // (a senha em si só fica disponível em texto puro no momento da criação, por isso recria).
-    $existentes = WP_Application_Passwords::get_user_application_passwords($user->ID);
-    foreach ($existentes as $app_password) {
-        if ($app_password['name'] === $nome_app) {
-            WP_Application_Passwords::delete_application_password($user->ID, $app_password['uuid']);
-            break;
-        }
-    }
-
-    $criada = WP_Application_Passwords::create_new_application_password($user->ID, ['name' => $nome_app]);
-
-    if (is_wp_error($criada)) {
-        return new WP_Error('erro_ao_gerar_token', 'Não foi possível gerar o token de acesso.', ['status' => 500]);
-    }
-
-    [$token] = $criada;
-
-    return [
-        'token' => $token,
-        'user' => [
-            'id' => $user->ID,
-            'name' => $user->display_name,
-            'roles' => array_values($user->roles),
-        ],
-    ];
-}
+}, 10, 3);
 
 // ============================================================
 // ENDPOINT: ASSINATURA DE NEWSLETTER
@@ -664,6 +627,7 @@ add_action('rest_api_init', function () {
         'permission_callback' => '__return_true',
         'args' => [
             'email' => ['required' => true, 'type' => 'string'],
+            'nome' => ['required' => false, 'type' => 'string', 'default' => ''],
             'lang' => ['required' => false, 'type' => 'string', 'default' => 'pt'],
         ],
     ]);
@@ -671,9 +635,21 @@ add_action('rest_api_init', function () {
 
 function ibdmar_assinar_newsletter(WP_REST_Request $request)
 {
+    // Até 10 pedidos por hora a partir do mesmo IP, com os contadores do tema
+    // (seção 3 de inc/auth-security.php — mesma dependência do tema que o
+    // rate-limit de login já tinha, ver cabeçalho deste arquivo). Sem o tema
+    // ativo, o endpoint segue funcionando, só sem o limite.
+    if (function_exists('ibdmar_limite_atingido')) {
+        if (ibdmar_limite_atingido('newsletter', 10)) {
+            return new WP_Error('limite_excedido', 'Muitas tentativas. Tente de novo mais tarde.', ['status' => 429]);
+        }
+        ibdmar_limite_registrar('newsletter', HOUR_IN_SECONDS);
+    }
+
     // strtolower antes do dedupe: "Fulano@x.com" e "fulano@x.com" são o mesmo
     // endereço, mas o match de título do get_posts abaixo é exato/case-sensitive.
     $email = strtolower(sanitize_email($request->get_param('email')));
+    $nome = sanitize_text_field($request->get_param('nome'));
     $lang = sanitize_text_field($request->get_param('lang'));
 
     if (!is_email($email)) {
@@ -692,7 +668,10 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
         'fields' => 'ids',
     ]);
     if (!empty($ja_inscrito)) {
-        return new WP_Error('email_duplicado', 'Este e-mail já está inscrito.', ['status' => 409]);
+        // Já inscrito: responde igual a uma inscrição nova. Até 2026-09-29
+        // respondia 409 "Este e-mail já está inscrito", o que deixava qualquer
+        // um descobrir se um endereço assina a newsletter.
+        return ['success' => true];
     }
 
     $post_id = wp_insert_post([
@@ -701,6 +680,9 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
         'post_status' => 'publish',
         'meta_input' => [
             'email' => $email,
+            // O formulário do rodapé sempre pediu o nome, mas até 2026-09-29
+            // o script não o enviava e ele se perdia.
+            'nome' => $nome,
             'idioma' => $lang,
             'data_inscricao' => current_time('mysql'),
         ],
@@ -711,44 +693,6 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
     }
 
     return ['success' => true];
-}
-
-// ============================================================
-// ENDPOINT: DADOS DO ASSOCIADO LOGADO
-// ============================================================
-
-add_action('rest_api_init', function () {
-    register_rest_route('ibdmar/v1', '/associado/me', [
-        'methods' => 'GET',
-        'callback' => 'ibdmar_associado_me',
-        'permission_callback' => function () {
-            return is_user_logged_in();
-        },
-    ]);
-});
-
-function ibdmar_associado_me(WP_REST_Request $request)
-{
-    $post_ids = get_posts([
-        'post_type' => 'associado',
-        'meta_key' => 'usuario_vinculado',
-        'meta_value' => get_current_user_id(),
-        'posts_per_page' => 1,
-        'fields' => 'ids',
-    ]);
-
-    if (empty($post_ids)) {
-        return new WP_Error('associado_nao_encontrado', 'Nenhum cadastro de associado vinculado a este usuário.', ['status' => 404]);
-    }
-
-    $post_id = $post_ids[0];
-
-    return [
-        'nome' => get_the_title($post_id),
-        'categoria' => get_field('categoria_associado', $post_id),
-        'status_pagamento' => get_field('status_pagamento', $post_id),
-        'foto' => get_the_post_thumbnail_url($post_id, 'medium'),
-    ];
 }
 
 // ============================================================
@@ -935,6 +879,7 @@ function ibdmar_executar_traducao_agendada($post_id)
 
     $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post_id) : [];
     $grupo[IBDMAR_TRANSLATE_SOURCE_LANG] = $post_id;
+    $faltando = [];
 
     foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
         if (!empty($grupo[$idioma_destino])) {
@@ -946,7 +891,20 @@ function ibdmar_executar_traducao_agendada($post_id)
         if ($novo_post_id) {
             $grupo[$idioma_destino] = $novo_post_id;
             pll_save_post_translations($grupo);
+        } else {
+            $faltando[] = $idioma_destino;
         }
+    }
+
+    // A marca de pendência (que o retry diário e a tela Auditoria de Tradução
+    // leem) só sai quando TODOS os idiomas existem. Até 2026-09-29 ela era
+    // gravada e apagada idioma a idioma, dentro de ibdmar_criar_traducao_post():
+    // se o EN falhasse e o ES desse certo logo depois, o sucesso do ES apagava
+    // a marca, e o EN nunca mais era tentado de novo sozinho.
+    if ($faltando) {
+        update_post_meta($post_id, '_ibdmar_traducao_pendente', implode(', ', $faltando));
+    } else {
+        delete_post_meta($post_id, '_ibdmar_traducao_pendente');
     }
 }
 
@@ -955,8 +913,9 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
     $titulo_traduzido = ibdmar_traduzir_texto($post_original->post_title, $idioma_destino);
     $conteudo_traduzido = ibdmar_traduzir_texto($post_original->post_content, $idioma_destino);
 
+    // A marca de pendência é cuidada por quem chama
+    // (ibdmar_executar_traducao_agendada()), que vê todos os idiomas juntos.
     if ($titulo_traduzido === null || $conteudo_traduzido === null) {
-        update_post_meta($post_original->ID, '_ibdmar_traducao_pendente', $idioma_destino);
         error_log("IBDMar: falha ao traduzir post {$post_original->ID} ({$post_original->post_type}) pra '{$idioma_destino}' — ver log da API MyMemory acima.");
         ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'falha', __('Falha ao chamar a API de tradução (MyMemory) — ver detalhes no error_log do servidor.', 'ibdmar'));
         return null;
@@ -1011,7 +970,14 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
     if (function_exists('get_fields') && function_exists('update_field')) {
         $campos_traduziveis = ibdmar_campos_acf_traduziveis($post_original->post_type);
 
-        foreach ((get_fields($post_original->ID) ?: []) as $nome_campo => $valor) {
+        // Valores BRUTOS (segundo argumento false), do jeito que estão no
+        // banco — é o formato que update_field() espera receber. Até
+        // 2026-09-29 vinham formatados, e a cópia estragava dois tipos de
+        // campo: arquivo com retorno 'url' (arquivo_pdf de Livro e de
+        // Portaria) virava 0, porque o ACF não tira o ID de uma URL, e a
+        // tradução ficava sem o PDF; 'oembed' (url_youtube do Vídeo) gravava o
+        // HTML do player no lugar do link.
+        foreach ((get_fields($post_original->ID, false) ?: []) as $nome_campo => $valor) {
             if (in_array($nome_campo, $campos_traduziveis, true) && is_string($valor) && $valor !== '') {
                 $valor_traduzido = ibdmar_traduzir_texto($valor, $idioma_destino);
                 update_field($nome_campo, $valor_traduzido ?? $valor, $novo_post_id);
@@ -1022,7 +988,6 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
     }
 
     update_post_meta($novo_post_id, '_ibdmar_auto_traduzido', 1);
-    delete_post_meta($post_original->ID, '_ibdmar_traducao_pendente');
 
     ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'sucesso', '', $novo_post_id);
 
@@ -1213,21 +1178,9 @@ function ibdmar_handle_traduzir_agora()
         wp_die(esc_html__('Este post não está no idioma de origem — nada a traduzir.', 'ibdmar'));
     }
 
-    $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post_id) : [];
-    $grupo[pll_get_post_language($post_id)] = $post_id;
-
-    foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
-        if (!empty($grupo[$idioma_destino])) {
-            continue;
-        }
-
-        $novo_post_id = ibdmar_criar_traducao_post($post, $idioma_destino);
-
-        if ($novo_post_id) {
-            $grupo[$idioma_destino] = $novo_post_id;
-            pll_save_post_translations($grupo);
-        }
-    }
+    // Mesma rotina do disparo automático (antes era uma cópia do laço dela),
+    // para a marca de pendência seguir a mesma regra nos dois caminhos.
+    ibdmar_executar_traducao_agendada($post_id);
 
     wp_safe_redirect(wp_get_referer() ?: admin_url('edit.php?post_type=' . $post->post_type));
     exit;

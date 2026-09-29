@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function ibdmar_admin_evento_save_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
@@ -106,7 +106,7 @@ function ibdmar_admin_evento_save_handler() {
 add_action( 'admin_post_ibdmar_admin_evento_save', 'ibdmar_admin_evento_save_handler' );
 
 function ibdmar_admin_evento_delete_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
@@ -126,7 +126,7 @@ function ibdmar_admin_evento_delete_handler() {
 add_action( 'admin_post_ibdmar_admin_evento_delete', 'ibdmar_admin_evento_delete_handler' );
 
 function ibdmar_admin_evento_foto_upload_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
@@ -171,7 +171,7 @@ function ibdmar_admin_evento_foto_upload_handler() {
 add_action( 'admin_post_ibdmar_admin_evento_foto_upload', 'ibdmar_admin_evento_foto_upload_handler' );
 
 function ibdmar_admin_evento_foto_delete_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
@@ -193,7 +193,7 @@ function ibdmar_admin_evento_foto_delete_handler() {
 add_action( 'admin_post_ibdmar_admin_evento_foto_delete', 'ibdmar_admin_evento_foto_delete_handler' );
 
 function ibdmar_admin_evento_doc_save_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
@@ -241,7 +241,7 @@ function ibdmar_admin_evento_doc_save_handler() {
 add_action( 'admin_post_ibdmar_admin_evento_doc_save', 'ibdmar_admin_evento_doc_save_handler' );
 
 function ibdmar_admin_evento_doc_delete_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
@@ -262,7 +262,7 @@ function ibdmar_admin_evento_doc_delete_handler() {
 add_action( 'admin_post_ibdmar_admin_evento_doc_delete', 'ibdmar_admin_evento_doc_delete_handler' );
 
 function ibdmar_admin_evento_colab_save_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
@@ -312,7 +312,7 @@ function ibdmar_admin_evento_colab_save_handler() {
 add_action( 'admin_post_ibdmar_admin_evento_colab_save', 'ibdmar_admin_evento_colab_save_handler' );
 
 function ibdmar_admin_evento_colab_delete_handler() {
-	if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 

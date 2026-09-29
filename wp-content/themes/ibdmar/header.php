@@ -201,7 +201,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$ibdmar_header_label       = $ibdmar_header_nome_partes[0];
 					$ibdmar_header_badge       = null;
 
-					if ( user_can( $ibdmar_header_user_id, 'edit_posts' ) ) {
+					if ( ibdmar_pode_usar_painel( $ibdmar_header_user_id ) ) {
 						$ibdmar_header_url        = home_url( '/administrativo/painel/' );
 						$ibdmar_header_menu_label = __( 'Painel Administrativo', 'ibdmar' );
 						$ibdmar_header_tag        = __( 'Equipe', 'ibdmar' );

@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+if ( ! ibdmar_pode_usar_painel() ) {
 	wp_safe_redirect( home_url( '/administrativo/' ) );
 	exit;
 }

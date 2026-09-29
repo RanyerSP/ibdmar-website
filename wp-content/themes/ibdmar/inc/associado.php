@@ -45,9 +45,13 @@ function ibdmar_get_associado_post( $user_id ) {
  * função definida dentro de outro arquivo de template nunca existiria nesse
  * contexto (bug real encontrado e corrigido em 2026-08-22 ao testar o fluxo
  * ponta a ponta: "Call to undefined function" ao acessar /cadastro/).
+ *
+ * "Staff" é quem pode usar o painel (ibdmar_pode_usar_painel(), em
+ * inc/auth-security.php) — a mesma regra que as telas do painel checam, senão
+ * alguém mandado pra lá seria devolvido pro login.
  */
 function ibdmar_post_login_redirect_url( $user_id ) {
-	if ( user_can( $user_id, 'edit_posts' ) ) {
+	if ( ibdmar_pode_usar_painel( $user_id ) ) {
 		return home_url( '/administrativo/painel/' );
 	}
 	if ( ibdmar_get_associado_post( $user_id ) ) {
