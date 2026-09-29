@@ -117,7 +117,7 @@ get_header( 'blank' );
 							'largura'       => 464,
 							'min_w'         => 928,
 							'min_h'         => 618,
-							'destino'       => __( 'Card de notícia na Home e em /noticias/ — a imagem aparece inteira, em qualquer formato (ideal: 928 × 618 px ou maior)', 'ibdmar' ),
+							'destino'       => __( 'Card de notícia na Home e em /noticias/ — padrão paisagem 3:2, ideal 1200 × 800 px. Outros formatos aparecem inteiros, com fundo desfocado.', 'ibdmar' ),
 						)
 					);
 					?>

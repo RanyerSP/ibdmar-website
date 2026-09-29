@@ -24,10 +24,13 @@
 	background: var(--color-background-subtle);
 }
 
+/* Padrão de imagem do site (2026-09-28): toda caixa de imagem "paisagem" é
+   exatamente 3:2, para uma única medida (1200 x 800 px) preencher qualquer
+   uma sem sobra. Ver o guia de tamanhos e inc/moldura.php. */
 .ibdmar-congress-row__media {
 	flex-shrink: 0;
 	width: 260px;
-	height: 160px;
+	aspect-ratio: 3 / 2; /* era 260x160 */
 	border-radius: 8px;
 	overflow: hidden;
 	background: var(--color-brand-primary-light);
@@ -62,10 +65,12 @@
 }
 
 /* .ibdmar-photo-grid__img é a moldura de imagem inteira (inc/moldura.php),
-   não mais o <img> com object-fit:cover. */
+   não mais o <img> com object-fit:cover. 3:2 pelo padrão de imagem do site
+   (era 180px fixos, ~266x180). */
 .ibdmar-photo-grid__img {
 	width: calc((100% - 4 * var(--sp-16)) / 5);
-	height: 180px;
+	height: auto;
+	aspect-ratio: 3 / 2;
 	border-radius: 10px;
 }
 

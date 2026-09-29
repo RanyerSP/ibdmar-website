@@ -123,7 +123,7 @@ get_header( 'blank' );
 							'largura'       => 342,
 							'min_w'         => 588,
 							'min_h'         => 784,
-							'destino'       => __( 'Card do Catálogo em /livros/ — a capa aparece inteira (ideal: 588 × 784 px ou maior)', 'ibdmar' ),
+							'destino'       => __( 'Card do Catálogo em /livros/ — padrão retrato 2:3, ideal 1000 × 1500 px', 'ibdmar' ),
 							'frame_max'     => '132px',
 						)
 					);

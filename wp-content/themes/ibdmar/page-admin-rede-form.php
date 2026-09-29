@@ -93,7 +93,7 @@ get_header( 'blank' );
 							'shape'         => 'circle',
 							'min_w'         => 96,
 							'min_h'         => 96,
-							'destino'       => __( 'Avatar em /rede/ — círculo de 48 px; o que ficar fora do círculo não aparece', 'ibdmar' ),
+							'destino'       => __( 'Avatar em /rede/ — padrão quadrado 1:1, ideal 400 × 400 px, rosto centralizado (o círculo corta os cantos)', 'ibdmar' ),
 							'frame_max'     => '132px',
 						)
 					);

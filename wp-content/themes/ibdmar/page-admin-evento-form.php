@@ -172,11 +172,11 @@ get_header( 'blank' );
 							'name'          => 'capa',
 							'label'         => __( 'Capa', 'ibdmar' ),
 							'attachment_id' => $ibdmar_capa_id,
-							'ratio'         => '260/160',
+							'ratio'         => '3/2',
 							'largura'       => 260,
 							'min_w'         => 520,
-							'min_h'         => 320,
-							'destino'       => __( 'Card do congresso em /eventos/ — 260 × 160 px, a imagem aparece inteira', 'ibdmar' ),
+							'min_h'         => 347,
+							'destino'       => __( 'Card do congresso em /eventos/ — padrão paisagem 3:2, ideal 1200 × 800 px', 'ibdmar' ),
 						)
 					);
 					?>
@@ -219,12 +219,12 @@ get_header( 'blank' );
 						array(
 							'name'      => 'fotos[]',
 							'label'     => __( 'Fotos', 'ibdmar' ),
-							'ratio'     => '266/180',
+							'ratio'     => '3/2',
 							'largura'   => 266,
 							'min_w'     => 532,
-							'min_h'     => 360,
+							'min_h'     => 355,
 							'multiple'  => true,
-							'destino'   => __( 'Grade de fotos da página do congresso — 266 × 180 px cada, fotos inteiras', 'ibdmar' ),
+							'destino'   => __( 'Grade de fotos da página do congresso — padrão paisagem 3:2, ideal 1200 × 800 px', 'ibdmar' ),
 							'hint'      => __( 'Pode selecionar várias imagens de uma vez.', 'ibdmar' ),
 							'frame_max' => '260px',
 						)

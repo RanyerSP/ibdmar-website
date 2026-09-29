@@ -112,7 +112,7 @@ get_header( 'blank' );
 							'largura'       => 150,
 							'min_w'         => 300,
 							'min_h'         => 300,
-							'destino'       => __( 'Miniatura do episódio em /podcast/ — quadrada, 150 × 150 px, a imagem aparece inteira', 'ibdmar' ),
+							'destino'       => __( 'Miniatura do episódio em /podcast/ — padrão quadrado 1:1, ideal 1000 × 1000 px', 'ibdmar' ),
 							'frame_max'     => '168px',
 						)
 					);
