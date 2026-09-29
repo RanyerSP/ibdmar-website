@@ -3,12 +3,10 @@
  * Carregada no site público e no painel (a pré-visualização do upload usa
  * estas mesmas classes, para mostrar exatamente o que o site vai mostrar).
  *
- * Camadas:
- *  1. ::before — a própria imagem, ampliada e desfocada, cobrindo a caixa.
- *  2. ::after  — véu leve por cima do desfocado, para ele ficar em segundo
- *                plano e a imagem nítida ser claramente a principal.
- *  3. <img>    — a imagem inteira (contain), centralizada, sem ampliar além
- *                do tamanho real do arquivo (max-width/height inline).
+ * A caixa tem a proporção do conteúdo esperado; a imagem aparece inteira
+ * (contain), centralizada, sem ampliar além do tamanho real do arquivo
+ * (max-width/height inline). Se a imagem não seguir o padrão, a sobra é só a
+ * cor clara da caixa — sem desfocado, sem véu, sem sombra.
  */
 
 .ibdmar-moldura {
@@ -17,34 +15,12 @@
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
-	isolation: isolate;
-	background: var(--color-brand-primary-light);
+	background: var(--color-background-subtle);
 }
 
 .ibdmar-moldura[data-ratio] {
 	height: auto;
 	aspect-ratio: var(--ibdmar-moldura-ratio);
-}
-
-.ibdmar-moldura::before {
-	content: "";
-	position: absolute;
-	/* Sangra para fora da caixa: o blur "lava" as bordas para dentro, e sem
-	   essa sobra apareceria um halo claro nos cantos. */
-	inset: -32px;
-	z-index: -2;
-	background-image: var(--ibdmar-moldura-fundo, none);
-	background-position: center;
-	background-size: cover;
-	filter: blur(22px) saturate(1.15);
-}
-
-.ibdmar-moldura::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	z-index: -1;
-	background: rgba(16, 40, 61, 0.18);
 }
 
 .ibdmar-moldura__img {
@@ -55,38 +31,4 @@
 	height: 100%;
 	margin: auto;
 	object-fit: contain;
-	/* Sombra suave só dentro da própria imagem (drop-shadow segue o
-	   recorte do contain em vez da caixa inteira): destaca a imagem do
-	   desfocado sem desenhar borda. */
-	filter: drop-shadow(0 2px 10px rgba(16, 40, 61, 0.22));
-}
-
-/* Imagem com fundo transparente (logo em PNG): sem desfocado — ele
-   apareceria através das áreas vazadas e borraria a imagem. Fundo liso
-   claro, sem sombra (a sombra contornaria cada letra da logo). */
-.ibdmar-moldura--solida {
-	background: var(--color-background-subtle);
-}
-
-.ibdmar-moldura--solida::before,
-.ibdmar-moldura--solida::after {
-	content: none;
-}
-
-/* Sem o desfocado, uma logo encostada na borda parece cortada — respiro
-   de 8% em volta. */
-.ibdmar-moldura--solida .ibdmar-moldura__img {
-	inset: 8%;
-	width: 84%;
-	height: 84%;
-	filter: none;
-}
-
-/* Respiro em volta (capa de livro): a capa fica "apoiada" sobre o
-   desfocado, como um objeto — sem isso, uma capa 0,69 numa caixa 3:4 deixaria
-   uma lasca de desfocado de poucos px nas laterais, que parece falha. */
-.ibdmar-moldura--pad .ibdmar-moldura__img {
-	inset: 7%;
-	width: 86%;
-	height: 86%;
 }

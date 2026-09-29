@@ -5,8 +5,8 @@
  *
  * 1. Campo de mídia (.ibdmar-media, ver template-parts/admin/campo-midia.php):
  *    mostra a imagem escolhida EXATAMENTE como o site público vai mostrar —
- *    na moldura de imagem inteira com fundo desfocado (assets/css/moldura.css,
- *    as mesmas classes do site), na proporção real da caixa (data-ratio). O
+ *    inteira, na moldura (assets/css/moldura.css, as mesmas classes do site),
+ *    na proporção real da caixa (data-ratio). O
  *    site nunca amplia uma imagem além do tamanho real dela; a prévia aplica
  *    esse mesmo teto na escala dela (data-largura), então uma imagem pequena
  *    aparece pequena aqui também. Também lê dimensões e peso do arquivo e diz
@@ -63,7 +63,6 @@
 		var minH = parseInt( raiz.dataset.minH, 10 ) || 0;
 		var fit = raiz.dataset.fit || 'inteira';
 		var posicao = raiz.dataset.position || 'center';
-		var variante = raiz.dataset.variant || '';
 		var largura = parseInt( raiz.dataset.largura, 10 ) || 0;
 
 		var frameOriginal = frames.innerHTML;
@@ -93,30 +92,6 @@
 			img.style.maxHeight = ( natH * escala ) + 'px';
 		}
 
-		/**
-		 * Amostra a imagem num canvas 48x48 e conta pontos vazados — mesmo
-		 * critério do PHP (mais de 1% com alfa relevante).
-		 */
-		function temTransparencia( img ) {
-			try {
-				var c = document.createElement( 'canvas' );
-				c.width = 48;
-				c.height = 48;
-				var ctx = c.getContext( '2d' );
-				ctx.drawImage( img, 0, 0, 48, 48 );
-				var dados = ctx.getImageData( 0, 0, 48, 48 ).data;
-				var vazados = 0;
-				for ( var i = 3; i < dados.length; i += 4 ) {
-					if ( dados[ i ] < 239 ) {
-						vazados++;
-					}
-				}
-				return vazados / ( 48 * 48 ) > 0.01;
-			} catch ( e ) {
-				return false;
-			}
-		}
-
 		function novoFrame( url, varios ) {
 			var frame = document.createElement( 'div' );
 			frame.className = 'ibdmar-media__frame' + ( varios ? ' is-multi' : '' );
@@ -130,17 +105,10 @@
 			if ( 'inteira' === fit ) {
 				// Mesma marcação da moldura pública (inc/moldura.php).
 				var moldura = document.createElement( 'span' );
-				moldura.className = 'ibdmar-moldura' + ( 'pad' === variante ? ' ibdmar-moldura--pad' : '' );
-				moldura.style.setProperty( '--ibdmar-moldura-fundo', 'url("' + url + '")' );
+				moldura.className = 'ibdmar-moldura';
 				img.className = 'ibdmar-moldura__img';
 				img.addEventListener( 'load', function () {
 					aplicarTeto( img, img.naturalWidth, img.naturalHeight );
-					// Mesma regra do site (ibdmar_imagem_tem_transparencia):
-					// logo com fundo transparente ganha fundo liso, não desfocado.
-					if ( temTransparencia( img ) ) {
-						moldura.classList.add( 'ibdmar-moldura--solida' );
-						moldura.style.removeProperty( '--ibdmar-moldura-fundo' );
-					}
 				} );
 				moldura.appendChild( img );
 				frame.appendChild( moldura );
@@ -262,7 +230,7 @@
 				// disso (1x), o site mostra a imagem menor em vez de esticar.
 				if ( natW < minW / 2 && natH < minH / 2 ) {
 					problemas.push(
-						txt( 'avisoMenor', 'A imagem tem só %s. Para não ficar borrada, o site vai mostrá-la menor que o espaço, com o fundo desfocado em volta. Para ocupar o espaço todo, envie pelo menos %s.' )
+						txt( 'avisoMenor', 'A imagem tem só %s. Para não ficar borrada, o site vai mostrá-la menor que o espaço, centralizada. Para ocupar o espaço todo, envie pelo menos %s.' )
 							.replace( '%s', natW + ' × ' + natH + ' px' )
 							.replace( '%s', minW + ' × ' + minH + ' px' )
 					);

@@ -18,16 +18,17 @@ if ( ! $ibdmar_card_post instanceof WP_Post ) {
 	<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>" class="ibdmar-card-noticia__media">
 		<?php if ( has_post_thumbnail( $ibdmar_card_post ) ) : ?>
 			<?php
-			// Imagem sempre inteira, numa caixa 3:2 com o desfocado da própria
-			// imagem em volta (inc/moldura.php). Substitui o corte 464x180 +
-			// tratamento especial de pôster vertical (PRs #17/#18): nenhuma posição
-			// de corte numa faixa tão baixa mostrava o cartaz inteiro.
+			// Caixa quadrada: 17 das 20 capas reais de homolog são quadradas ou
+			// cartazes 4:5 de Instagram. A imagem aparece sempre inteira
+			// (inc/moldura.php). Substitui o corte 464x180 + tratamento especial de
+			// pôster vertical (PRs #17/#18): nenhuma posição de corte numa faixa
+			// tão baixa mostrava o cartaz inteiro.
 			// sizes: 3 colunas de 768px pra cima (até 464px com o container
 			// cheio de 1440), 1 coluna no celular — ver .ibdmar-cards-noticias.
 			echo ibdmar_moldura( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				get_post_thumbnail_id( $ibdmar_card_post ),
 				array(
-					'ratio' => '3/2',
+					'ratio' => '1/1',
 					'sizes' => '(min-width: 1488px) 464px, (min-width: 768px) calc((100vw - 96px) / 3), calc(100vw - 32px)',
 					'alt'   => '',
 				)

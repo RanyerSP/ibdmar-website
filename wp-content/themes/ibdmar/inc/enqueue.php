@@ -119,7 +119,7 @@ function ibdmar_enqueue_assets() {
 					'avisoOk'         => __( 'Tamanho e proporção adequados para este espaço.', 'ibdmar' ),
 					'avisoPequena'    => __( 'A imagem tem %s e o site precisa de pelo menos %s — vai sair borrada.', 'ibdmar' ),
 					'avisoCorte'      => __( 'O recorte do site vai descartar cerca de %s da imagem. Confira em "Ver imagem inteira" se nada importante sai.', 'ibdmar' ),
-					'avisoMenor'      => __( 'A imagem tem só %s. Para não ficar borrada, o site vai mostrá-la menor que o espaço, com o fundo desfocado em volta. Para ocupar o espaço todo, envie pelo menos %s.', 'ibdmar' ),
+					'avisoMenor'      => __( 'A imagem tem só %s. Para não ficar borrada, o site vai mostrá-la menor que o espaço, centralizada. Para ocupar o espaço todo, envie pelo menos %s.', 'ibdmar' ),
 					'avisoSuave'      => __( 'A imagem tem %s: fica nítida em computador, mas um pouco suave em celular. Ideal: %s ou maior.', 'ibdmar' ),
 					'avisoOkInteira'  => __( 'Boa resolução para este espaço. A imagem aparece inteira, sem cortes.', 'ibdmar' ),
 					'avisoPeso'       => __( 'O arquivo tem %s. Acima de 2 MB a página fica lenta no celular.', 'ibdmar' ),

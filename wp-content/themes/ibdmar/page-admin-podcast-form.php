@@ -109,10 +109,10 @@ get_header( 'blank' );
 							'label'         => __( 'Capa', 'ibdmar' ),
 							'attachment_id' => $ibdmar_capa_id,
 							'ratio'         => '1/1',
-							'largura'       => 150,
-							'min_w'         => 300,
-							'min_h'         => 300,
-							'destino'       => __( 'Miniatura do episódio em /podcast/ — padrão quadrado 1:1, ideal 1000 × 1000 px', 'ibdmar' ),
+							'largura'       => 336,
+							'min_w'         => 640,
+							'min_h'         => 640,
+							'destino'       => __( 'Card do episódio na Home e em /podcast/ — padrão quadrado 1:1, ideal 1000 × 1000 px (a capa do Spotify, 640 × 640, também serve)', 'ibdmar' ),
 							'frame_max'     => '168px',
 						)
 					);

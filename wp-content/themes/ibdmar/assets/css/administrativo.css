@@ -721,7 +721,7 @@ body {
 }
 
 .ibdmar-admin__card-preview-media {
-	aspect-ratio: 3 / 4;
+	aspect-ratio: 2 / 3;
 	background: var(--color-brand-primary-light);
 	display: flex;
 	align-items: center;
@@ -730,7 +730,7 @@ body {
 }
 
 /* A imagem fica dentro de .ibdmar-moldura (assets/css/moldura.css), igual
-   ao card real de /livros/ — capa inteira, com respiro, sobre o desfocado. */
+   ao card real de /livros/ — capa inteira, na caixa 2:3. */
 .ibdmar-admin__card-preview-media .ibdmar-moldura.is-empty {
 	display: none;
 }

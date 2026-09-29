@@ -106,11 +106,10 @@ get_header( 'blank' );
 
 				<div class="ibdmar-admin__form-col-meta">
 					<?php
-					// Capa do livro: caixa 3:4 na tela (.ibdmar-book-card__media,
-					// até 342px de largura), capa inteira com respiro sobre o
-					// desfocado (inc/moldura.php, variante 'pad'). Quadro
+					// Capa do livro: caixa 2:3 na tela (.ibdmar-book-card__media,
+					// até 342 x 513 px), capa inteira (inc/moldura.php). Quadro
 					// compacto porque o card completo do Catálogo aparece logo
-					// abaixo. Ideal: 2x da área útil (86% de 342 x 456).
+					// abaixo. Ideal 2x.
 					get_template_part(
 						'template-parts/admin/campo-midia',
 						null,
@@ -118,11 +117,10 @@ get_header( 'blank' );
 							'name'          => 'capa',
 							'label'         => __( 'Capa', 'ibdmar' ),
 							'attachment_id' => $ibdmar_capa_id,
-							'ratio'         => '3/4',
-							'variant'       => 'pad',
+							'ratio'         => '2/3',
 							'largura'       => 342,
-							'min_w'         => 588,
-							'min_h'         => 784,
+							'min_w'         => 684,
+							'min_h'         => 1026,
 							'destino'       => __( 'Card do Catálogo em /livros/ — padrão retrato 2:3, ideal 1000 × 1500 px', 'ibdmar' ),
 							'frame_max'     => '132px',
 						)
@@ -155,8 +153,8 @@ get_header( 'blank' );
 									// faz alguns navegadores repetirem a requisição da própria página.
 									$ibdmar_preview_src = $ibdmar_capa_url ? $ibdmar_capa_url : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 									?>
-									<?php // Mesma moldura do card real (inc/moldura.php, variante 'pad'). ?>
-									<span id="ibdmar-preview-moldura" class="ibdmar-moldura ibdmar-moldura--pad<?php echo $ibdmar_capa_url ? '' : ' is-empty'; ?>" style="<?php echo esc_attr( $ibdmar_capa_url ? "--ibdmar-moldura-fundo:url('" . esc_url( $ibdmar_capa_url ) . "')" : '' ); ?>">
+									<?php // Mesma moldura do card real (inc/moldura.php). ?>
+									<span id="ibdmar-preview-moldura" class="ibdmar-moldura<?php echo $ibdmar_capa_url ? '' : ' is-empty'; ?>">
 										<img id="ibdmar-preview-img" src="<?php echo esc_url( $ibdmar_preview_src ); ?>" alt="" class="ibdmar-moldura__img <?php echo esc_attr( $ibdmar_preview_img_class ); ?>">
 									</span>
 								<span id="ibdmar-preview-placeholder" class="<?php echo esc_attr( $ibdmar_preview_placeholder_class ); ?>"><?php esc_html_e( 'Sem capa', 'ibdmar' ); ?></span>
@@ -203,7 +201,6 @@ get_header( 'blank' );
 				previewImg.src = capaUrl;
 				previewImg.classList.remove( 'is-empty' );
 				if ( previewMoldura ) {
-					previewMoldura.style.setProperty( '--ibdmar-moldura-fundo', 'url("' + capaUrl + '")' );
 					previewMoldura.classList.remove( 'is-empty' );
 				}
 				if ( previewPlaceholder ) {

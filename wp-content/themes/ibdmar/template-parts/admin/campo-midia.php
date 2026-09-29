@@ -6,9 +6,9 @@
  * central: a pré-visualização não serve pra provar que um arquivo foi
  * escolhido, e sim pra mostrar COMO o site público vai exibir a imagem.
  *
- * Desde 2026-09-28 as imagens de conteúdo aparecem sempre inteiras, na
- * moldura com fundo desfocado (inc/moldura.php + assets/css/moldura.css) — e
- * a pré-visualização usa essas mesmas classes. Cada campo declara a proporção
+ * Desde 2026-09-28 as imagens de conteúdo aparecem sempre inteiras, numa
+ * caixa na proporção do conteúdo (inc/moldura.php + assets/css/moldura.css) —
+ * e a pré-visualização usa essas mesmas classes. Cada campo declara a proporção
  * real da caixa no site, a largura dela em px (para a prévia mostrar menor,
  * na mesma escala, uma imagem que o site não vai esticar) e o tamanho ideal
  * em pixels (2x, para tela retina). O JS (assets/js/admin-upload-preview.js)
@@ -21,10 +21,9 @@
  *   @type string $label       Rótulo do campo.
  *   @type int    $attachment_id  Anexo já salvo, se houver.
  *   @type string $ratio       Proporção da caixa pública, ex.: '464/180'.
- *   @type string $fit         'inteira' (padrão: moldura com desfocado),
- *                             'contain' (logos, sem desfocado) ou 'cover'
+ *   @type string $fit         'inteira' (padrão: moldura, imagem inteira),
+ *                             'contain' (logos) ou 'cover'
  *                             (só avatar em círculo, que corta por natureza).
- *   @type string $variant     '' ou 'pad' (respiro em volta — capa de livro).
  *   @type string $shape       'rect' (padrão) ou 'circle' (avatares — implica
  *                             fit 'cover').
  *   @type string $position    object-position do corte (só fit 'cover').
@@ -50,7 +49,6 @@ $ibdmar_m = wp_parse_args(
 		'attachment_id' => 0,
 		'ratio'         => '3/2',
 		'fit'           => 'inteira',
-		'variant'       => '',
 		'shape'         => 'rect',
 		'position'      => 'center',
 		'largura'       => 0,
@@ -81,7 +79,6 @@ $ibdmar_m_tem_img = (bool) $ibdmar_m_img;
 	data-ratio="<?php echo esc_attr( $ibdmar_m['ratio'] ); ?>"
 	data-fit="<?php echo esc_attr( $ibdmar_m['fit'] ); ?>"
 	data-position="<?php echo esc_attr( $ibdmar_m['position'] ); ?>"
-	data-variant="<?php echo esc_attr( $ibdmar_m['variant'] ); ?>"
 	data-largura="<?php echo esc_attr( (int) $ibdmar_m['largura'] ); ?>"
 	data-min-w="<?php echo esc_attr( (int) $ibdmar_m['min_w'] ); ?>"
 	data-min-h="<?php echo esc_attr( (int) $ibdmar_m['min_h'] ); ?>"
@@ -100,8 +97,7 @@ $ibdmar_m_tem_img = (bool) $ibdmar_m_img;
 			<div class="ibdmar-media__frame ibdmar-media__frame--<?php echo esc_attr( $ibdmar_m['shape'] ); ?>" data-fit="<?php echo esc_attr( $ibdmar_m['fit'] ); ?>">
 				<?php if ( $ibdmar_m_tem_img && 'inteira' === $ibdmar_m['fit'] ) : ?>
 					<?php // Mesma marcação da moldura pública; o JS aplica o teto de ampliação na escala da prévia. ?>
-					<?php $ibdmar_m_solida = ibdmar_imagem_tem_transparencia( $ibdmar_m['attachment_id'] ); ?>
-					<span class="ibdmar-moldura<?php echo 'pad' === $ibdmar_m['variant'] ? ' ibdmar-moldura--pad' : ''; ?><?php echo $ibdmar_m_solida ? ' ibdmar-moldura--solida' : ''; ?>" style="<?php echo $ibdmar_m_solida ? '' : esc_attr( "--ibdmar-moldura-fundo:url('" . esc_url( $ibdmar_m_img ) . "')" ); ?>">
+					<span class="ibdmar-moldura">
 						<img class="ibdmar-moldura__img" src="<?php echo esc_url( $ibdmar_m_img ); ?>" alt=""<?php echo $ibdmar_m_full ? ' data-nat-w="' . (int) $ibdmar_m_full[1] . '" data-nat-h="' . (int) $ibdmar_m_full[2] . '"' : ''; ?>>
 					</span>
 				<?php elseif ( $ibdmar_m_tem_img ) : ?>

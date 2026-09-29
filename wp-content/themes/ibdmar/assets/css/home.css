@@ -142,12 +142,13 @@
 
 /* 2026-09-28: era uma faixa de 464x180 com object-fit:cover — a maioria
    das capas reais (quadradas e cartazes 4:5) perdia mais da metade da
-   altura. Agora 3:2 com a imagem sempre inteira (inc/moldura.php).
-   Diverge do Figma (180px) de propósito, aprovado pelo Ranyer. */
+   altura. Agora quadrada, a proporção da maioria das capas, com a imagem
+   sempre inteira (inc/moldura.php). Diverge do Figma (180px) de propósito,
+   aprovado pelo Ranyer. */
 .ibdmar-card-noticia__media-placeholder {
 	display: block;
 	width: 100%;
-	aspect-ratio: 3 / 2;
+	aspect-ratio: 1 / 1;
 	background: var(--color-brand-primary-light);
 }
 
@@ -263,12 +264,18 @@
 	scroll-snap-align: start;
 }
 
+/* Quadrada, a proporção das capas de episódio do Spotify (640x640). Era
+   152px de altura, uma faixa larga onde a capa sobrava nas laterais. */
 .ibdmar-podcast-card__thumb {
 	position: relative;
 	display: flex;
-	align-items: center;
-	justify-content: center;
-	height: 152px;
+	/* Play no canto inferior direito (era no centro): com a capa inteira à
+	   mostra, o centro é onde ficam o rosto e o nome do convidado. */
+	align-items: flex-end;
+	justify-content: flex-end;
+	padding: var(--sp-8);
+	aspect-ratio: 1 / 1;
+	overflow: hidden;
 	margin-bottom: var(--sp-8);
 	border-radius: 8px;
 	background: var(--color-secondary);
@@ -276,10 +283,9 @@
 
 /* Moldura de imagem inteira (inc/moldura.php), tanto pra foto do episódio
    quanto pra capa do Spotify. Histórico: em 2026-08-29 o contain com faixas
-   de cor sólida ficou "estranho" (Ranyer) e voltou a ser cover, com
-   object-position calibrado pra capa do Spotify não perder o "Ao Mar!".
-   Desde 2026-09-28 a sobra é o desfocado da própria imagem, não cor
-   sólida — e nada é cortado. */
+   de cor sólida numa caixa larga ficou "estranho" (Ranyer) e voltou a ser
+   cover. Desde 2026-09-28 a caixa é quadrada como as capas, então a imagem
+   aparece inteira e sem sobra. */
 .ibdmar-podcast-card__thumb-img {
 	position: absolute;
 	inset: 0;
@@ -292,11 +298,12 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 52px;
-	height: 52px;
+	width: 44px;
+	height: 44px;
 	border-radius: 50%;
 	background: var(--color-surface-primary);
 	color: var(--color-secondary);
+	box-shadow: 0 2px 8px rgba(16, 40, 61, 0.28);
 }
 
 .ibdmar-podcast-card__play svg {
@@ -378,12 +385,14 @@
 	scroll-snap-align: start;
 }
 
+/* 16:9, a proporção do vídeo (era 152px de altura, ~2,2:1). */
 .ibdmar-video-card__thumb {
 	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: 152px;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
 	margin-bottom: var(--sp-8);
 	border-radius: 8px;
 	background: var(--color-secondary);

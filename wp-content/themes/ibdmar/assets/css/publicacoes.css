@@ -35,14 +35,13 @@
 	display: block;
 }
 
-/* Caixa 3:4 (card compacto, pedido do Ranyer em 2026-09-17). Desde
-   2026-09-28 a capa aparece inteira, com respiro, sobre o desfocado dela
-   mesma (inc/moldura.php, variante 'pad') — antes o cover cortava uma fatia
-   do topo. O placeholder mantém a mesma caixa. */
+/* Caixa 2:3, a proporção real das capas (~0,69): a capa aparece inteira e
+   ocupa a caixa toda (inc/moldura.php). Era 3:4 com o cover cortando uma
+   fatia do topo (2026-09-17). O placeholder mantém a mesma caixa. */
 .ibdmar-book-card__placeholder {
 	display: block;
 	width: 100%;
-	aspect-ratio: 3 / 4;
+	aspect-ratio: 2 / 3;
 	background: var(--color-brand-primary-light);
 }
 
@@ -104,8 +103,11 @@
 	position: relative;
 	flex-shrink: 0;
 	display: flex;
-	align-items: center;
-	justify-content: center;
+	/* Play no canto inferior direito (era no centro): com a capa inteira à
+	   mostra, o centro é onde ficam o rosto e o nome do convidado. */
+	align-items: flex-end;
+	justify-content: flex-end;
+	padding: var(--sp-8);
 	width: 150px;
 	height: 150px;
 	border-radius: 8px;
@@ -126,11 +128,12 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 52px;
-	height: 52px;
+	width: 40px;
+	height: 40px;
 	border-radius: 50%;
 	background: var(--color-surface-primary);
 	color: var(--color-secondary);
+	box-shadow: 0 2px 8px rgba(16, 40, 61, 0.28);
 }
 
 .ibdmar-episode-row__ep {
@@ -181,8 +184,11 @@
 		flex-direction: column;
 	}
 
+	/* Quadrada como as capas, com largura limitada: 34 episódios com capa
+	   da largura da tela deixariam a lista longa demais no celular. */
 	.ibdmar-episode-row__thumb {
-		width: 100%;
-		height: 180px;
+		width: min(100%, 220px);
+		height: auto;
+		aspect-ratio: 1 / 1;
 	}
 }
