@@ -156,15 +156,36 @@ deploy, não pelo painel. Registradas aqui para quem for trocá-las.
 
 | Arquivo | Onde | Tamanho |
 |---|---|---|
-| `hero-home.jpg` + `.webp` | faixa de foto da Home | 3840 × 880 px |
-| `hero-home-mobile.webp` | mesma faixa no celular | 1200 × 600 px |
-| `subpage-hero-*.jpg` + `.webp` | faixa das páginas internas | 3000 × 453 px |
-| `subpage-hero-*-mobile.webp` | mesma faixa no celular | 1087 × 453 px |
 | `logo-ibdmar.png` + `.webp` | logo do cabeçalho | PNG 2623 × 458 (fonte) / WebP 1719 × 300 (usado) |
 | `og-default.jpg` | prévia ao colar o link no WhatsApp/LinkedIn | 1200 × 630 px |
 | `favicon-*.png` | ícone da aba do navegador | 16, 32, 48, 512 px |
 
-**Ao trocar uma foto de hero, gere as três versões:** o `.jpg` original, um
-`.webp` do mesmo tamanho (qualidade 88) e um `-mobile.webp`. O PHP detecta
-sozinho quais existem — sem o `.webp` o site continua funcionando, só mais
-pesado. Ver `ibdmar_hero_bg_style()` em `wp-content/themes/ibdmar/inc/enqueue.php`.
+### Fotos de hero: quatro arquivos por foto
+
+A faixa de foto no topo de cada página é a maior imagem do site, e ela
+ocupa a largura inteira da tela — então o tamanho certo dela depende de
+quem está olhando. Cada foto de hero existe em quatro versões, e o
+navegador escolhe uma:
+
+| Arquivo | Quem recebe | Home | Páginas internas |
+|---|---|---|---|
+| `<nome>-mobile.webp` | telas abaixo de 768 px | 1200 × 600 px | 1087 × 453 px |
+| `<nome>-desktop.webp` | até 1920 px comum ou 960 px retina | 1920 × 440 px | 1920 × 290 px |
+| `<nome>.webp` | monitor grande ou notebook retina | 3840 × 880 px | 3000 × 453 px |
+| `<nome>.jpg` | navegador sem suporte a WebP | 3840 × 880 px | 3000 × 453 px |
+
+A conta é simples: a foto precisa ter *(largura da janela × densidade da
+tela)* pixels de verdade. Um notebook comum de 1920 px precisa de 1920. Um
+MacBook de 1440 px, que pinta cada ponto com 2 pixels físicos, precisa de
+2880 — por isso ele cai no arquivo grande.
+
+**Ao trocar uma foto de hero, gere as quatro versões.** O `.jpg` é o
+original; os três `.webp` saem dele em qualidade 88. O PHP detecta sozinho
+quais existem: faltando alguma, o navegador usa a maior disponível — o site
+continua certo, só mais pesado. Ver `ibdmar_hero_bg_style()` em
+`wp-content/themes/ibdmar/inc/enqueue.php`, e a media query em `home.css` /
+`subpage.css`, que é onde a escolha acontece.
+
+Uma exceção registrada: `subpage-hero-eventos` não tem o `.webp` grande
+porque, nesse caso específico, o WebP saiu **maior** que o JPEG. Vale sempre
+comparar antes de comitar.

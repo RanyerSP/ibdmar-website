@@ -260,8 +260,19 @@ add_action( 'wp_enqueue_scripts', 'ibdmar_enqueue_assets' );
  * cujo WebP ficou MAIOR que o JPEG e por isso não foi gerado), pra a
  * variável nunca ficar indefinida dentro do @supports.
  *
- * Ao trocar uma foto de hero, gerar as duas versões junto: "<nome>.webp"
- * (mesmas dimensões, qualidade 88) e "<nome>-mobile.webp".
+ * E --ibdmar-hero-bg-desktop (adicionado 2026-09-29): "<nome>-desktop.webp",
+ * a mesma foto reduzida para 1920px de largura. Existia um buraco entre as
+ * duas pontas: abaixo de 768px o celular recebia a versão leve, mas de 768px
+ * pra cima TODO MUNDO baixava o arquivo de 3000–3840px, inclusive um
+ * notebook comum de 1366 ou 1920px, que não tem como mostrar aquilo.
+ * 1920px cobre a maioria das telas de trabalho e pesa bem menos (Home
+ * 1,5 MB → 381 KB; Notícias 731 KB → 291 KB). Quem tem tela maior ou
+ * retina continua recebendo o arquivo grande — ver a media query em
+ * home.css/subpage.css, que é onde essa escolha acontece.
+ *
+ * Ao trocar uma foto de hero, gerar as TRÊS versões junto: "<nome>.webp"
+ * (mesmas dimensões), "<nome>-desktop.webp" (1920px de largura) e
+ * "<nome>-mobile.webp" — todas em qualidade 88.
  *
  * @param string $image Nome do arquivo em assets/images/ (ex.: 'hero-home.jpg').
  * @return string Valor pronto pra style="", já escapado.
@@ -287,6 +298,18 @@ function ibdmar_hero_bg_style( $image ) {
 		);
 	} else {
 		$style .= sprintf( ' --ibdmar-hero-bg-set: %s;', $original );
+	}
+
+	// Sem o arquivo de 1920px a variável fica indefinida de propósito: o
+	// var() do CSS cai sozinho no --ibdmar-hero-bg-set (foto grande), que é
+	// o comportamento de antes. Nada quebra, só não economiza.
+	$desktop = preg_replace( '/\.(jpe?g|png)$/i', '-desktop.webp', $image );
+	if ( $desktop !== $image && file_exists( $dir . $desktop ) ) {
+		$style .= sprintf(
+			" --ibdmar-hero-bg-desktop: image-set(url('%s') type('image/webp'), %s type('image/jpeg'));",
+			esc_url( $uri . $desktop ),
+			$original
+		);
 	}
 
 	return esc_attr( $style );

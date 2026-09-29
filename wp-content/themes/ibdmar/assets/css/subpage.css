@@ -75,6 +75,31 @@
 	.ibdmar-subpage-hero {
 		background-image: linear-gradient(90deg, rgba(16, 40, 61, 0.6) 0%, rgba(16, 40, 61, 0.4) 25%, rgba(16, 40, 61, 0.1) 45%, rgba(16, 40, 61, 0) 60%), var(--ibdmar-hero-bg-set, var(--ibdmar-hero-bg));
 	}
+
+	/* 2026-09-29: a mesma foto reduzida para 1920px de largura
+	   ("<nome>-desktop.webp"). Até aqui só havia duas pontas — a versão de
+	   celular (abaixo de 768px) e o arquivo de 3000–3840px para todo o
+	   resto. Ou seja: um notebook comum de 1366 ou 1920px baixava a foto
+	   inteira em 4K para mostrar, no máximo, 1920 pixels dela.
+
+	   Quando 1920px basta: a foto ocupa a largura da tela, então o que ela
+	   precisa ter é (largura da janela × densidade da tela) pixels reais.
+	     · janela de até 1920px numa tela comum  → 1920 × 1 = 1920 ✓
+	     · janela de até  960px numa tela retina →  960 × 2 = 1920 ✓
+	   Fora desses dois casos (monitor grande, notebook retina de 1440px),
+	   a regra não vale e o navegador segue com o arquivo grande declarado
+	   logo acima — que continua sendo o melhor que temos.
+
+	   As duas condições estão separadas por vírgula porque a segunda não
+	   depende de max-resolution, que só existe no Safari 16 pra cima. Num
+	   Safari antigo a primeira condição simplesmente não casa e a foto
+	   grande é usada: pesado, mas correto — nunca o contrário. */
+	@media (min-width: 768px) and (max-width: 1920px) and (max-resolution: 1.5dppx),
+		(min-width: 768px) and (max-width: 960px) {
+		.ibdmar-subpage-hero {
+			background-image: linear-gradient(90deg, rgba(16, 40, 61, 0.6) 0%, rgba(16, 40, 61, 0.4) 25%, rgba(16, 40, 61, 0.1) 45%, rgba(16, 40, 61, 0) 60%), var(--ibdmar-hero-bg-desktop, var(--ibdmar-hero-bg-set, var(--ibdmar-hero-bg)));
+		}
+	}
 }
 
 .ibdmar-subpage-hero__inner {
