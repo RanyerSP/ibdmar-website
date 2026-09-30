@@ -68,9 +68,12 @@ function ibdmar_admin_erro_php_upload( $codigo ) {
  * @param int    $post_id Post ao qual o anexo pertence.
  * @param string $rotulo  Nome do campo em português, para a mensagem
  *                        (ex.: 'a capa', 'o PDF do livro').
+ * @param string $rodape  Opcional: o que dizer no fim do aviso quando este
+ *                        envio falhar, no lugar do "o resto já está salvo"
+ *                        (que não vale quando o registro depende do arquivo).
  * @return int ID do anexo, ou 0 se falhou.
  */
-function ibdmar_admin_enviar_arquivo( $campo, $post_id, $rotulo ) {
+function ibdmar_admin_enviar_arquivo( $campo, $post_id, $rotulo, $rodape = '' ) {
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -78,13 +81,13 @@ function ibdmar_admin_enviar_arquivo( $campo, $post_id, $rotulo ) {
 	$ibdmar_codigo = isset( $_FILES[ $campo ]['error'] ) ? (int) $_FILES[ $campo ]['error'] : UPLOAD_ERR_OK;
 	$ibdmar_php    = ibdmar_admin_erro_php_upload( $ibdmar_codigo );
 	if ( $ibdmar_php ) {
-		ibdmar_admin_registrar_falha_upload( $rotulo, $ibdmar_php );
+		ibdmar_admin_registrar_falha_upload( $rotulo, $ibdmar_php, $rodape );
 		return 0;
 	}
 
 	$ibdmar_id = media_handle_upload( $campo, $post_id );
 	if ( is_wp_error( $ibdmar_id ) ) {
-		ibdmar_admin_registrar_falha_upload( $rotulo, $ibdmar_id->get_error_message() );
+		ibdmar_admin_registrar_falha_upload( $rotulo, $ibdmar_id->get_error_message(), $rodape );
 		return 0;
 	}
 
@@ -96,13 +99,15 @@ function ibdmar_admin_enviar_arquivo( $campo, $post_id, $rotulo ) {
  *
  * @param string $rotulo  Nome do campo em português.
  * @param string $motivo  Explicação já em texto.
+ * @param string $rodape  Opcional, ver ibdmar_admin_enviar_arquivo().
  */
-function ibdmar_admin_registrar_falha_upload( $rotulo, $motivo ) {
+function ibdmar_admin_registrar_falha_upload( $rotulo, $motivo, $rodape = '' ) {
 	$ibdmar_falhas   = get_transient( ibdmar_admin_falhas_upload_chave() );
 	$ibdmar_falhas   = is_array( $ibdmar_falhas ) ? $ibdmar_falhas : array();
 	$ibdmar_falhas[] = array(
 		'rotulo' => (string) $rotulo,
 		'motivo' => (string) $motivo,
+		'rodape' => (string) $rodape,
 	);
 
 	set_transient( ibdmar_admin_falhas_upload_chave(), $ibdmar_falhas, MINUTE_IN_SECONDS );
@@ -158,15 +163,29 @@ function ibdmar_admin_aviso_falha_upload( $introducao ) {
 		);
 	}
 
+	// Rodapé: o texto próprio de cada falha que tiver um (ex.: documento de
+	// evento, que não é cadastrado sem o arquivo) e o texto padrão se alguma
+	// falha não tiver.
+	$ibdmar_rodapes = array();
+	foreach ( $ibdmar_falhas as $ibdmar_falha ) {
+		$ibdmar_rodapes[] = ! empty( $ibdmar_falha['rodape'] )
+			? $ibdmar_falha['rodape']
+			: __( 'O resto do conteúdo já está salvo: abra o registro de novo e reenvie só o arquivo.', 'ibdmar' );
+	}
+	$ibdmar_rodape_html = '';
+	foreach ( array_unique( $ibdmar_rodapes ) as $ibdmar_rodape ) {
+		$ibdmar_rodape_html .= '<p>' . esc_html( $ibdmar_rodape ) . '</p>';
+	}
+
 	printf(
 		'<div class="ibdmar-admin__notice ibdmar-admin__notice--warning" role="alert">'
 			. '<p class="ibdmar-admin__notice-title">%s</p>'
 			. '<ul class="ibdmar-admin__notice-list">%s</ul>'
-			. '<p>%s</p>'
+			. '%s'
 		. '</div>',
 		esc_html( $introducao ),
 		$ibdmar_itens, // já escapado item a item acima.
-		esc_html__( 'O resto do conteúdo já está salvo: abra o registro de novo e reenvie só o arquivo.', 'ibdmar' )
+		$ibdmar_rodape_html // já escapado acima.
 	);
 
 	return true;

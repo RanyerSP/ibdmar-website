@@ -230,8 +230,24 @@ function ibdmar_admin_evento_doc_save_handler() {
 		update_field( 'evento', $ibdmar_evento_id, $ibdmar_doc_id );
 	}
 
-	$ibdmar_arquivo_attach_id = ibdmar_admin_enviar_arquivo( 'doc_arquivo', $ibdmar_doc_id, __( 'o documento', 'ibdmar' ) );
-	if ( $ibdmar_arquivo_attach_id && function_exists( 'update_field' ) ) {
+	$ibdmar_arquivo_attach_id = ibdmar_admin_enviar_arquivo(
+		'doc_arquivo',
+		$ibdmar_doc_id,
+		__( 'o documento', 'ibdmar' ),
+		__( 'Sem o arquivo, o documento não foi cadastrado: envie o documento de novo.', 'ibdmar' )
+	);
+
+	// Até 2026-09-30, se o arquivo não subisse (tamanho, tipo não aceito), o
+	// documento ficava cadastrado sem arquivo: a página pública o pulava, mas
+	// ele continuava na lista do painel, sem como anexar o arquivo depois.
+	// Agora ele é apagado; o motivo da falha aparece no aviso da tela.
+	if ( ! $ibdmar_arquivo_attach_id ) {
+		wp_delete_post( $ibdmar_doc_id, true );
+		wp_safe_redirect( home_url( '/administrativo/eventos/formulario/?post_id=' . $ibdmar_evento_id . '&ibdmar_doc_status=erro' ) );
+		exit;
+	}
+
+	if ( function_exists( 'update_field' ) ) {
 		update_field( 'arquivo', $ibdmar_arquivo_attach_id, $ibdmar_doc_id );
 	}
 
