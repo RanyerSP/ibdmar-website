@@ -7,6 +7,7 @@
 			return;
 		}
 
+		var nomeInput  = form.querySelector( 'input[name="nome"]' );
 		var emailInput = form.querySelector( 'input[type="email"]' );
 		var button     = form.querySelector( 'button[type="submit"]' );
 		var message    = form.querySelector( '.ibdmar-footer__form-message' );
@@ -36,7 +37,12 @@
 			fetch( ibdmarNewsletter.endpoint, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify( { email: emailInput.value, lang: ibdmarNewsletter.lang } ),
+				body: JSON.stringify( {
+					// O nome é pedido no formulário; até 2026-09-29 não era enviado.
+					nome: nomeInput ? nomeInput.value : '',
+					email: emailInput.value,
+					lang: ibdmarNewsletter.lang,
+				} ),
 			} )
 				.then( function ( response ) {
 					return response.json().then( function ( data ) {
@@ -44,13 +50,13 @@
 					} );
 				} )
 				.then( function ( result ) {
+					// E-mail já inscrito também volta como sucesso: o endpoint não
+					// diz mais se um endereço assina ou não a newsletter.
 					if ( result.ok ) {
 						showMessage( ibdmarNewsletter.success, false );
 						form.reset();
 					} else {
-						var code = result.data && result.data.code;
-						var msg  = 'email_duplicado' === code ? ibdmarNewsletter.duplicate : ibdmarNewsletter.error;
-						showMessage( msg, true );
+						showMessage( ibdmarNewsletter.error, true );
 					}
 				} )
 				.catch( function () {

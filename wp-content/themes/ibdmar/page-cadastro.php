@@ -26,17 +26,35 @@ $ibdmar_entrar_url = ibdmar_nav_translated_url( 'entrar', '/entrar/' );
 // encontrado testando o fluxo ponta a ponta 2026-08-22: o guard antigo
 // redirecionava esse caso pra ibdmar_post_login_redirect_url(), que devolve
 // a própria URL de /cadastro/ pra esse mesmo usuário — loop infinito.
-if ( is_user_logged_in() && ( user_can( get_current_user_id(), 'edit_posts' ) || ibdmar_get_associado_post( get_current_user_id() ) ) ) {
+// A regra de "staff" aqui precisa ser a mesma de ibdmar_post_login_redirect_url()
+// (ibdmar_pode_usar_painel()): com regras diferentes, quem passasse numa e não
+// na outra voltaria pra cá em loop.
+if ( is_user_logged_in() && ( ibdmar_pode_usar_painel() || ibdmar_get_associado_post( get_current_user_id() ) ) ) {
 	wp_safe_redirect( ibdmar_post_login_redirect_url( get_current_user_id() ) );
 	exit;
 }
 
 $ibdmar_cadastro_erro = '';
 
+// Envios aceitos por IP dentro de uma hora (contando os com erro). Freia
+// criação de contas em massa — cada uma dispara um e-mail de confirmação — e
+// o teste em série de quais e-mails já têm conta ("Já existe uma conta com
+// este e-mail"). Ver seção 3 de inc/auth-security.php.
+$ibdmar_cadastro_max_por_hora = 10;
+
 if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_nonce'] ) ) {
 	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_cadastro_nonce'] ) ), 'ibdmar_cadastro' ) ) {
 		$ibdmar_cadastro_erro = __( 'Sessão expirada, tente novamente.', 'ibdmar' );
+	} elseif ( ibdmar_armadilha_acionada() ) {
+		// Robô que preencheu o campo-armadilha: mesma resposta de um cadastro
+		// que deu certo, sem criar nada.
+		wp_safe_redirect( add_query_arg( 'ibdmar_cadastro', 'confirmar-email', $ibdmar_entrar_url ) );
+		exit;
+	} elseif ( ibdmar_limite_atingido( 'cadastro', $ibdmar_cadastro_max_por_hora ) ) {
+		$ibdmar_cadastro_erro = __( 'Não foi possível criar a conta. Tente novamente.', 'ibdmar' );
 	} else {
+		ibdmar_limite_registrar( 'cadastro', HOUR_IN_SECONDS );
+
 		$nome       = isset( $_POST['nome'] ) ? sanitize_text_field( wp_unslash( $_POST['nome'] ) ) : '';
 		$email      = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 		$telefone   = isset( $_POST['telefone'] ) ? sanitize_text_field( wp_unslash( $_POST['telefone'] ) ) : '';
@@ -129,6 +147,7 @@ get_template_part(
 
 			<form class="ibdmar-login-card__form" method="post" action="">
 				<?php wp_nonce_field( 'ibdmar_cadastro', 'ibdmar_cadastro_nonce' ); ?>
+				<?php ibdmar_campo_armadilha(); ?>
 				<?php
 				/*
 				 * 2026-09-24: atributos pro celular preencher e digitar mais fácil —

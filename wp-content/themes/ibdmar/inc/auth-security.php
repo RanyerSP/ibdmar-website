@@ -7,9 +7,11 @@
  * dele, via hooks, para valer tanto no login público (/entrar/), quanto no
  * admin (/administrativo/) e no próprio wp-login.php:
  *
+ *   0. Quem é equipe (acesso ao Painel Administrativo).
  *   1. Validação real de CPF (dígitos verificadores) no cadastro.
  *   2. Força mínima de senha no cadastro.
- *   3. Anti força-bruta: bloqueio temporário por IP após N tentativas.
+ *   3. Limite de tentativas por IP (login, e também os formulários públicos)
+ *      e campo-armadilha contra robôs.
  *   4. Confirmação de e-mail: conta nasce inativa e só loga após confirmar.
  *   5. "Esqueci a senha" com a cara do site (page-esqueci-senha.php +
  *      page-nova-senha.php) em vez do wp-login.php nativo, e redireciona
@@ -22,6 +24,32 @@
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+/* =========================================================================
+ * 0. QUEM É EQUIPE
+ * ========================================================================= */
+
+/**
+ * Pode usar o Painel Administrativo (/administrativo/)?
+ *
+ * Até 2026-09-29 a checagem era 'edit_posts', capacidade que o WordPress dá
+ * também a Colaborador e Autor. Pelo painel, esses papéis conseguiam publicar
+ * sem revisão, editar e excluir conteúdo de outras pessoas, enviar arquivos
+ * (Colaborador não tem 'upload_files') e ver CPF e telefone de associados e
+ * as mensagens de contato — mais do que o próprio papel deles permite no
+ * wp-admin. 'edit_others_posts' é a capacidade de Editor e Administrador.
+ *
+ * Fonte única: handlers (inc/admin-*.php), telas do painel, login do
+ * painel e o destino pós-login (inc/associado.php) chamam esta função. Se
+ * alguém da equipe for Autor e precisar do painel, a troca é só aqui.
+ *
+ * @param int|null $user_id Usuário a checar. Padrão: o usuário logado.
+ * @return bool
+ */
+function ibdmar_pode_usar_painel( $user_id = null ) {
+	$user_id = null === $user_id ? get_current_user_id() : (int) $user_id;
+	return $user_id && user_can( $user_id, 'edit_others_posts' );
 }
 
 /* =========================================================================
@@ -105,69 +133,114 @@ function ibdmar_validar_forca_senha( $senha ) {
 }
 
 /* =========================================================================
- * 3. ANTI FORÇA-BRUTA (por IP, via transient)
+ * 3. LIMITE DE TENTATIVAS POR IP (via transient) E CAMPO-ARMADILHA
  * ========================================================================= */
 
-const IBDMAR_LOGIN_MAX_TENTATIVAS = 5;      // tentativas antes do bloqueio
-const IBDMAR_LOGIN_JANELA         = 900;    // 15 min de contagem/bloqueio
-
 /**
- * IP do cliente, considerando proxy da Hostinger. Só para chave de rate-limit
- * (não é usado para autorizar nada), então um cabeçalho forjado no máximo
- * atrapalha o próprio atacante.
+ * IP de quem fez a requisição — só para as chaves dos limites de tentativa,
+ * nunca para autorizar nada.
+ *
+ * Só REMOTE_ADDR. Na Hostinger ele já chega com o IP real do visitante: o
+ * servidor confia no CDN (hcdn) e aplica o endereço repassado antes do PHP
+ * rodar ("Hostinger CDN: Visitor IP addresses in logs and analytics", na
+ * central de ajuda da Hostinger). Até 2026-09-29 esta função lia antes os
+ * cabeçalhos CF-Connecting-IP e X-Forwarded-For (o primeiro valor), que quem
+ * faz a requisição escreve como quiser: o CDN só acrescenta o IP real no FIM
+ * do X-Forwarded-For, e o servidor de origem também responde direto, sem
+ * passar pelo CDN. Trocando o cabeçalho a cada tentativa, um atacante ganhava
+ * um contador novo a cada vez; mandando o IP de outra pessoa, bloqueava o
+ * login dela.
  */
 function ibdmar_client_ip() {
-	$candidatos = array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR' );
-	foreach ( $candidatos as $chave ) {
-		if ( ! empty( $_SERVER[ $chave ] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER[ $chave ] ) );
-			$ip = trim( explode( ',', $ip )[0] );
-			if ( filter_var( $ip, FILTER_VALIDATE_IP ) ) {
-				return $ip;
-			}
-		}
-	}
-	return 'desconhecido';
-}
-
-function ibdmar_login_transient_key( $ip = null ) {
-	$ip = $ip ? $ip : ibdmar_client_ip();
-	return 'ibdmar_login_fail_' . md5( $ip );
+	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : 'desconhecido';
 }
 
 /**
- * Está bloqueado agora? (tentativas >= limite dentro da janela)
+ * Chave do contador de uma ação para o IP atual. $sufixo separa contadores
+ * dentro da mesma ação (ex.: uma conta específica no login).
  */
-function ibdmar_login_bloqueado() {
-	$tentativas = (int) get_transient( ibdmar_login_transient_key() );
-	return $tentativas >= IBDMAR_LOGIN_MAX_TENTATIVAS;
+function ibdmar_limite_chave( $acao, $sufixo = '' ) {
+	return 'ibdmar_lim_' . $acao . '_' . md5( ibdmar_client_ip() . '|' . $sufixo );
 }
 
 /**
- * Registra uma falha de login e renova a janela.
+ * O IP atual já chegou a $maximo tentativas desta ação dentro da janela?
  */
-function ibdmar_registrar_falha_login() {
-	$key        = ibdmar_login_transient_key();
-	$tentativas = (int) get_transient( $key ) + 1;
-	set_transient( $key, $tentativas, IBDMAR_LOGIN_JANELA );
+function ibdmar_limite_atingido( $acao, $maximo, $sufixo = '' ) {
+	return (int) get_transient( ibdmar_limite_chave( $acao, $sufixo ) ) >= $maximo;
 }
 
 /**
- * Limpa o contador (chamar após login bem-sucedido).
+ * Conta uma tentativa. A janela recomeça a cada tentativa: o bloqueio só
+ * termina depois de $janela segundos sem nenhuma nova.
  */
-function ibdmar_limpar_falhas_login() {
-	delete_transient( ibdmar_login_transient_key() );
+function ibdmar_limite_registrar( $acao, $janela, $sufixo = '' ) {
+	$chave = ibdmar_limite_chave( $acao, $sufixo );
+	set_transient( $chave, (int) get_transient( $chave ) + 1, $janela );
+}
+
+function ibdmar_limite_zerar( $acao, $sufixo = '' ) {
+	delete_transient( ibdmar_limite_chave( $acao, $sufixo ) );
 }
 
 /**
- * Gancho no funil de autenticação do WP: barra ANTES de checar a senha
- * quando o IP está bloqueado. Vale para wp_signon (nossas telas) e para o
- * wp-login.php padrão. Prioridade 30 para rodar depois das checagens básicas
- * do core (usuário/senha vazios).
+ * Campo-armadilha dos formulários públicos (Fale Conosco, Cadastro): gente
+ * não vê nem preenche; robô que enche todo campo do formulário, sim. Fica
+ * fora da tela (display:none alguns robôs reconhecem), fora da tabulação e
+ * escondido do leitor de tela.
  */
-add_filter( 'authenticate', 'ibdmar_authenticate_rate_limit', 30, 1 );
-function ibdmar_authenticate_rate_limit( $user ) {
-	if ( ibdmar_login_bloqueado() ) {
+function ibdmar_campo_armadilha() {
+	echo '<div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">'
+		. '<label for="ibdmar-hp">Deixe este campo em branco</label>'
+		. '<input type="text" id="ibdmar-hp" name="ibdmar_hp" value="" tabindex="-1" autocomplete="off">'
+		. '</div>';
+}
+
+/**
+ * O campo-armadilha veio preenchido?
+ */
+function ibdmar_armadilha_acionada() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- só confere se o campo-armadilha veio preenchido; quem chama já verificou o nonce.
+	return ! empty( $_POST['ibdmar_hp'] );
+}
+
+/*
+ * Login: dois contadores, os dois precisam estar abaixo do limite.
+ *
+ *   - por conta (IP + usuário digitado): 5 erros → aquela conta fica
+ *     bloqueada para este IP; o login certo zera este contador;
+ *   - por IP (qualquer conta): 20 erros → o IP inteiro fica bloqueado; o
+ *     login certo NÃO zera este. Até 2026-09-29 havia um contador só, por IP,
+ *     zerado a cada login certo — e como o cadastro é aberto, bastava criar
+ *     uma conta própria e entrar nela a cada 4 erros para ter tentativas
+ *     infinitas contra qualquer outra conta.
+ *
+ * 20 por IP (e não 5) para que erros de digitação de várias pessoas atrás do
+ * mesmo IP (a rede do escritório) não bloqueiem todo mundo.
+ */
+const IBDMAR_LOGIN_MAX_POR_CONTA = 5;
+const IBDMAR_LOGIN_MAX_POR_IP    = 20;
+const IBDMAR_LOGIN_JANELA        = 900; // 15 min de contagem/bloqueio
+
+function ibdmar_login_conta_normalizada( $username ) {
+	return strtolower( trim( (string) $username ) );
+}
+
+/**
+ * Gancho no funil de autenticação do WP: barra quando o IP ou a conta estão
+ * bloqueados. Vale para wp_signon (nossas telas), wp-login.php e XML-RPC.
+ * Prioridade 30: roda depois da checagem de usuário/senha do core, então
+ * durante o bloqueio a resposta é a mesma com a senha certa ou errada.
+ */
+add_filter( 'authenticate', 'ibdmar_authenticate_rate_limit', 30, 2 );
+function ibdmar_authenticate_rate_limit( $user, $username = '' ) {
+	$conta = ibdmar_login_conta_normalizada( $username );
+
+	if (
+		ibdmar_limite_atingido( 'login', IBDMAR_LOGIN_MAX_POR_IP ) ||
+		( '' !== $conta && ibdmar_limite_atingido( 'login', IBDMAR_LOGIN_MAX_POR_CONTA, $conta ) )
+	) {
 		return new WP_Error(
 			'ibdmar_rate_limited',
 			__( 'Muitas tentativas de login. Aguarde alguns minutos e tente novamente.', 'ibdmar' )
@@ -176,11 +249,37 @@ function ibdmar_authenticate_rate_limit( $user ) {
 	return $user;
 }
 
-// Conta cada falha (evento nativo do WP, disparado por qualquer login errado).
-add_action( 'wp_login_failed', 'ibdmar_registrar_falha_login' );
+/**
+ * Conta cada falha (evento nativo do WP, disparado por qualquer login
+ * errado). Não conta: tentativa já barrada pelo limite (senão quem insiste
+ * durante o bloqueio o prorroga sem fim) e e-mail não confirmado (só chega
+ * aqui com a senha certa — ver seção 4 —, então não é sinal de força bruta).
+ */
+add_action( 'wp_login_failed', 'ibdmar_registrar_falha_login', 10, 2 );
+function ibdmar_registrar_falha_login( $username, $error = null ) {
+	if ( is_wp_error( $error ) && array_intersect( array( 'ibdmar_rate_limited', 'ibdmar_email_nao_verificado' ), $error->get_error_codes() ) ) {
+		return;
+	}
 
-// Zera o contador quando alguém entra de verdade.
-add_action( 'wp_login', 'ibdmar_limpar_falhas_login' );
+	ibdmar_limite_registrar( 'login', IBDMAR_LOGIN_JANELA );
+
+	$conta = ibdmar_login_conta_normalizada( $username );
+	if ( '' !== $conta ) {
+		ibdmar_limite_registrar( 'login', IBDMAR_LOGIN_JANELA, $conta );
+	}
+}
+
+/**
+ * Login certo zera só o contador daquela conta (pelo nome de usuário e pelo
+ * e-mail, que a tela também aceita). O contador do IP segue até expirar.
+ */
+add_action( 'wp_login', 'ibdmar_limpar_falhas_login', 10, 2 );
+function ibdmar_limpar_falhas_login( $user_login, $user = null ) {
+	ibdmar_limite_zerar( 'login', ibdmar_login_conta_normalizada( $user_login ) );
+	if ( $user instanceof WP_User ) {
+		ibdmar_limite_zerar( 'login', ibdmar_login_conta_normalizada( $user->user_email ) );
+	}
+}
 
 /* =========================================================================
  * 4. CONFIRMAÇÃO DE E-MAIL
@@ -188,6 +287,14 @@ add_action( 'wp_login', 'ibdmar_limpar_falhas_login' );
 
 const IBDMAR_META_EMAIL_OK    = 'ibdmar_email_verificado';
 const IBDMAR_META_EMAIL_TOKEN = 'ibdmar_email_token';
+
+/**
+ * Intervalo mínimo entre dois e-mails de confirmação para a mesma conta.
+ * Conta também o e-mail do próprio cadastro: sem isso, a primeira tentativa
+ * de login logo depois de se cadastrar gerava um link novo e invalidava o
+ * que tinha acabado de chegar.
+ */
+const IBDMAR_EMAIL_REENVIO_INTERVALO = 900; // 15 min
 
 /**
  * Marca um usuário recém-criado como não-verificado e envia o e-mail de
@@ -220,6 +327,7 @@ function ibdmar_iniciar_verificacao_email( $user_id ) {
 	);
 
 	wp_mail( $user->user_email, $assunto, $corpo );
+	set_transient( 'ibdmar_reenvio_' . $user_id, 1, IBDMAR_EMAIL_REENVIO_INTERVALO );
 }
 
 /**
@@ -240,28 +348,37 @@ function ibdmar_email_verificado( $user_id ) {
 }
 
 /**
- * Barra o login de quem ainda não confirmou o e-mail. Roda no filtro
- * wp_authenticate_user, já com o objeto de usuário resolvido e a senha certa.
+ * Barra o login de quem ainda não confirmou o e-mail.
+ *
+ * Atenção: o filtro wp_authenticate_user roda ANTES de o WordPress conferir
+ * a senha (em wp_authenticate_username_password() e
+ * wp_authenticate_email_password()). Até 2026-09-29 este código supunha o
+ * contrário; resultado: com qualquer senha, a tela dizia "Confirme seu
+ * e-mail" — revelando que aquele e-mail tem conta — e disparava o reenvio
+ * do link. Agora, com a senha errada, o usuário volta intocado e o próprio
+ * WordPress recusa com o erro de senha incorreta (a tela mostra a mensagem
+ * genérica).
  */
-add_filter( 'wp_authenticate_user', 'ibdmar_bloquear_email_nao_verificado', 10, 1 );
-function ibdmar_bloquear_email_nao_verificado( $user ) {
-	if ( is_wp_error( $user ) ) {
+add_filter( 'wp_authenticate_user', 'ibdmar_bloquear_email_nao_verificado', 10, 2 );
+function ibdmar_bloquear_email_nao_verificado( $user, $password = '' ) {
+	if ( is_wp_error( $user ) || ibdmar_email_verificado( $user->ID ) ) {
 		return $user;
 	}
-	if ( ! ibdmar_email_verificado( $user->ID ) ) {
-		// Reenvia o link, mas no máximo uma vez a cada 5 min por usuário, para
-		// uma sequência de tentativas não disparar uma enxurrada de e-mails.
-		$throttle = 'ibdmar_reenvio_' . $user->ID;
-		if ( ! get_transient( $throttle ) ) {
-			ibdmar_iniciar_verificacao_email( $user->ID );
-			set_transient( $throttle, 1, 5 * MINUTE_IN_SECONDS );
-		}
-		return new WP_Error(
-			'ibdmar_email_nao_verificado',
-			__( 'Confirme seu e-mail antes de entrar. Reenviamos o link para sua caixa de entrada.', 'ibdmar' )
-		);
+
+	if ( ! wp_check_password( $password, $user->user_pass, $user->ID ) ) {
+		return $user;
 	}
-	return $user;
+
+	// Reenvia o link, mas no máximo uma vez a cada IBDMAR_EMAIL_REENVIO_INTERVALO
+	// por conta, para uma sequência de tentativas não virar uma enxurrada de
+	// e-mails (o transient é gravado por ibdmar_iniciar_verificacao_email()).
+	if ( ! get_transient( 'ibdmar_reenvio_' . $user->ID ) ) {
+		ibdmar_iniciar_verificacao_email( $user->ID );
+	}
+	return new WP_Error(
+		'ibdmar_email_nao_verificado',
+		__( 'Confirme seu e-mail antes de entrar. Reenviamos o link para sua caixa de entrada.', 'ibdmar' )
+	);
 }
 
 /**
@@ -324,15 +441,16 @@ function ibdmar_retrieve_password_message( $message, $key, $user_login, $user_da
  * automático do WP ao tentar /wp-admin/ sem sessão) é mandado pra tela com
  * a cara do site em vez de ver a tela crua do WordPress.
  *
- * Só intercepta a tela de login "normal" (sem action, ou action=login) —
- * logout (wp_logout_url(), usado no header/sidebar), o próprio fluxo de
- * redefinição de senha (?action=lostpassword/rp, mantido de pé como rede de
- * segurança mesmo sem link nenhum apontando mais pra ele) e o popup de
- * reautenticação em pleno uso do wp-admin (?interim-login=1) continuam
- * intocados. Não afeta admin-post.php/admin-ajax.php — são arquivos
- * totalmente separados do wp-login.php, os formulários do tema que postam
- * pra lá (Contato, Newsletter, todos os handlers do Administrativo) nunca
- * passam por este hook.
+ * Só intercepta a tela de login "normal" (sem action, ou action=login) e o
+ * cadastro nativo (action=register) — logout (wp_logout_url(), usado no
+ * header/sidebar), o próprio fluxo de redefinição de senha
+ * (?action=lostpassword/rp, mantido de pé como rede de segurança mesmo sem
+ * link nenhum apontando mais pra ele) e o popup de reautenticação em pleno
+ * uso do wp-admin (?interim-login=1) continuam intocados. Não afeta
+ * admin-post.php/admin-ajax.php — são arquivos totalmente separados do
+ * wp-login.php, os formulários do tema que postam pra lá (Contato,
+ * Newsletter, todos os handlers do Administrativo) nunca passam por este
+ * hook.
  */
 add_action( 'login_init', 'ibdmar_redireciona_login_nativo' );
 function ibdmar_redireciona_login_nativo() {
@@ -341,6 +459,17 @@ function ibdmar_redireciona_login_nativo() {
 	}
 
 	$acao = isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : 'login';
+
+	// Cadastro nativo (só existe com "Qualquer pessoa pode se registrar"
+	// ligado em Configurações > Geral): criaria uma conta sem a confirmação
+	// de e-mail da seção 4 — conta sem a marca de verificação é tratada como
+	// antiga, já verificada — e sem o cadastro de associado. O único
+	// cadastro do site é /cadastro/.
+	if ( 'register' === $acao ) {
+		wp_safe_redirect( home_url( '/cadastro/' ) );
+		exit;
+	}
+
 	if ( 'login' !== $acao ) {
 		return;
 	}

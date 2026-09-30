@@ -7,23 +7,56 @@ name: Deploy homolog
 # cada push na main — não há mais o checkpoint manual de "só depois de
 # testar no Local"; testar no Local antes de mergear pra main continua
 # sendo a etapa que garante isso.
+#
+# Antes do deploy, o job "lint" confere a sintaxe de todo arquivo PHP
+# (php -l). Um erro de sintaxe no tema ou no mu-plugin derruba o site
+# inteiro (tela branca/erro fatal); com o lint, ele para aqui e o deploy
+# nem começa. Não substitui o teste no Local — só pega erro de digitação.
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch: {}
 
+# Deploys (push e manual) continuam numa fila única, um de cada vez; o lint
+# de pull request roda à parte, sem esperar nem segurar deploy nenhum.
 concurrency:
-  group: deploy-homolog
+  group: ${{ github.event_name == 'pull_request' && format('lint-{0}', github.ref) || 'deploy-homolog' }}
   cancel-in-progress: false
 
 jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # PHP 8.3 já vem na imagem ubuntu-24.04 do GitHub — a mesma versão
+      # principal do servidor (8.3.x na Hostinger).
+      # Só as linhas de erro aparecem no log (arquivo e linha); as de
+      # "No syntax errors detected" são filtradas. pipefail faz a falha do
+      # php -l (e não a do grep) decidir o resultado do passo.
+      - name: Verificar sintaxe PHP (php -l)
+        shell: bash
+        run: |
+          set -o pipefail
+          php -v
+          find wp-content -name '*.php' -print0 \
+            | xargs -0 -n1 -P4 php -l \
+            | { grep -v '^No syntax errors detected' || true; }
+
   deploy:
+    needs: lint
+    # Pull request só roda o lint; deploy só em push na main ou manual.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Configurar chave SSH
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.HOSTINGER_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -p 65002 185.245.180.192 >> ~/.ssh/known_hosts
 

@@ -86,13 +86,13 @@ get_template_part(
 
 					// Baixar PDF é benefício de associado com anuidade ativa (Ranyer,
 					// 2026-08-22) — mesmo mapeamento de status de inc/associado.php.
-					// Staff (edit_posts) também tem acesso direto, sem precisar de
-					// cadastro de associado — mesmo nível de acesso do usuário ativo
-					// (Ranyer, 2026-08-22, mesmo dia). Quem não se qualifica vê
-					// "Entrar" no lugar, não o link direto.
+					// Staff (ibdmar_pode_usar_painel()) também tem acesso direto, sem
+					// precisar de cadastro de associado — mesmo nível de acesso do
+					// usuário ativo (Ranyer, 2026-08-22, mesmo dia). Quem não se
+					// qualifica vê "Entrar" no lugar, não o link direto.
 					$ibdmar_pode_baixar = false;
 					if ( $ibdmar_pdf && is_user_logged_in() ) {
-						if ( current_user_can( 'edit_posts' ) ) {
+						if ( ibdmar_pode_usar_painel() ) {
 							$ibdmar_pode_baixar = true;
 						} else {
 							$ibdmar_associado_atual = ibdmar_get_associado_post( get_current_user_id() );

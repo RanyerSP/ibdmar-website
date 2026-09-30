@@ -18,9 +18,9 @@
  * senha cadastrados." / "Ainda não é associado? Associe-se").
  *
  * Autentica contra usuários reais do WordPress (wp_signon), sem a exigência
- * de 'edit_posts' que page-admin-login.php tem — aqui qualquer login válido
+ * de equipe que page-admin-login.php tem — aqui qualquer login válido
  * é aceito. Destino pós-login em 3 ramos (Ranyer, 2026-08-22 — antes só
- * tinha 2, "Minha Área" não existia): (a) staff ('edit_posts') → Painel
+ * tinha 2, "Minha Área" não existia): (a) staff (ibdmar_pode_usar_painel()) → Painel
  * Administrativo; (b) tem um post 'associado' vinculado → Minha Área;
  * (c) logado mas sem associado vinculado → Cadastro, pra completar o
  * registro.

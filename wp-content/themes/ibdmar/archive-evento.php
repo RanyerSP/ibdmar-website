@@ -54,8 +54,13 @@ $ibdmar_ano_ativo = isset( $_GET['ano_evento'] ) ? sanitize_text_field( wp_unsla
 		<?php if ( $ibdmar_anos ) : ?>
 			<div class="ibdmar-chip-filters ibdmar-chip-filters--center">
 				<?php foreach ( array_keys( $ibdmar_anos ) as $ibdmar_ano ) : ?>
+					<?php
+					// O PHP guarda a chave "2024" do array como o número 2024, e o
+					// ano vindo da URL é texto: sem o (string), a comparação
+					// estrita nunca batia e o ano escolhido não ficava destacado.
+					?>
 					<a href="<?php echo esc_url( add_query_arg( 'ano_evento', $ibdmar_ano ) ); ?>"
-						class="ibdmar-chip<?php echo $ibdmar_ano_ativo === $ibdmar_ano ? ' is-active' : ''; ?>">
+						class="ibdmar-chip<?php echo $ibdmar_ano_ativo === (string) $ibdmar_ano ? ' is-active' : ''; ?>">
 						<?php echo esc_html( $ibdmar_ano ); ?>
 					</a>
 				<?php endforeach; ?>

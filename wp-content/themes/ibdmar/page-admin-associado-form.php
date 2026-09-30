@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+if ( ! ibdmar_pode_usar_painel() ) {
 	wp_safe_redirect( home_url( '/administrativo/' ) );
 	exit;
 }
@@ -78,7 +78,12 @@ get_header( 'blank' );
 			<?php endif; ?>
 		<?php endif; ?>
 
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
+		<?php
+		// data-ibdmar-sem-rascunho: CPF e telefone não ficam guardados no
+		// navegador (ver assets/js/admin-form-guard.js). O aviso de sair sem
+		// salvar continua valendo.
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form" data-ibdmar-sem-rascunho>
 			<input type="hidden" name="action" value="ibdmar_admin_associado_save">
 			<input type="hidden" name="post_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
 			<?php wp_nonce_field( 'ibdmar_admin_associado_save_' . $ibdmar_post_id, 'ibdmar_admin_associado_nonce' ); ?>

@@ -181,10 +181,10 @@ function ibdmar_get_traduzidos_automaticamente( $limite = 50 ) {
 }
 
 /**
- * Posts onde a tradução automática falhou (erro na chamada à API DeepL) —
- * meta `_ibdmar_traducao_pendente` guarda o idioma que ficou faltando.
- * Precisa de atenção manual: revisar o log de erro do servidor ou usar
- * "Traduzir agora" depois de corrigir a causa.
+ * Posts onde a tradução automática falhou (erro na chamada à API MyMemory,
+ * que substituiu o DeepL em 2026-09-13) — meta `_ibdmar_traducao_pendente`
+ * guarda os idiomas que ficaram faltando (ex.: "en, fr"). O mu-plugin tenta
+ * de novo sozinho uma vez por dia; "Traduzir agora" tenta na hora.
  */
 function ibdmar_get_traducoes_pendentes() {
 	global $wpdb;
@@ -210,7 +210,7 @@ function ibdmar_render_traducao_automatica_extra() {
 
 	if ( $pendentes ) {
 		echo '<h2>' . esc_html__( 'Falhas de tradução automática', 'ibdmar' ) . '</h2>';
-		echo '<p>' . esc_html__( 'A tradução automática (DeepL) falhou pra estes itens — o post original foi publicado normalmente, só a versão traduzida não foi criada. Verificar o log do servidor ou usar "Traduzir agora" depois de corrigir a causa (chave de API, limite de caracteres, etc.).', 'ibdmar' ) . '</p>';
+		echo '<p>' . esc_html__( 'A tradução automática (MyMemory) falhou pra estes itens — o post original foi publicado normalmente, só a versão traduzida não foi criada. A causa mais comum é a cota diária da MyMemory: o site tenta de novo sozinho uma vez por dia. Para não esperar, use "Traduzir agora"; o motivo de cada falha fica em Ferramentas → Log de Tradução.', 'ibdmar' ) . '</p>';
 		echo '<table class="widefat striped">';
 		echo '<thead><tr><th>' . esc_html__( 'Título', 'ibdmar' ) . '</th><th>' . esc_html__( 'Idioma faltando', 'ibdmar' ) . '</th><th>' . esc_html__( 'Ação', 'ibdmar' ) . '</th></tr></thead><tbody>';
 		foreach ( $pendentes as $item ) {
@@ -226,7 +226,7 @@ function ibdmar_render_traducao_automatica_extra() {
 	$auto_traduzidos = ibdmar_get_traduzidos_automaticamente();
 
 	if ( $auto_traduzidos ) {
-		echo '<h2>' . esc_html__( 'Traduzido automaticamente (DeepL)', 'ibdmar' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Traduzido automaticamente (MyMemory)', 'ibdmar' ) . '</h2>';
 		echo '<p>' . esc_html__( 'Publicados direto ao ar pela tradução automática ao publicar o original em português — não bloqueiam nada, mas vale uma revisão espontânea de qualidade.', 'ibdmar' ) . '</p>';
 		echo '<table class="widefat striped">';
 		echo '<thead><tr><th>' . esc_html__( 'Tipo', 'ibdmar' ) . '</th><th>' . esc_html__( 'Título', 'ibdmar' ) . '</th><th>' . esc_html__( 'Idioma', 'ibdmar' ) . '</th><th>' . esc_html__( 'Ação', 'ibdmar' ) . '</th></tr></thead><tbody>';

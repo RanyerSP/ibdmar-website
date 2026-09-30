@@ -18,6 +18,52 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Documentos ou colaborações de um evento, um por item: a versão no idioma
+ * atual quando existe, senão a original.
+ *
+ * Nas versões traduzidas do evento (EN/ES/FR, criadas pela tradução
+ * automática do mu-plugin) tudo continua preso ao evento ORIGINAL em
+ * português: o painel só edita o original, o campo 'evento' dos itens guarda
+ * o ID dele (inclusive nas traduções dos itens, que copiam o campo) e os
+ * itens criados pelo painel ficam só em português. Até 2026-09-29 a busca
+ * era pelo ID da página atual, no idioma atual — e a página traduzida saía
+ * sem documentos e sem colaborações.
+ *
+ * @param string $post_type  'evento_documento' ou 'evento_colaboracao'.
+ * @param int[]  $evento_ids Evento atual e o original.
+ * @return WP_Post[]
+ */
+function ibdmar_evento_itens( $post_type, $evento_ids ) {
+	$itens = get_posts(
+		array(
+			'post_type'      => $post_type,
+			'posts_per_page' => -1,
+			'lang'           => '', // todos os idiomas; a escolha é feita abaixo.
+			'meta_query'     => array(
+				array(
+					'key'     => 'evento',
+					'value'   => $evento_ids,
+					'compare' => 'IN',
+				),
+			),
+		)
+	);
+
+	if ( ! function_exists( 'pll_get_post' ) ) {
+		return $itens;
+	}
+
+	$escolhidos = array();
+	foreach ( $itens as $item ) {
+		$id = pll_get_post( $item->ID ) ?: $item->ID;
+		if ( ! isset( $escolhidos[ $id ] ) ) {
+			$escolhidos[ $id ] = ( $id === $item->ID ) ? $item : get_post( $id );
+		}
+	}
+	return array_values( array_filter( $escolhidos ) );
+}
+
 get_header();
 
 while ( have_posts() ) :
@@ -32,25 +78,33 @@ while ( have_posts() ) :
 	// "Documentos" e "Colaborações" viraram CPTs próprios (evento_documento/
 	// evento_colaboracao, ligados a este evento por um campo de
 	// relacionamento) pelo mesmo motivo. Ver ibdmar-project memory.
-	$ibdmar_galeria = get_attached_media( 'image', get_the_ID() );
+	//
+	// Nas versões traduzidas, fotos, documentos e colaborações vêm do evento
+	// original em português (ver ibdmar_evento_itens() no topo do arquivo).
+	$ibdmar_evento_id     = get_the_ID();
+	$ibdmar_evento_origem = ( function_exists( 'pll_get_post' ) && function_exists( 'pll_default_language' ) )
+		? ( pll_get_post( $ibdmar_evento_id, pll_default_language() ) ?: $ibdmar_evento_id )
+		: $ibdmar_evento_id;
+	$ibdmar_evento_ids    = array_values( array_unique( array( $ibdmar_evento_id, $ibdmar_evento_origem ) ) );
 
-	$ibdmar_docs = get_posts(
+	// As fotos são anexadas (post_parent) ao evento em que foram enviadas — o
+	// original, pelo painel. Mesma consulta de get_attached_media(), mas com
+	// os dois IDs e sem filtro de idioma.
+	$ibdmar_galeria = get_posts(
 		array(
-			'post_type'      => 'evento_documento',
-			'posts_per_page' => -1,
-			'meta_key'       => 'evento',
-			'meta_value'     => get_the_ID(),
+			'post_type'       => 'attachment',
+			'post_status'     => 'inherit',
+			'post_mime_type'  => 'image',
+			'post_parent__in' => $ibdmar_evento_ids,
+			'posts_per_page'  => -1,
+			'orderby'         => 'menu_order',
+			'order'           => 'ASC',
+			'lang'            => '',
 		)
 	);
 
-	$ibdmar_colab = get_posts(
-		array(
-			'post_type'      => 'evento_colaboracao',
-			'posts_per_page' => -1,
-			'meta_key'       => 'evento',
-			'meta_value'     => get_the_ID(),
-		)
-	);
+	$ibdmar_docs  = ibdmar_evento_itens( 'evento_documento', $ibdmar_evento_ids );
+	$ibdmar_colab = ibdmar_evento_itens( 'evento_colaboracao', $ibdmar_evento_ids );
 
 	// H1 igual ao Figma: "Título — Local (Ano)", com degradação graciosa
 	// quando local/ano ainda não foram preenchidos (sem inventar dado).

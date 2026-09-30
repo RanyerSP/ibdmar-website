@@ -183,6 +183,7 @@ get_template_part(
 				<?php endif; ?>
 				<input type="hidden" name="action" value="ibdmar_contato">
 				<?php wp_nonce_field( 'ibdmar_contato', 'ibdmar_contato_nonce' ); ?>
+				<?php ibdmar_campo_armadilha(); ?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-contato-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
 					<input type="text" id="ibdmar-contato-nome" name="nome" autocomplete="name" placeholder="<?php esc_attr_e( 'Nome completo', 'ibdmar' ); ?>" required>

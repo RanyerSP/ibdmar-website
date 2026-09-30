@@ -3,18 +3,39 @@
  * Handler real do formulário "Fale Conosco" (page-instituto.php) — grava um
  * post 'mensagem_contato' e redireciona de volta com uma mensagem de status.
  * Alimenta o alerta "N mensagens sem resposta" do painel Administrativo.
+ *
+ * Contra spam (2026-09-29): campo-armadilha e limite de mensagens por IP
+ * (ver seção 3 de inc/auth-security.php). Antes não havia nada, e um robô
+ * podia encher a caixa de mensagens do painel.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/** Mensagens aceitas por IP dentro de uma hora. */
+const IBDMAR_CONTATO_MAX_POR_HORA = 5;
+
 function ibdmar_handle_contato_submit() {
+	$redirect = wp_get_referer() ? wp_get_referer() : home_url( '/' );
+
 	if (
 		empty( $_POST['ibdmar_contato_nonce'] ) ||
 		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_contato_nonce'] ) ), 'ibdmar_contato' )
 	) {
-		wp_safe_redirect( add_query_arg( 'contato', 'erro', wp_get_referer() ? wp_get_referer() : home_url( '/' ) ) );
+		wp_safe_redirect( add_query_arg( 'contato', 'erro', $redirect ) );
+		exit;
+	}
+
+	// Robô que preencheu o campo-armadilha: responde como se tivesse dado
+	// certo (para ele não insistir de outro jeito) e não grava nada.
+	if ( ibdmar_armadilha_acionada() ) {
+		wp_safe_redirect( add_query_arg( 'contato', 'sucesso', $redirect ) . '#fale-conosco' );
+		exit;
+	}
+
+	if ( ibdmar_limite_atingido( 'contato', IBDMAR_CONTATO_MAX_POR_HORA ) ) {
+		wp_safe_redirect( add_query_arg( 'contato', 'erro', $redirect ) );
 		exit;
 	}
 
@@ -22,7 +43,6 @@ function ibdmar_handle_contato_submit() {
 	$email    = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 	$assunto  = isset( $_POST['assunto'] ) ? sanitize_text_field( wp_unslash( $_POST['assunto'] ) ) : '';
 	$mensagem = isset( $_POST['mensagem'] ) ? sanitize_textarea_field( wp_unslash( $_POST['mensagem'] ) ) : '';
-	$redirect = wp_get_referer() ? wp_get_referer() : home_url( '/' );
 
 	if ( ! $nome || ! is_email( $email ) || ! $assunto || ! $mensagem ) {
 		wp_safe_redirect( add_query_arg( 'contato', 'erro', $redirect ) );
@@ -41,6 +61,8 @@ function ibdmar_handle_contato_submit() {
 		wp_safe_redirect( add_query_arg( 'contato', 'erro', $redirect ) );
 		exit;
 	}
+
+	ibdmar_limite_registrar( 'contato', HOUR_IN_SECONDS );
 
 	if ( function_exists( 'update_field' ) ) {
 		update_field( 'nome', $nome, $post_id );

@@ -9,9 +9,9 @@
  *
  * Autentica contra usuários reais do WordPress (wp_signon) — não é um
  * sistema de login próprio, só uma tela de entrada com a cara do Figma na
- * frente da sessão real do WP. Exige 'edit_posts' (mesma capacidade que já
- * protege page-admin-dashboard.php) pra não abrir a porta pra qualquer
- * assinante.
+ * frente da sessão real do WP. Exige ibdmar_pode_usar_painel() (mesma regra
+ * que protege todas as telas do painel, ver inc/auth-security.php) pra não
+ * abrir a porta pra qualquer assinante.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $ibdmar_dashboard_url = home_url( '/administrativo/painel/' );
 
-if ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) {
+if ( ibdmar_pode_usar_painel() ) {
 	wp_safe_redirect( $ibdmar_dashboard_url );
 	exit;
 }
@@ -38,11 +38,21 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_admin_login_
 		);
 		$user  = wp_signon( $creds, is_ssl() );
 
+		// Senha errada e conta sem acesso ao painel recebem a MESMA mensagem, de
+		// propósito: uma mensagem própria para "conta sem acesso" só aparecia
+		// com a senha certa, e confirmava a senha de qualquer conta de associado
+		// a quem estivesse testando.
+		$ibdmar_erro_generico = __( 'E-mail ou senha incorretos, ou a conta não tem acesso ao painel.', 'ibdmar' );
+
 		if ( is_wp_error( $user ) ) {
-			$ibdmar_login_erro = __( 'E-mail ou senha incorretos.', 'ibdmar' );
-		} elseif ( ! user_can( $user, 'edit_posts' ) ) {
+			// Bloqueio por tentativas tem mensagem própria (inc/auth-security.php),
+			// igual ao login público.
+			$ibdmar_login_erro = in_array( 'ibdmar_rate_limited', $user->get_error_codes(), true )
+				? $user->get_error_message()
+				: $ibdmar_erro_generico;
+		} elseif ( ! ibdmar_pode_usar_painel( $user->ID ) ) {
 			wp_logout();
-			$ibdmar_login_erro = __( 'Esta conta não tem acesso ao painel administrativo.', 'ibdmar' );
+			$ibdmar_login_erro = $ibdmar_erro_generico;
 		} else {
 			wp_safe_redirect( $ibdmar_dashboard_url );
 			exit;

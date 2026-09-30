@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! is_user_logged_in() || ! current_user_can( 'edit_posts' ) ) {
+if ( ! ibdmar_pode_usar_painel() ) {
 	wp_safe_redirect( home_url( '/administrativo/' ) );
 	exit;
 }
@@ -138,6 +138,29 @@ $ibdmar_tipo_labels = array(
 	'evento'     => __( 'Evento', 'ibdmar' ),
 );
 
+/**
+ * "Continuar editando" abre o formulário do próprio painel, como as listas
+ * fazem. Até 2026-09-29 só Notícia ia para o painel; Evento, Livro e Podcast
+ * caíam no wp-admin, embora já tivessem formulário próprio. Publicação de
+ * outro tipo (Revista) continua indo para o wp-admin: o formulário de Livros
+ * grava o tipo como "Livro" ao salvar e trocaria o tipo dela.
+ */
+function ibdmar_admin_link_rascunho( $post ) {
+	if ( 'noticia' === $post->post_type ) {
+		return home_url( '/administrativo/noticias/formulario/?post_id=' . $post->ID );
+	}
+	if ( 'evento' === $post->post_type ) {
+		return home_url( '/administrativo/eventos/formulario/?post_id=' . $post->ID );
+	}
+	if ( 'publicacao' === $post->post_type && has_term( 'podcast', 'tipo_publicacao', $post ) ) {
+		return home_url( '/administrativo/podcast/formulario/?post_id=' . $post->ID );
+	}
+	if ( 'publicacao' === $post->post_type && has_term( 'livro', 'tipo_publicacao', $post ) ) {
+		return home_url( '/administrativo/publicacoes/formulario/?post_id=' . $post->ID );
+	}
+	return get_edit_post_link( $post->ID, 'url' );
+}
+
 get_header( 'blank' );
 ?>
 <div class="ibdmar-admin">
@@ -180,7 +203,7 @@ get_header( 'blank' );
 						<div class="ibdmar-admin__rascunho-row">
 							<span class="ibdmar-admin__badge"><?php echo esc_html( $ibdmar_tipo_labels[ $ibdmar_r->post_type ] ?? $ibdmar_r->post_type ); ?></span>
 							<span class="ibdmar-admin__rascunho-title"><?php echo esc_html( $ibdmar_r->post_title ? $ibdmar_r->post_title : __( '(sem título)', 'ibdmar' ) ); ?></span>
-							<?php $ibdmar_r_link = 'noticia' === $ibdmar_r->post_type ? home_url( '/administrativo/noticias/formulario/?post_id=' . $ibdmar_r->ID ) : get_edit_post_link( $ibdmar_r->ID ); ?>
+							<?php $ibdmar_r_link = ibdmar_admin_link_rascunho( $ibdmar_r ); ?>
 							<a href="<?php echo esc_url( $ibdmar_r_link ); ?>"><?php esc_html_e( 'Continuar editando', 'ibdmar' ); ?> →</a>
 						</div>
 					<?php endforeach; ?>

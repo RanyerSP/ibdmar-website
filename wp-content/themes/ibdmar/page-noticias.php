@@ -39,8 +39,11 @@ $ibdmar_ordem_categorias = array(
 // "radar-academico"), então a ordenação editorial precisa comparar sempre
 // pelo slug do termo PT original do grupo de tradução, não pelo slug exibido.
 function ibdmar_pt_slug_for_ordering( $term ) {
-	if ( function_exists( 'pll_get_term' ) ) {
-		$pt_term_id = pll_get_term( $term->term_id, 'pt-br' );
+	if ( function_exists( 'pll_get_term' ) && function_exists( 'pll_default_language' ) ) {
+		// Idioma padrão pelo próprio Polylang, e não um código fixo: esta linha
+		// usava 'pt-br', e o resto do projeto (a tradução automática do
+		// mu-plugin, por exemplo) trabalha com 'pt'.
+		$pt_term_id = pll_get_term( $term->term_id, pll_default_language() );
 		if ( $pt_term_id ) {
 			$pt_term = get_term( $pt_term_id, $term->taxonomy );
 			if ( $pt_term && ! is_wp_error( $pt_term ) ) {
