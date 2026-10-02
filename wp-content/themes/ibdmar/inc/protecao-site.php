@@ -15,6 +15,12 @@
  *   3. Cabeçalhos HTTP de segurança.
  *   4. Páginas privadas (painel, Minha Área, Nova Senha) fora do sitemap e dos
  *      buscadores.
+ *
+ * Revisão de 2026-10-02, com login de associado no homolog: a lista de
+ * usuários da API passa a ser só da equipe, o autor some dos feeds, o
+ * X-Powered-By sai também da API e do wp-admin, Esqueci a Senha sai do
+ * sitemap e o associado deixa de entrar no wp-admin (seção 5, que também
+ * tira dele a barra preta do WordPress no topo do site).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,18 +33,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Lista de usuários da API (/wp-json/wp/v2/users e /users/<id>) só para quem
- * está logado. O editor de blocos do wp-admin continua funcionando: ele faz as
- * chamadas já autenticado.
+ * usa o wp-admin (ibdmar_usa_wp_admin(), em inc/auth-security.php). O editor
+ * de blocos continua funcionando: ele faz as chamadas já autenticado.
+ *
+ * Até 2026-10-02 bastava estar logado, e qualquer associado enxergava na
+ * lista o identificador de quem publica (dois deles derivados do e-mail). O
+ * /users/me, com os dados da própria conta, continua para todo mundo logado.
  */
 add_filter( 'rest_endpoints', 'ibdmar_esconder_usuarios_da_api' );
 function ibdmar_esconder_usuarios_da_api( $rotas ) {
-	if ( is_user_logged_in() ) {
+	if ( ibdmar_usa_wp_admin() ) {
 		return $rotas;
 	}
 	foreach ( array_keys( $rotas ) as $rota ) {
-		if ( 0 === strpos( $rota, '/wp/v2/users' ) ) {
-			unset( $rotas[ $rota ] );
+		if ( 0 !== strpos( $rota, '/wp/v2/users' ) ) {
+			continue;
 		}
+		if ( '/wp/v2/users/me' === $rota && is_user_logged_in() ) {
+			continue;
+		}
+		unset( $rotas[ $rota ] );
 	}
 	return $rotas;
 }
@@ -70,6 +84,16 @@ add_filter( 'oembed_response_data', 'ibdmar_oembed_sem_autor' );
 function ibdmar_oembed_sem_autor( $dados ) {
 	unset( $dados['author_name'], $dados['author_url'] );
 	return $dados;
+}
+
+/**
+ * Nos feeds (/feed/ e os dos tipos de conteúdo), o autor aparece como o nome
+ * do site. O <dc:creator> mostrava o nome de exibição da conta, que é o
+ * próprio login quando ninguém o troca ("tiagozanella").
+ */
+add_filter( 'the_author', 'ibdmar_feed_sem_autor' );
+function ibdmar_feed_sem_autor( $autor ) {
+	return is_feed() ? get_bloginfo( 'name' ) : $autor;
 }
 
 /* =========================================================================
@@ -107,7 +131,8 @@ function ibdmar_sem_cabecalho_pingback( $cabecalhos ) {
  * - Strict-Transport-Security: depois da primeira visita, o navegador só
  *   acessa por HTTPS, por um ano. Vale só para este endereço (sem
  *   includeSubDomains, que afetaria outros subdomínios do ibdmar.org).
- * - Sem X-Powered-By, que mostrava a versão do PHP.
+ * - Sem X-Powered-By, que mostrava a versão do PHP (ver também
+ *   ibdmar_sem_x_powered_by(), abaixo).
  *
  * send_headers só roda nas páginas do site; o wp-admin e o wp-login.php já
  * mandam X-Frame-Options pelo próprio WordPress.
@@ -127,6 +152,19 @@ function ibdmar_cabecalhos_de_seguranca() {
 	}
 }
 
+/**
+ * X-Powered-By sai em toda requisição que passa pelo WordPress, não só nas
+ * páginas: a API (/wp-json/), o wp-admin, o admin-ajax.php e o wp-login.php
+ * não rodam send_headers, e até 2026-10-02 mostravam "PHP/8.3.33". O PHP põe
+ * esse cabeçalho ao começar a requisição; no init ainda não saiu nada.
+ */
+add_action( 'init', 'ibdmar_sem_x_powered_by', 0 );
+function ibdmar_sem_x_powered_by() {
+	if ( ! headers_sent() ) {
+		header_remove( 'X-Powered-By' );
+	}
+}
+
 /** Sem a versão do WordPress no HTML (meta generator) e nos feeds. */
 remove_action( 'wp_head', 'wp_generator' );
 add_filter( 'the_generator', '__return_empty_string' );
@@ -137,8 +175,9 @@ add_filter( 'the_generator', '__return_empty_string' );
 
 /**
  * Modelos de página que não vão para o sitemap: todo o painel
- * (page-admin-*.php), a Minha Área e a Nova Senha (que recebe a chave de
- * redefinição de senha na URL).
+ * (page-admin-*.php), a Minha Área, a Nova Senha (que recebe a chave de
+ * redefinição de senha na URL) e, desde 2026-10-02, a Esqueci a Senha (tela
+ * de serviço, sem conteúdo para buscador).
  */
 function ibdmar_modelos_privados() {
 	static $modelos = null;
@@ -146,6 +185,7 @@ function ibdmar_modelos_privados() {
 		$modelos   = array_map( 'basename', glob( get_template_directory() . '/page-admin-*.php' ) ?: array() );
 		$modelos[] = 'page-minha-area.php';
 		$modelos[] = 'page-nova-senha.php';
+		$modelos[] = 'page-esqueci-senha.php';
 	}
 	return $modelos;
 }
@@ -189,14 +229,58 @@ function ibdmar_sitemap_sem_paginas_privadas( $args, $post_type ) {
 }
 
 /**
- * noindex na Minha Área e na Nova Senha. As telas do painel já têm
- * <meta name="robots" content="noindex, nofollow"> fixo em header-blank.php.
+ * noindex na Minha Área, na Nova Senha e na Esqueci a Senha. As telas do
+ * painel já têm <meta name="robots" content="noindex, nofollow"> fixo em
+ * header-blank.php.
  */
 add_filter( 'wp_robots', 'ibdmar_noindex_paginas_privadas' );
 function ibdmar_noindex_paginas_privadas( $robots ) {
-	if ( is_page_template( array( 'page-minha-area.php', 'page-nova-senha.php' ) ) ) {
+	if ( is_page_template( array( 'page-minha-area.php', 'page-nova-senha.php', 'page-esqueci-senha.php' ) ) ) {
 		$robots['noindex']  = true;
 		$robots['nofollow'] = true;
 	}
 	return $robots;
+}
+
+/* =========================================================================
+ * 5. ASSOCIADO FORA DO WP-ADMIN
+ * ========================================================================= */
+
+/**
+ * Até 2026-10-02 o associado (papel Assinante) logado entrava no wp-admin
+ * nativo: abria o Painel do WordPress e o Perfil, onde trocava nome, e-mail e
+ * senha por fora das telas do site (sem a regra de senha do cadastro e sem
+ * atualizar o cadastro de associado) e criava senha de aplicativo. Agora o
+ * wp-admin é de quem escreve conteúdo (ibdmar_usa_wp_admin(), em
+ * inc/auth-security.php); o associado é levado para a Minha Área.
+ *
+ * admin-ajax.php e admin-post.php continuam abertos: os formulários do site
+ * (Contato, Newsletter, handlers do painel) postam para lá, e cada handler
+ * confere a própria permissão.
+ */
+add_action( 'admin_init', 'ibdmar_tirar_associado_do_wp_admin', 1 );
+function ibdmar_tirar_associado_do_wp_admin() {
+	global $pagenow;
+
+	if ( wp_doing_ajax() || 'admin-post.php' === $pagenow || ! is_user_logged_in() || ibdmar_usa_wp_admin() ) {
+		return;
+	}
+	wp_safe_redirect( ibdmar_post_login_redirect_url( get_current_user_id() ) );
+	exit;
+}
+
+/** Sem a barra preta do WordPress no topo do site para quem não usa o wp-admin. */
+add_filter( 'show_admin_bar', 'ibdmar_barra_so_para_quem_usa_wp_admin' );
+function ibdmar_barra_so_para_quem_usa_wp_admin( $mostrar ) {
+	return $mostrar && ibdmar_usa_wp_admin();
+}
+
+/**
+ * Senha de aplicativo (acesso à API sem passar pela tela de login) só para
+ * quem usa o wp-admin. Vale também para uma que já exista numa conta de
+ * associado: o WordPress recusa o acesso com ela.
+ */
+add_filter( 'wp_is_application_passwords_available_for_user', 'ibdmar_senha_de_aplicativo_so_equipe', 10, 2 );
+function ibdmar_senha_de_aplicativo_so_equipe( $disponivel, $user ) {
+	return $disponivel && $user instanceof WP_User && ibdmar_usa_wp_admin( $user->ID );
 }

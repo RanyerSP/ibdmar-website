@@ -742,7 +742,7 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
  * Configuração (opcional, em wp-config.php — NADA disto é obrigatório pra
  * pipeline funcionar, ao contrário da versão DeepL que dependia de chave):
  *   define('IBDMAR_MYMEMORY_EMAIL', 'algum@email.com'); // sobe a cota
- *       anônima de ~5.000 pra ~50.000 palavras/dia (parâmetro documentado da
+ *       anônima de 5.000 pra 50.000 caracteres/dia (parâmetro documentado da
  *       própria API — sem isso funciona igual, só com cota menor).
  *   define('IBDMAR_TRADUCAO_DESATIVADA', true); // desliga a pipeline
  *       inteira sem precisar mexer em código.
