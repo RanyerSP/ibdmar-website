@@ -786,6 +786,92 @@
 	color: var(--color-text-heading);
 }
 
+/* Minha Área — direitos do titular (LGPD Art. 18). Mesmo recuo e mesma
+   divisória da grade de dados acima, para a seção ler como continuação do
+   cartão e não como um bloco solto. */
+
+.ibdmar-minha-area__privacidade {
+	margin-top: var(--sp-32);
+	padding-top: var(--sp-32);
+	border-top: 1px solid var(--color-border-default);
+}
+
+.ibdmar-minha-area__privacidade-titulo {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-minha-area__privacidade-intro {
+	margin: 0 0 var(--sp-24);
+	color: var(--color-text-secondary);
+	font: var(--text-body-default);
+}
+
+/* O campo e o botão lado a lado no desktop, com o botão alinhado à base do
+   campo (align-items: flex-end) — sem isso ele sobe para a altura do label. */
+.ibdmar-minha-area__privacidade-form {
+	display: flex;
+	align-items: flex-end;
+	gap: var(--sp-16);
+	flex-wrap: wrap;
+}
+
+.ibdmar-minha-area__privacidade-form .ibdmar-footer__field {
+	flex: 1 1 220px;
+	margin: 0;
+}
+
+.ibdmar-minha-area__privacidade-nota {
+	margin: var(--sp-16) 0 0;
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+}
+
+.ibdmar-minha-area__privacidade-acoes {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-24);
+	flex-wrap: wrap;
+	margin-top: var(--sp-24);
+}
+
+/* Botão de texto, não de ação primária: pedir exclusão é irreversível para o
+   associado, então não deve competir visualmente com "Baixar meus dados". */
+.ibdmar-minha-area__privacidade-excluir {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--color-feedback-error);
+	font: var(--text-caption);
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.ibdmar-minha-area__privacidade-excluir:hover,
+.ibdmar-minha-area__privacidade-excluir:focus-visible {
+	text-decoration: none;
+}
+
+@media (max-width: 767px) {
+	.ibdmar-minha-area__privacidade-form .ibdmar-footer__field {
+		flex-basis: 100%;
+	}
+
+	.ibdmar-minha-area__privacidade-form .ibdmar-btn,
+	.ibdmar-minha-area__privacidade-acoes .ibdmar-btn {
+		width: 100%;
+		text-align: center;
+	}
+
+	/* Empilhado no celular: o link de exclusão fica embaixo do botão, com
+	   respiro, para não ser tocado por engano. */
+	.ibdmar-minha-area__privacidade-acoes {
+		align-items: flex-start;
+		gap: var(--sp-16);
+	}
+}
+
 .ibdmar-minha-area__logout {
 	display: inline-block;
 	margin-top: var(--sp-16);

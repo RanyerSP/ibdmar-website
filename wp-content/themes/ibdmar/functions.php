@@ -24,6 +24,7 @@ require IBDMAR_THEME_DIR . '/inc/youtube.php';
 require IBDMAR_THEME_DIR . '/inc/associado.php';
 require IBDMAR_THEME_DIR . '/inc/auth-security.php';
 require IBDMAR_THEME_DIR . '/inc/consentimento.php';
+require IBDMAR_THEME_DIR . '/inc/privacidade.php';
 require IBDMAR_THEME_DIR . '/inc/protecao-site.php';
 require IBDMAR_THEME_DIR . '/inc/polylang-integration.php';
 require IBDMAR_THEME_DIR . '/inc/setup.php';
