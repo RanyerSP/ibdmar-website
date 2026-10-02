@@ -52,6 +52,21 @@ function ibdmar_pode_usar_painel( $user_id = null ) {
 	return $user_id && user_can( $user_id, 'edit_others_posts' );
 }
 
+/**
+ * Pode usar o wp-admin nativo, a lista de usuários da API e senha de
+ * aplicativo? Colaborador para cima ('edit_posts'): são os papéis que
+ * escrevem conteúdo no WordPress. Associado (Assinante) não.
+ *
+ * Usada em inc/protecao-site.php (seção 5 e lista de usuários da API).
+ *
+ * @param int|null $user_id Usuário a checar. Padrão: o usuário logado.
+ * @return bool
+ */
+function ibdmar_usa_wp_admin( $user_id = null ) {
+	$user_id = null === $user_id ? get_current_user_id() : (int) $user_id;
+	return $user_id && user_can( $user_id, 'edit_posts' );
+}
+
 /* =========================================================================
  * 1. VALIDAÇÃO DE CPF
  * ========================================================================= */
@@ -441,12 +456,12 @@ function ibdmar_retrieve_password_message( $message, $key, $user_login, $user_da
  * automático do WP ao tentar /wp-admin/ sem sessão) é mandado pra tela com
  * a cara do site em vez de ver a tela crua do WordPress.
  *
- * Só intercepta a tela de login "normal" (sem action, ou action=login) e o
- * cadastro nativo (action=register) — logout (wp_logout_url(), usado no
- * header/sidebar), o próprio fluxo de redefinição de senha
- * (?action=lostpassword/rp, mantido de pé como rede de segurança mesmo sem
- * link nenhum apontando mais pra ele) e o popup de reautenticação em pleno
- * uso do wp-admin (?interim-login=1) continuam intocados. Não afeta
+ * Só intercepta a tela de login "normal" (sem action, ou action=login), o
+ * cadastro nativo (action=register) e o pedido de "esqueci a senha"
+ * (action=lostpassword) — logout (wp_logout_url(), usado no header/sidebar),
+ * a troca de senha com a chave do e-mail (?action=rp/resetpass, mantida de pé
+ * como rede de segurança para links antigos) e o popup de reautenticação em
+ * pleno uso do wp-admin (?interim-login=1) continuam intocados. Não afeta
  * admin-post.php/admin-ajax.php — são arquivos totalmente separados do
  * wp-login.php, os formulários do tema que postam pra lá (Contato,
  * Newsletter, todos os handlers do Administrativo) nunca passam por este
@@ -454,11 +469,23 @@ function ibdmar_retrieve_password_message( $message, $key, $user_login, $user_da
  */
 add_action( 'login_init', 'ibdmar_redireciona_login_nativo' );
 function ibdmar_redireciona_login_nativo() {
+	$acao = isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : 'login';
+
+	// "Esqueci a senha" nativo (retrievepassword é o nome antigo da mesma
+	// ação). Até 2026-10-02 continuava aberto: respondia "não existe uma conta
+	// com este nome de usuário ou endereço de e-mail", o que confirma quais
+	// e-mails têm conta, e não tinha o limite de pedidos por IP. A tela do site
+	// (page-esqueci-senha.php) faz o mesmo pedido com mensagem única e limite.
+	// Vale também para quem está logado (qualquer associado podia testar
+	// e-mails por aqui); o redirecionamento descarta um POST feito direto.
+	if ( in_array( $acao, array( 'lostpassword', 'retrievepassword' ), true ) ) {
+		wp_safe_redirect( home_url( '/esqueci-senha/' ) );
+		exit;
+	}
+
 	if ( is_user_logged_in() || ! empty( $_REQUEST['interim-login'] ) ) {
 		return;
 	}
-
-	$acao = isset( $_REQUEST['action'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['action'] ) ) : 'login';
 
 	// Cadastro nativo (só existe com "Qualquer pessoa pode se registrar"
 	// ligado em Configurações > Geral): criaria uma conta sem a confirmação

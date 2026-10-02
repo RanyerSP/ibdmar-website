@@ -50,6 +50,13 @@ fica numa função só, `ibdmar_pode_usar_painel()` em
 2026-09-29 bastava `edit_posts`, o que abria o painel também para Colaborador
 e Autor.
 
+O `wp-admin` nativo segue outra regra, `ibdmar_usa_wp_admin()` (mesmo
+arquivo): Colaborador para cima (`edit_posts`). Associado (Assinante) que abre
+o `wp-admin` vai para a Minha Área, não vê a barra do WordPress no topo do
+site, não cria senha de aplicativo e não vê a lista de usuários da API. Para
+trocar a senha, sai da conta e usa "Esqueci a senha"; para trocar o e-mail,
+fala com o IBDMar.
+
 Cada tela segue o mesmo padrão: template de listagem + template de formulário
 + handler via `admin_post_*` (com nonce), usando `get_header('blank')` /
 `get_footer('blank')` como shell e `template-parts/admin/sidebar.php` como
