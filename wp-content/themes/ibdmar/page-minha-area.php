@@ -78,7 +78,7 @@ get_template_part(
 			</div>
 
 			<?php if ( $ibdmar_comprovante ) : ?>
-				<a href="<?php echo esc_url( $ibdmar_comprovante['url'] ); ?>" class="ibdmar-btn ibdmar-btn--outline" target="_blank" rel="noopener">
+				<a href="<?php echo esc_url( ibdmar_comprovante_url( $ibdmar_comprovante ) ); ?>" class="ibdmar-btn ibdmar-btn--outline">
 					<?php esc_html_e( 'Baixar comprovante', 'ibdmar' ); ?>
 				</a>
 			<?php endif; ?>

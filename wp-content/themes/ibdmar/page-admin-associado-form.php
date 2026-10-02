@@ -141,7 +141,7 @@ get_header( 'blank' );
 						<label for="ibdmar-comprovante"><?php esc_html_e( 'Comprovante de pagamento', 'ibdmar' ); ?></label>
 						<div class="ibdmar-admin__upload">
 							<?php if ( $ibdmar_comprovante ) : ?>
-								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( $ibdmar_comprovante['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( basename( $ibdmar_comprovante['url'] ) ); ?></a></p>
+								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( ibdmar_comprovante_url( $ibdmar_comprovante ) ); ?>"><?php echo esc_html( ibdmar_comprovante_nome( $ibdmar_comprovante ) ); ?></a></p>
 							<?php else : ?>
 								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhum comprovante anexado', 'ibdmar' ); ?></span>
 							<?php endif; ?>
