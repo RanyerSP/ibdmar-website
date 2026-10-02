@@ -92,6 +92,13 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 			if ( is_wp_error( $user_id ) ) {
 				$ibdmar_cadastro_erro = __( 'Não foi possível criar a conta. Tente novamente.', 'ibdmar' );
 			} else {
+				// Prova do consentimento: data, IP e a versão dos documentos
+				// que estavam no ar neste momento. O checkbox já foi validado
+				// acima ($aceite); sem este registro, o site exigia concordar
+				// e não guardava prova de nada (Art. 8º §2º da LGPD — ver
+				// inc/consentimento.php).
+				ibdmar_registrar_aceite( $user_id, 'cadastro' );
+
 				$associado_id = wp_insert_post(
 					array(
 						'post_type'   => 'associado',
