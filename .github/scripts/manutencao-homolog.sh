@@ -120,9 +120,11 @@ travar_no_homolog() {
     echo
     echo "Pastas public_html desta conta (pra achar a do homolog):"
     ls -d "$HOME"/domains/*/public_html 2>/dev/null || echo "  (nenhuma em ~/domains/*/public_html)"
+    echo "WordPress achados até 2 níveis abaixo (subdomínio dentro de outra pasta):"
+    ls -d "$HOME"/domains/*/public_html/*/wp-includes/version.php "$HOME"/public_html/*/wp-includes/version.php 2>/dev/null | sed 's#/wp-includes/version.php##' || echo "  (nenhum)"
     if [ -r "$HOME/deploy-homolog.sh" ]; then
         echo "Linhas de rsync do ~/deploy-homolog.sh:"
-        grep -n 'rsync' "$HOME/deploy-homolog.sh" | grep -viE 'key|token|senha|password|secret' || echo "  (nenhuma)"
+        grep -n 'rsync' "$HOME/deploy-homolog.sh" | grep -viE 'key|token|senha|password|secret|ghp_|github_pat_|://[^/@ ]+@' || echo "  (nenhuma)"
     fi
     falhar "não achei o WordPress do homolog (siteurl e home = https://$HOST_HOMOLOG). Nada foi executado."
 }
@@ -186,7 +188,9 @@ diagnostico() {
     # shellcheck disable=SC2088 # é só o título
     secao "~/deploy-homolog.sh (linha com key/token/senha ocultada)"
     if [ -r "$HOME/deploy-homolog.sh" ]; then
-        awk '{ if (tolower($0) ~ /key|token|senha|password|passwd|secret/) print "# [linha " NR " ocultada]"; else print }' "$HOME/deploy-homolog.sh"
+        # Também esconde credencial embutida em URL (https://usuario:token@...)
+        # e tokens do GitHub soltos na linha.
+        awk '{ l = tolower($0); if (l ~ /key|token|senha|password|passwd|secret/ || $0 ~ /:\/\/[^\/@ ]+@/ || $0 ~ /ghp_|github_pat_|gho_/) print "# [linha " NR " ocultada]"; else print }' "$HOME/deploy-homolog.sh"
     else
         echo "  (não existe ou não dá pra ler)"
     fi
