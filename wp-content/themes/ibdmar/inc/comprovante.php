@@ -24,7 +24,9 @@
  *      na tela deixa de ser o arquivo e passa a ser /?ibdmar_comprovante=ID.
  *   2. O arquivo sai do caminho normal e vai para uploads/ibdmar-privado/,
  *      com um .htaccess que nega acesso direto — assim nem o endereço real do
- *      arquivo funciona mais.
+ *      arquivo funciona mais. Vale para o envio pelo painel e, desde
+ *      2026-10-03, também para o campo "Comprovante" da tela do associado no
+ *      wp-admin.
  *   3. O nome do arquivo ganha um prefixo aleatório, então mesmo que o
  *      .htaccess fosse ignorado por um servidor mal configurado, não há nome
  *      para adivinhar.
@@ -66,22 +68,80 @@ const IBDMAR_COMPROVANTE_SUBDIR = 'ibdmar-privado';
  * @return int ID do anexo, ou 0 se falhou.
  */
 function ibdmar_comprovante_enviar( $campo, $post_id, $rotulo ) {
-	add_filter( 'upload_dir', 'ibdmar_comprovante_upload_dir' );
-	add_filter( 'wp_handle_upload_prefilter', 'ibdmar_comprovante_nome_aleatorio' );
-
-	ibdmar_comprovante_preparar_pasta();
+	ibdmar_comprovante_desviar_upload();
 
 	$ibdmar_id = ibdmar_admin_enviar_arquivo( $campo, $post_id, $rotulo );
 
-	remove_filter( 'wp_handle_upload_prefilter', 'ibdmar_comprovante_nome_aleatorio' );
-	remove_filter( 'upload_dir', 'ibdmar_comprovante_upload_dir' );
+	ibdmar_comprovante_parar_desvio();
 
 	return $ibdmar_id;
 }
 
 /**
+ * Liga o desvio: o próximo arquivo enviado vai para a pasta privada, com nome
+ * aleatório. Usado pelo envio do painel (acima) e pelo do wp-admin (abaixo).
+ *
+ * O filtro do nome entra com prioridade PHP_INT_MAX, depois de qualquer outro
+ * filtro que mexa no arquivo. No caminho do wp-admin ele é ligado enquanto o
+ * 'wp_handle_upload_prefilter' do ACF (prioridade 20) está rodando; o
+ * WordPress inclui na mesma rodada um callback de prioridade maior adicionado
+ * assim (WP_Hook::resort_active_iterations()).
+ */
+function ibdmar_comprovante_desviar_upload() {
+	add_filter( 'upload_dir', 'ibdmar_comprovante_upload_dir' );
+	add_filter( 'wp_handle_upload_prefilter', 'ibdmar_comprovante_nome_aleatorio', PHP_INT_MAX );
+
+	ibdmar_comprovante_preparar_pasta();
+}
+
+/** Desliga o desvio de ibdmar_comprovante_desviar_upload(). */
+function ibdmar_comprovante_parar_desvio() {
+	remove_filter( 'wp_handle_upload_prefilter', 'ibdmar_comprovante_nome_aleatorio', PHP_INT_MAX );
+	remove_filter( 'upload_dir', 'ibdmar_comprovante_upload_dir' );
+}
+
+/**
+ * Comprovante enviado pelo wp-admin, no campo "Comprovante" da tela do
+ * associado (campo de arquivo do ACF).
+ *
+ * No wp-admin o ACF não passa por ibdmar_comprovante_enviar(): o arquivo sobe
+ * pela janela de Mídia do WordPress, num pedido à parte (async-upload.php), e
+ * até 2026-10-03 ia para o caminho público (uploads/2026/10/), com o nome
+ * original.
+ *
+ * O ACF chama 'acf/upload_prefilter/name=comprovante' só quando o envio vem
+ * deste campo (ele reconhece o campo pelo _acfuploader do pedido), antes de o
+ * arquivo ser gravado. O filtro é de validação e não muda o arquivo, então
+ * aqui ele só liga o mesmo desvio do painel. O desvio se desliga sozinho
+ * quando o arquivo termina de ser gravado ('wp_handle_upload'); se o envio
+ * falhar antes, ele vai até o fim do pedido, que só tem este arquivo.
+ *
+ * @param array $erros   Erros de validação do ACF até aqui.
+ * @param array $arquivo Arquivo enviado (não é alterado).
+ * @param array $campo   Campo do ACF.
+ * @return array Os mesmos erros.
+ */
+add_filter( 'acf/upload_prefilter/name=comprovante', 'ibdmar_comprovante_desviar_upload_acf', 10, 3 );
+function ibdmar_comprovante_desviar_upload_acf( $erros, $arquivo, $campo ) {
+	if ( empty( $erros ) ) {
+		ibdmar_comprovante_desviar_upload();
+		add_filter( 'wp_handle_upload', 'ibdmar_comprovante_fim_upload_acf' );
+	}
+
+	return $erros;
+}
+
+/** Filtro 'wp_handle_upload': o arquivo do wp-admin já foi gravado. */
+function ibdmar_comprovante_fim_upload_acf( $upload ) {
+	ibdmar_comprovante_parar_desvio();
+	remove_filter( 'wp_handle_upload', 'ibdmar_comprovante_fim_upload_acf' );
+
+	return $upload;
+}
+
+/**
  * Troca a subpasta do upload (normalmente /2026/10) pela pasta privada.
- * Filtro 'upload_dir' — só está ativo durante ibdmar_comprovante_enviar().
+ * Filtro 'upload_dir' — só está ativo durante o desvio (acima).
  */
 function ibdmar_comprovante_upload_dir( $dirs ) {
 	$dirs['subdir'] = '/' . IBDMAR_COMPROVANTE_SUBDIR;
