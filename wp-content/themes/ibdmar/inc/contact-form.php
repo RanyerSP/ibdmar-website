@@ -171,7 +171,7 @@ function ibdmar_avisar_mensagem_contato( $post_id, $nome, $email, $assunto, $men
 			'',
 			'--',
 			'Para responder, é só responder este e-mail: a resposta vai para o e-mail de quem escreveu.',
-			'Depois, marque a mensagem como respondida no painel (com login da equipe):',
+			'Depois, marque a mensagem como respondida no painel. O link abaixo pede o login da equipe, se precisar, e abre esta mensagem:',
 			esc_url_raw( $link ),
 		)
 	);

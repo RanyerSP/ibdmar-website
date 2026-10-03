@@ -18,7 +18,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ibdmar_dashboard_url = home_url( '/administrativo/painel/' );
+// Depois de entrar: o endereço do painel que a pessoa tentou abrir
+// (redirect_to, guardado por ibdmar_painel_exigir_login() em
+// inc/auth-security.php), se for válido, ou o Dashboard. A validação aceita
+// só /administrativo/... deste site (ibdmar_painel_destino()).
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só escolhe para onde ir depois do login; o login em si confere o nonce abaixo.
+$ibdmar_redirect_to    = isset( $_REQUEST['redirect_to'] ) && is_string( $_REQUEST['redirect_to'] ) ? wp_unslash( $_REQUEST['redirect_to'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validado na linha de baixo.
+$ibdmar_destino_valido = ibdmar_painel_destino( $ibdmar_redirect_to );
+$ibdmar_dashboard_url  = $ibdmar_destino_valido ? $ibdmar_destino_valido : home_url( '/administrativo/painel/' );
 
 if ( ibdmar_pode_usar_painel() ) {
 	wp_safe_redirect( $ibdmar_dashboard_url );
@@ -73,6 +80,9 @@ get_header( 'blank' );
 
 		<form method="post" action="">
 			<?php wp_nonce_field( 'ibdmar_admin_login', 'ibdmar_admin_login_nonce' ); ?>
+			<?php if ( $ibdmar_destino_valido ) : ?>
+				<input type="hidden" name="redirect_to" value="<?php echo esc_attr( $ibdmar_destino_valido ); ?>">
+			<?php endif; ?>
 			<div class="ibdmar-admin-login__field">
 				<label for="ibdmar-admin-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
 				<input type="text" id="ibdmar-admin-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com" required autofocus>
