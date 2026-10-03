@@ -1072,8 +1072,11 @@ if (defined('WP_CLI') && WP_CLI) {
  * Troca os links do Drupal (ibdmar.org/site/...) no conteúdo pelos daqui.
  *
  * Traz pra Mídia os arquivos do Drupal linkados no conteúdo e troca os links
- * antigos pelos endereços do WordPress. Varre o post_content de todos os posts — todos os tipos e idiomas, menos
- * revisões e lixeira. Cada arquivo de /site/sites/default/files/ é baixado uma
+ * antigos pelos endereços do WordPress. Varre o post_content dos posts de
+ * conteúdo — todos os tipos e idiomas, menos revisões, lixeira e os tipos
+ * internos que guardam dado serializado no post_content (campos do ACF,
+ * blocos e modelos do editor), onde trocar um href mudaria o tamanho da
+ * string e corromperia o registro. Cada arquivo de /site/sites/default/files/ é baixado uma
  * vez só, ou reaproveitado se já houver anexo com essa origem, e o anexo
  * guarda a origem na meta _ibdmar_drupal_arquivo. /site/node/{nid} vira o
  * post com aquele nid, no idioma do post onde o link está. Os links novos são
@@ -1102,18 +1105,19 @@ function ibdmar_cli_links_drupal($args, $assoc_args)
         ? '== EXECUTANDO — grava no banco e na Mídia =='
         : '== SIMULAÇÃO — nada é gravado (use --executar pra valer) ==');
 
-    if (!function_exists('media_handle_sideload')) {
-        require_once ABSPATH . 'wp-admin/includes/media.php';
-        require_once ABSPATH . 'wp-admin/includes/file.php';
-        require_once ABSPATH . 'wp-admin/includes/image.php';
-    }
+    // Os três, sempre: require_once não carrega duas vezes, e um plugin pode
+    // ter carregado só o media.php (download_url() está no file.php).
+    require_once ABSPATH . 'wp-admin/includes/media.php';
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+    require_once ABSPATH . 'wp-admin/includes/image.php';
 
     // Filtro largo no SQL; quem decide o que é link do Drupal é a regex de
     // ibdmar_drupal_trocar_links(). Direto no banco pra pegar todos os
-    // idiomas sem o filtro de idioma do Polylang.
+    // idiomas sem o filtro de idioma do Polylang. Ficam de fora os tipos
+    // internos com dado serializado no post_content (ver docblock).
     $ids = $wpdb->get_col($wpdb->prepare(
         "SELECT ID FROM {$wpdb->posts}
-         WHERE post_type NOT IN ('revision', 'attachment')
+         WHERE post_type NOT IN ('revision', 'attachment', 'acf-field', 'acf-field-group', 'acf-post-type', 'acf-taxonomy', 'acf-ui-options-page', 'wp_block', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'customize_changeset', 'oembed_cache', 'user_request')
            AND post_status NOT IN ('trash', 'auto-draft')
            AND post_content LIKE %s
          ORDER BY ID ASC",
