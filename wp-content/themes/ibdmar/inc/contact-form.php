@@ -7,6 +7,10 @@
  * Contra spam (2026-09-29): campo-armadilha e limite de mensagens por IP
  * (ver seção 3 de inc/auth-security.php). Antes não havia nada, e um robô
  * podia encher a caixa de mensagens do painel.
+ *
+ * Aviso por e-mail (2026-10-03): cada mensagem gravada manda um e-mail para
+ * IBDMAR_EMAIL_CONTATO (definida no mu-plugin), como o site em Drupal fazia.
+ * Antes a mensagem só ficava no painel e ninguém sabia que tinha chegado.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -72,8 +76,97 @@ function ibdmar_handle_contato_submit() {
 		update_field( 'respondida', 0, $post_id );
 	}
 
+	// Só chega aqui mensagem que passou pela armadilha e pelo limite por IP
+	// e foi gravada, então robô barrado não gera e-mail.
+	ibdmar_avisar_mensagem_contato( $post_id, $nome, $email, $assunto, $mensagem );
+
 	wp_safe_redirect( add_query_arg( 'contato', 'sucesso', $redirect ) . '#fale-conosco' );
 	exit;
 }
 add_action( 'admin_post_ibdmar_contato', 'ibdmar_handle_contato_submit' );
 add_action( 'admin_post_nopriv_ibdmar_contato', 'ibdmar_handle_contato_submit' );
+
+/**
+ * Manda para IBDMAR_EMAIL_CONTATO o aviso de uma mensagem nova, com o texto
+ * inteiro e o link para ela no painel. Responder o e-mail responde direto a
+ * quem escreveu (Reply-To). O remetente fica o padrão do WordPress, um
+ * endereço do próprio domínio do site: usar o e-mail do visitante no From
+ * faria o aviso cair no spam ou ser recusado (SPF).
+ *
+ * Os dados já chegam limpos do handler acima (sanitize_*, is_email). Mesmo
+ * assim, o que vai para cabeçalho (assunto e Reply-To) perde quebras de
+ * linha aqui, para ninguém conseguir enfiar um cabeçalho a mais.
+ *
+ * Se o envio falhar, a mensagem continua gravada e o visitante vê "enviada"
+ * normalmente; o erro só vai para o error_log.
+ */
+function ibdmar_avisar_mensagem_contato( $post_id, $nome, $email, $assunto, $mensagem ) {
+	$para = defined( 'IBDMAR_EMAIL_CONTATO' ) ? IBDMAR_EMAIL_CONTATO : '';
+	if ( ! is_email( $para ) ) {
+		error_log( 'IBDMar: aviso do Fale Conosco não enviado — IBDMAR_EMAIL_CONTATO ausente ou inválida.' );
+		return;
+	}
+
+	// sanitize_text_field troca um "<" solto por "&lt;"; num e-mail em texto
+	// puro isso apareceria literal.
+	$texto = static function ( $valor ) {
+		return wp_specialchars_decode( (string) $valor, ENT_QUOTES );
+	};
+	$linha = static function ( $valor ) use ( $texto ) {
+		return trim( preg_replace( '/[\r\n\t]+/', ' ', $texto( $valor ) ) );
+	};
+
+	$assunto_curto = $linha( $assunto );
+	if ( mb_strlen( $assunto_curto ) > 120 ) {
+		$assunto_curto = mb_substr( $assunto_curto, 0, 119 ) . '…';
+	}
+	$assunto_email = 'Nova mensagem pelo site — ' . $assunto_curto;
+
+	$headers  = array( 'Content-Type: text/plain; charset=UTF-8' );
+	$reply_to = sanitize_email( $linha( $email ) );
+	if ( $reply_to && is_email( $reply_to ) ) {
+		// Vírgula separa endereços para o wp_mail, e < > delimitam o e-mail.
+		$reply_nome = trim( preg_replace( '/[\s,;<>"]+/', ' ', $linha( $nome ) ) );
+		$headers[]  = 'Reply-To: ' . ( '' !== $reply_nome ? $reply_nome . ' <' . $reply_to . '>' : $reply_to );
+	}
+
+	$timestamp = get_post_timestamp( $post_id );
+	$link      = add_query_arg( 'post_id', $post_id, home_url( '/administrativo/mensagens/formulario/' ) );
+
+	$corpo = implode(
+		"\n",
+		array(
+			'Chegou uma mensagem nova pelo Fale Conosco do site.',
+			'',
+			'Nome: ' . $linha( $nome ),
+			'E-mail: ' . $linha( $email ),
+			'Assunto: ' . $linha( $assunto ),
+			'Data: ' . wp_date( 'd/m/Y H:i', $timestamp ? $timestamp : null ),
+			'',
+			'Mensagem:',
+			$texto( $mensagem ),
+			'',
+			'--',
+			'Para responder, é só responder este e-mail: a resposta vai para o e-mail de quem escreveu.',
+			'Depois, marque a mensagem como respondida no painel (com login da equipe):',
+			esc_url_raw( $link ),
+		)
+	);
+
+	$falha           = '';
+	$registrar_falha = static function ( $erro ) use ( &$falha ) {
+		$falha = is_wp_error( $erro ) ? $erro->get_error_message() : '';
+	};
+	add_action( 'wp_mail_failed', $registrar_falha );
+	try {
+		$enviado = wp_mail( $para, $assunto_email, $corpo, $headers );
+	} catch ( Throwable $e ) {
+		$enviado = false;
+		$falha   = $e->getMessage();
+	}
+	remove_action( 'wp_mail_failed', $registrar_falha );
+
+	if ( ! $enviado ) {
+		error_log( sprintf( 'IBDMar: aviso do Fale Conosco (mensagem %d) não foi enviado para %s%s', $post_id, $para, '' !== $falha ? ' — ' . $falha : '' ) );
+	}
+}
