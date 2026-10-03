@@ -114,7 +114,11 @@ function ibdmar_comprovante_nome_aleatorio( $arquivo ) {
  *     conteúdo da pasta não aparece. É o mesmo arquivo "vazio" que o próprio
  *     WordPress espalha pelas pastas dele.
  *
- * Roda a cada envio (não a cada visita), e não reescreve o que já existe.
+ * Roda a cada envio (não a cada visita). O index.php só é criado se faltar.
+ * O .htaccess é reescrito sempre que o conteúdo estiver diferente do
+ * esperado, não só quando falta: um arquivo editado à mão, cortado ou de uma
+ * versão antiga destas regras deixaria a pasta aberta sem ninguém perceber,
+ * porque a proteção é o conteúdo dele, não o fato de existir.
  */
 function ibdmar_comprovante_preparar_pasta() {
 	// false: não criar a pasta do mês — a pasta que interessa é a nossa, e o
@@ -131,19 +135,21 @@ function ibdmar_comprovante_preparar_pasta() {
 		return;
 	}
 
-	$ibdmar_htaccess = $ibdmar_pasta . '/.htaccess';
-	if ( ! file_exists( $ibdmar_htaccess ) ) {
-		$ibdmar_regras = "# Gerado pelo tema IBDMAR — ver inc/comprovante.php.\n"
-			. "# Nada nesta pasta pode ser baixado direto: os comprovantes saem\n"
-			. "# só pelo PHP, que confere quem está pedindo.\n"
-			. "<IfModule mod_authz_core.c>\n"
-			. "\tRequire all denied\n"
-			. "</IfModule>\n"
-			. "<IfModule !mod_authz_core.c>\n"
-			. "\tOrder allow,deny\n"
-			. "\tDeny from all\n"
-			. "</IfModule>\n";
+	$ibdmar_regras = "# Gerado pelo tema IBDMAR — ver inc/comprovante.php.\n"
+		. "# Nada nesta pasta pode ser baixado direto: os comprovantes saem\n"
+		. "# só pelo PHP, que confere quem está pedindo.\n"
+		. "<IfModule mod_authz_core.c>\n"
+		. "\tRequire all denied\n"
+		. "</IfModule>\n"
+		. "<IfModule !mod_authz_core.c>\n"
+		. "\tOrder allow,deny\n"
+		. "\tDeny from all\n"
+		. "</IfModule>\n";
 
+	$ibdmar_htaccess = $ibdmar_pasta . '/.htaccess';
+	$ibdmar_atual    = file_exists( $ibdmar_htaccess ) ? file_get_contents( $ibdmar_htaccess ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- arquivo local.
+
+	if ( $ibdmar_atual !== $ibdmar_regras ) {
 		file_put_contents( $ibdmar_htaccess, $ibdmar_regras ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- arquivo de configuração local, sem WP_Filesystem disponível fora do wp-admin.
 	}
 
