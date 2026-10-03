@@ -771,12 +771,13 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
  * ticket "Traduz X" e rodar um script manual toda vez que conteúdo novo é
  * publicado (ver IDM-75, IDM-105, IDM-106: mesmo padrão, feito à mão).
  *
- * Cobre todo post_type que o Polylang já trata como traduzível — lê a lista
- * em tempo real via pll_get_post_types(), a mesma fonte única já mantida
- * pelo tema (inc/polylang-integration.php, filtro pll_get_post_types). Não
- * precisa conhecer os CPTs do tema nem duplicar essa lista aqui: se amanhã
- * alguém registrar um CPT novo e marcá-lo traduzível do jeito que o projeto
- * já faz hoje, esta pipeline passa a cobri-lo sem mudança de código.
+ * Cobre todo post_type que o Polylang já trata como traduzível — pergunta
+ * em tempo real via pll_is_translated_post_type(), que segue a fonte única
+ * já mantida pelo tema (inc/polylang-integration.php, filtro
+ * pll_get_post_types). Não precisa conhecer os CPTs do tema nem duplicar
+ * essa lista aqui: se amanhã alguém registrar um CPT novo e marcá-lo
+ * traduzível do jeito que o projeto já faz hoje, esta pipeline passa a
+ * cobri-lo sem mudança de código.
  *
  * 2026-09-13: trocado de DeepL pra MyMemory (api.mymemory.translated.net) —
  * Marcelo não quis ceder cartão de crédito, exigido pelo DeepL até no plano
@@ -856,8 +857,10 @@ function ibdmar_campos_acf_traduziveis($post_type)
     return $mapa[$post_type] ?? [];
 }
 
-// Prioridade 20: deixa o próprio Polylang (que atribui idioma default a post
-// novo nesse mesmo hook) rodar primeiro.
+// O Polylang atribui o idioma no save_post, que roda DEPOIS deste gancho.
+// Por isso um post inserido direto como 'publish' (REST, wp post create)
+// ainda não tem idioma aqui e não é agendado; os formulários do painel
+// inserem como rascunho, definem o idioma e só então publicam (PR #6).
 add_action('transition_post_status', 'ibdmar_traduzir_ao_publicar', 20, 3);
 
 function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
@@ -870,12 +873,17 @@ function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
         return;
     }
 
-    if (!function_exists('pll_get_post_types') || !function_exists('pll_get_post_language')) {
+    if (!function_exists('pll_is_translated_post_type') || !function_exists('pll_get_post_language')) {
         return; // Polylang não está ativo neste ambiente.
     }
 
-    $tipos_traduziveis = pll_get_post_types(['fields' => 'names']);
-    if (!in_array($post->post_type, $tipos_traduziveis, true)) {
+    // Até 2026-10-03 esta checagem usava pll_get_post_types(), que não
+    // existe na API do Polylang (é só o nome do filtro; o homolog roda a
+    // 3.8.10). O function_exists() acima dava false e a função saía sem
+    // agendar nada: publicar nunca disparou a tradução. O que foi traduzido
+    // até aqui passou pelo retry diário (posts marcados) ou pelo "Traduzir
+    // agora".
+    if (!pll_is_translated_post_type($post->post_type)) {
         return;
     }
 
@@ -883,12 +891,39 @@ function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
         return; // só traduz a partir do idioma de origem — evita reprocessar as próprias traduções geradas.
     }
 
+    // Um minuto de folga: os formulários do painel publicam primeiro e só
+    // depois gravam resumo, categoria e capa (inc/admin-noticias.php,
+    // admin-podcast.php). Agendado para time(), qualquer visita nesse meio
+    // tempo dispararia o WP-Cron e a tradução copiaria um original ainda sem
+    // capa nem resumo.
     if (!wp_next_scheduled('ibdmar_evento_traduzir_post', [$post->ID])) {
-        wp_schedule_single_event(time(), 'ibdmar_evento_traduzir_post', [$post->ID]);
+        wp_schedule_single_event(time() + MINUTE_IN_SECONDS, 'ibdmar_evento_traduzir_post', [$post->ID]);
     }
 }
 
-add_action('ibdmar_evento_traduzir_post', 'ibdmar_executar_traducao_agendada');
+add_action('ibdmar_evento_traduzir_post', 'ibdmar_executar_traducao_automatica');
+
+/**
+ * Porta de entrada dos dois caminhos automáticos (publicar e retry diário):
+ * aplica as mesmas exclusões do `wp ibdmar traducao enfileirar` — conteúdo
+ * de teste, episódio de podcast (IDM-114) e telas do painel/conta — antes de
+ * chamar a API. A checagem fica aqui, na hora de rodar, e não no gancho de
+ * publicar, porque o painel só grava o termo 'podcast' depois de publicar.
+ *
+ * O "Traduzir agora" chama ibdmar_executar_traducao_agendada() direto, de
+ * propósito: é uma escolha de quem clicou e vale para qualquer post.
+ */
+function ibdmar_executar_traducao_automatica($post_id)
+{
+    $post = get_post($post_id);
+
+    if ($post && '' !== ibdmar_traducao_motivo_exclusao($post)) {
+        delete_post_meta($post_id, '_ibdmar_traducao_pendente');
+        return;
+    }
+
+    ibdmar_executar_traducao_agendada($post_id);
+}
 
 /**
  * Retry diário pra traduções que ficaram pendentes — hoje só acontecem de
@@ -925,7 +960,7 @@ function ibdmar_retry_traducoes_pendentes()
     ]);
 
     foreach ($posts_pendentes as $post_id) {
-        ibdmar_executar_traducao_agendada($post_id);
+        ibdmar_executar_traducao_automatica($post_id);
     }
 }
 
@@ -945,6 +980,23 @@ function ibdmar_executar_traducao_agendada($post_id)
 
     $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post_id) : [];
     $grupo[IBDMAR_TRANSLATE_SOURCE_LANG] = $post_id;
+
+    // Marca ANTES de chamar a API, com os idiomas que vão ser tentados; o
+    // fim desta função atualiza ou apaga a marca. Assim, se a rodada for
+    // cortada no meio (um post longo vira dezenas de chamadas), o post
+    // continua na fila do retry diário. Muito provavelmente foi um corte
+    // desses, somado ao código de antes do PR #22 (que apagava a marca a cada
+    // idioma traduzido), que tirou da fila as notícias 293 (ES/FR) e 295 (FR)
+    // em 28 e 30/09, sem registro de falha. Sem esta marca prévia, um post
+    // recém-publicado (que ainda não tem marca) cairia no mesmo buraco mesmo
+    // com o código atual.
+    $idiomas_sem_traducao = array_filter(IBDMAR_TRANSLATE_TARGET_LANGS, function ($idioma) use ($grupo) {
+        return empty($grupo[$idioma]);
+    });
+    if ($idiomas_sem_traducao) {
+        update_post_meta($post_id, '_ibdmar_traducao_pendente', implode(', ', $idiomas_sem_traducao));
+    }
+
     $faltando = [];
 
     foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
@@ -987,12 +1039,19 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
         return null;
     }
 
+    // Mesma data do original. Sem post_date, o WordPress usa a hora em que
+    // a tradução rodou: em 03/10 o /en/ listava notícias de 2024 e 2025
+    // vindas do Drupal como as mais recentes, porque foram as últimas a
+    // passar pela fila. As que já nasceram assim são corrigidas com
+    // `wp ibdmar traducao corrigir-datas` (mais abaixo).
     $novo_post_id = wp_insert_post([
         'post_type' => $post_original->post_type,
         'post_title' => $titulo_traduzido,
         'post_content' => $conteudo_traduzido,
         'post_status' => 'publish',
         'post_author' => $post_original->post_author,
+        'post_date' => $post_original->post_date,
+        'post_date_gmt' => $post_original->post_date_gmt,
     ], true);
 
     if (is_wp_error($novo_post_id)) {
@@ -1250,6 +1309,418 @@ function ibdmar_handle_traduzir_agora()
 
     wp_safe_redirect(wp_get_referer() ?: admin_url('edit.php?post_type=' . $post->post_type));
     exit;
+}
+
+/**
+ * Comandos WP-CLI de manutenção da tradução automática, rodados à mão via
+ * SSH depois do deploy:
+ *
+ *   wp ibdmar traducao corrigir-datas [--executar] [--incluir-humanas]
+ *   wp ibdmar traducao enfileirar [--executar] [--post_type=<tipos>] [--excluir=<ids>]
+ *
+ * Sem --executar os dois só mostram o que fariam. Podem rodar quantas vezes
+ * for preciso: o que já está certo é pulado. Nenhum chama a API de tradução —
+ * o `enfileirar` só põe na fila, e quem traduz é o retry diário.
+ */
+if (defined('WP_CLI') && WP_CLI) {
+    WP_CLI::add_command('ibdmar traducao corrigir-datas', 'ibdmar_cli_traducao_corrigir_datas', [
+        'shortdesc' => 'Copia a data do original em português para as traduções que nasceram com a data do dia em que foram traduzidas.',
+        'synopsis' => [
+            [
+                'type' => 'flag',
+                'name' => 'executar',
+                'optional' => true,
+                'description' => 'Grava as datas. Sem esta flag, só mostra o que mudaria.',
+            ],
+            [
+                'type' => 'flag',
+                'name' => 'incluir-humanas',
+                'optional' => true,
+                'description' => 'Alinha também as traduções feitas à mão (sem a marca _ibdmar_auto_traduzido), que por padrão ficam como estão.',
+            ],
+        ],
+    ]);
+
+    WP_CLI::add_command('ibdmar traducao enfileirar', 'ibdmar_cli_traducao_enfileirar', [
+        'shortdesc' => 'Põe na fila do retry diário os posts em português publicados antes da tradução automática que ainda não têm todos os idiomas.',
+        'synopsis' => [
+            [
+                'type' => 'flag',
+                'name' => 'executar',
+                'optional' => true,
+                'description' => 'Grava a marca de pendência. Sem esta flag, só mostra a lista e a estimativa de cota.',
+            ],
+            [
+                'type' => 'assoc',
+                'name' => 'post_type',
+                'optional' => true,
+                'description' => 'Só estes tipos, separados por vírgula (ex.: noticia,diretoria).',
+            ],
+            [
+                'type' => 'assoc',
+                'name' => 'excluir',
+                'optional' => true,
+                'description' => 'IDs para deixar fora da fila, separados por vírgula.',
+            ],
+        ],
+    ]);
+}
+
+/**
+ * Tipos que a pipeline traduz (mesma checagem, pll_is_translated_post_type()),
+ * só os públicos, como na tela Auditoria de Tradução: fica de fora o que o
+ * WordPress usa por dentro (bloco reutilizável, menu de navegação) e, por
+ * garantia, CPT privado como associado ou mensagem de contato, se um dia
+ * for marcado traduzível.
+ */
+function ibdmar_traducao_tipos_publicos()
+{
+    $tipos = [];
+
+    foreach (get_post_types(['public' => true], 'names') as $tipo) {
+        if ('attachment' !== $tipo && pll_is_translated_post_type($tipo)) {
+            $tipos[] = $tipo;
+        }
+    }
+
+    return $tipos;
+}
+
+/**
+ * Por que um post em português fica FORA da tradução automática — da fila do
+ * `enfileirar` e dos disparos de publicar e do retry diário (ver
+ * ibdmar_executar_traducao_automatica()). String vazia quando entra:
+ *   - título com "[TESTE]": conteúdo de teste;
+ *   - episódio do podcast Ao Mar! (publicacao do tipo podcast): decisão do
+ *     Ranyer na IDM-114 — o áudio é em português, e as 33 descrições longas
+ *     gastariam a cota da MyMemory por dias, atrasando as notícias. A página
+ *     do podcast (page-podcast.php) também, porque lista só episódios do
+ *     idioma atual;
+ *   - telas do painel /administrativo/ e de conta (entrar, cadastro, minha
+ *     área, esqueci a senha, nova senha): são telas do sistema, o que
+ *     aparece nelas vem do modelo do tema. Reconhecidas pelo modelo de
+ *     página ou pela página-mãe "administrativo", não por ID.
+ */
+function ibdmar_traducao_motivo_exclusao($post)
+{
+    if (false !== stripos($post->post_title, '[TESTE]')) {
+        return 'conteúdo de teste';
+    }
+
+    if ('publicacao' === $post->post_type && has_term('podcast', 'tipo_publicacao', $post)) {
+        return 'episódio de podcast, IDM-114';
+    }
+
+    if ('page' === $post->post_type) {
+        // Modelo escolhido na página ou, sem ele, o page-{slug}.php que o
+        // WordPress usaria pela hierarquia de templates.
+        $modelo = get_page_template_slug($post) ?: 'page-' . $post->post_name . '.php';
+        $modelos_de_conta = ['page-login.php', 'page-cadastro.php', 'page-minha-area.php', 'page-esqueci-senha.php', 'page-nova-senha.php'];
+
+        if (0 === strpos($modelo, 'page-admin-') || in_array($modelo, $modelos_de_conta, true)) {
+            return 'tela do sistema';
+        }
+
+        // A página lista os episódios do idioma atual (page-podcast.php), e
+        // eles ficam só em PT (IDM-114): traduzida, /en/podcast/ sairia vazia.
+        if ('page-podcast.php' === $modelo) {
+            return 'página do podcast, IDM-114';
+        }
+
+        foreach (array_merge([$post->ID], get_post_ancestors($post)) as $id_pagina) {
+            if ('administrativo' === get_post_field('post_name', $id_pagina)) {
+                return 'tela do sistema';
+            }
+        }
+    }
+
+    return '';
+}
+
+/**
+ * Caracteres que a MyMemory vai cobrar para traduzir o post para UM idioma:
+ * título, texto e campos ACF traduzíveis, sem HTML. É uma estimativa (a
+ * conta real depende de como o texto é picado), mas basta para saber
+ * quantos dias de cota a fila leva.
+ */
+function ibdmar_traducao_estimar_caracteres($post)
+{
+    $textos = [$post->post_title, $post->post_content];
+    foreach (ibdmar_campos_acf_traduziveis($post->post_type) as $campo) {
+        $valor = get_post_meta($post->ID, $campo, true);
+        if (is_string($valor)) {
+            $textos[] = $valor;
+        }
+    }
+
+    $total = 0;
+    foreach ($textos as $texto) {
+        $limpo = html_entity_decode(wp_strip_all_tags($texto), ENT_QUOTES, 'UTF-8');
+        $total += mb_strlen(trim(preg_replace('/\s+/u', ' ', $limpo)), 'UTF-8');
+    }
+
+    return $total;
+}
+
+function ibdmar_cli_traducao_exigir_polylang()
+{
+    if (!function_exists('pll_is_translated_post_type') || !function_exists('pll_get_post_language') || !function_exists('pll_get_post_translations')) {
+        WP_CLI::error('Polylang não está ativo neste site.');
+    }
+}
+
+function ibdmar_cli_traducao_titulo($post)
+{
+    return mb_strimwidth(html_entity_decode($post->post_title, ENT_QUOTES, 'UTF-8'), 0, 60, '…', 'UTF-8');
+}
+
+/**
+ * `wp ibdmar traducao corrigir-datas`: para cada tradução (en/es/fr) com
+ * data diferente do original em português, copia post_date e post_date_gmt
+ * do original. Por padrão só mexe nas criadas pela tradução automática
+ * (_ibdmar_auto_traduzido), as que nasceram com a data errada; as feitas à
+ * mão (as do Drupal, as de agosto) mantêm a data que têm, a não ser com
+ * --incluir-humanas.
+ *
+ * Grava direto nas duas colunas, sem wp_update_post(): não dispara os
+ * ganchos de salvar (nem a sincronização do Polylang entre as traduções do
+ * grupo) e não muda a data de modificação.
+ */
+function ibdmar_cli_traducao_corrigir_datas($args, $assoc_args)
+{
+    global $wpdb;
+
+    ibdmar_cli_traducao_exigir_polylang();
+
+    $executar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'executar', false);
+    $incluir_humanas = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'incluir-humanas', false);
+
+    $tipos = ibdmar_traducao_tipos_publicos();
+    if (!$tipos) {
+        WP_CLI::error('Nenhum tipo de post traduzível encontrado.');
+    }
+
+    $ids = get_posts([
+        'post_type' => $tipos,
+        'post_status' => 'publish',
+        'lang' => '', // todos os idiomas; o idioma é checado um a um abaixo.
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'orderby' => 'ID',
+        'order' => 'ASC',
+    ]);
+
+    $alteradas = 0;
+    $ja_certas = 0;
+    $humanas_mantidas = [];
+
+    foreach ($ids as $id) {
+        if (!in_array(pll_get_post_language($id), IBDMAR_TRANSLATE_TARGET_LANGS, true)) {
+            continue;
+        }
+
+        $id_original = (int) pll_get_post($id, IBDMAR_TRANSLATE_SOURCE_LANG);
+        $original = $id_original && $id_original !== (int) $id ? get_post($id_original) : null;
+        if (!$original || '0000-00-00 00:00:00' === $original->post_date_gmt) {
+            continue; // tradução sem original em português ligado (ex.: a #284, só em inglês no Drupal).
+        }
+
+        $traducao = get_post($id);
+        if ($traducao->post_date === $original->post_date && $traducao->post_date_gmt === $original->post_date_gmt) {
+            $ja_certas++;
+            continue;
+        }
+
+        if (!$incluir_humanas && !get_post_meta($id, '_ibdmar_auto_traduzido', true)) {
+            $humanas_mantidas[] = '#' . $id;
+            continue;
+        }
+
+        WP_CLI::log(sprintf(
+            '#%d %s (%s): %s -> %s, do original #%d "%s"',
+            $id,
+            pll_get_post_language($id),
+            $traducao->post_type,
+            $traducao->post_date,
+            $original->post_date,
+            $original->ID,
+            ibdmar_cli_traducao_titulo($original)
+        ));
+
+        if ($executar) {
+            $gravou = $wpdb->update(
+                $wpdb->posts,
+                ['post_date' => $original->post_date, 'post_date_gmt' => $original->post_date_gmt],
+                ['ID' => $id]
+            );
+            if (false === $gravou) {
+                WP_CLI::warning("#{$id}: não gravou ({$wpdb->last_error}).");
+                continue;
+            }
+            clean_post_cache($id);
+        }
+
+        $alteradas++;
+    }
+
+    WP_CLI::log('');
+    WP_CLI::log(sprintf('%d tradução(ões) já com a data do original.', $ja_certas));
+    if ($humanas_mantidas) {
+        WP_CLI::log(sprintf(
+            '%d tradução(ões) feita(s) à mão com data diferente, mantida(s): %s. Use --incluir-humanas para alinhar também.',
+            count($humanas_mantidas),
+            implode(', ', $humanas_mantidas)
+        ));
+    }
+
+    if ($executar) {
+        WP_CLI::success(sprintf('%d tradução(ões) com a data corrigida.', $alteradas));
+    } else {
+        WP_CLI::log(sprintf('SIMULAÇÃO: %d tradução(ões) teriam a data corrigida. Rode de novo com --executar para gravar.', $alteradas));
+    }
+}
+
+/**
+ * `wp ibdmar traducao enfileirar`: o retry diário só traduz post com a meta
+ * _ibdmar_traducao_pendente, e quem grava essa meta é a própria pipeline,
+ * ao traduzir. O que foi publicado antes dela (agosto até 11/09), ou com o
+ * gancho de publicar quebrado (ver ibdmar_traduzir_ao_publicar()), nunca
+ * recebeu a marca e nunca é traduzido. Este comando grava a marca, no mesmo
+ * formato da pipeline (os idiomas que faltam, ex.: "en, es, fr"), em todo
+ * post em português publicado de tipo traduzível que esteja sem algum
+ * idioma, menos o que ibdmar_traducao_motivo_exclusao() deixa de fora.
+ * Post que já tem a marca fica como está.
+ */
+function ibdmar_cli_traducao_enfileirar($args, $assoc_args)
+{
+    ibdmar_cli_traducao_exigir_polylang();
+
+    $executar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'executar', false);
+
+    $tipos = ibdmar_traducao_tipos_publicos();
+    if (!empty($assoc_args['post_type'])) {
+        $pedidos = array_values(array_filter(array_map('trim', explode(',', $assoc_args['post_type']))));
+        $invalidos = array_diff($pedidos, $tipos);
+        if ($invalidos) {
+            WP_CLI::error('A tradução automática não cobre: ' . implode(', ', $invalidos) . '. Tipos válidos: ' . implode(', ', $tipos) . '.');
+        }
+        $tipos = $pedidos;
+    }
+    if (!$tipos) {
+        WP_CLI::error('Nenhum tipo de post traduzível encontrado.');
+    }
+
+    $excluir = array_filter(array_map('intval', explode(',', (string) ($assoc_args['excluir'] ?? ''))));
+
+    if (defined('IBDMAR_TRADUCAO_DESATIVADA') && IBDMAR_TRADUCAO_DESATIVADA) {
+        WP_CLI::warning('IBDMAR_TRADUCAO_DESATIVADA está ligada: o retry diário não roda, e os posts marcados ficam esperando até religar.');
+    }
+
+    $ids = get_posts([
+        'post_type' => $tipos,
+        'post_status' => 'publish',
+        'lang' => '', // todos os idiomas; o idioma é checado um a um abaixo.
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'orderby' => 'date',
+        'order' => 'DESC', // a mesma ordem em que o retry diário percorre a fila.
+    ]);
+
+    $por_tipo = [];
+    $fora = [];
+
+    foreach ($ids as $id) {
+        if (pll_get_post_language($id) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+            continue;
+        }
+
+        $grupo = pll_get_post_translations($id);
+        $faltando = array_values(array_filter(IBDMAR_TRANSLATE_TARGET_LANGS, function ($idioma) use ($grupo) {
+            return empty($grupo[$idioma]);
+        }));
+        if (!$faltando) {
+            continue;
+        }
+
+        $post = get_post($id);
+        $motivo = in_array((int) $id, $excluir, true) ? 'pedido em --excluir' : ibdmar_traducao_motivo_exclusao($post);
+        if ($motivo) {
+            // Este comando não tira ninguém da fila: se já tinha a marca
+            // (do import do Drupal, por exemplo), o retry vai traduzir.
+            $fora[$motivo][] = '#' . $id . (metadata_exists('post', $id, '_ibdmar_traducao_pendente') ? ' (já estava na fila e continua)' : '');
+            continue;
+        }
+
+        $por_tipo[$post->post_type][] = [
+            'post' => $post,
+            'faltando' => $faltando,
+            'caracteres' => ibdmar_traducao_estimar_caracteres($post) * count($faltando),
+            'na_fila' => metadata_exists('post', $id, '_ibdmar_traducao_pendente'),
+        ];
+    }
+
+    $formatar = function ($numero) {
+        return number_format($numero, 0, ',', '.');
+    };
+
+    $marcar = ['posts' => 0, 'caracteres' => 0];
+    $na_fila = ['posts' => 0, 'caracteres' => 0];
+
+    ksort($por_tipo);
+    foreach ($por_tipo as $tipo => $itens) {
+        $caracteres_tipo = array_sum(array_column($itens, 'caracteres'));
+        WP_CLI::log(sprintf('== %s: %d post(s), ~%s caracteres', $tipo, count($itens), $formatar($caracteres_tipo)));
+
+        foreach ($itens as $item) {
+            $post = $item['post'];
+            WP_CLI::log(sprintf(
+                '  %-8s #%-5d %s  faltam %-10s ~%s car.  %s',
+                $item['na_fila'] ? 'na fila' : 'marcar',
+                $post->ID,
+                substr($post->post_date, 0, 10),
+                implode(', ', $item['faltando']),
+                $formatar($item['caracteres']),
+                ibdmar_cli_traducao_titulo($post)
+            ));
+
+            if ($item['na_fila']) {
+                $na_fila['posts']++;
+                $na_fila['caracteres'] += $item['caracteres'];
+                continue;
+            }
+
+            if ($executar) {
+                update_post_meta($post->ID, '_ibdmar_traducao_pendente', implode(', ', $item['faltando']));
+            }
+            $marcar['posts']++;
+            $marcar['caracteres'] += $item['caracteres'];
+        }
+    }
+
+    WP_CLI::log('');
+    foreach ($fora as $motivo => $lista) {
+        WP_CLI::log(sprintf('Fora da fila (%s): %d — %s', $motivo, count($lista), implode(', ', $lista)));
+    }
+
+    // Cota da MyMemory: 5.000 caracteres por dia sem e-mail, 50.000 com
+    // IBDMAR_MYMEMORY_EMAIL (ver o comentário do início desta seção). É uma
+    // cota só para os três idiomas juntos.
+    $total = $marcar['caracteres'] + $na_fila['caracteres'];
+    $com_email = defined('IBDMAR_MYMEMORY_EMAIL') && IBDMAR_MYMEMORY_EMAIL;
+    WP_CLI::log(sprintf('Já na fila antes deste comando: %d post(s), ~%s caracteres.', $na_fila['posts'], $formatar($na_fila['caracteres'])));
+    WP_CLI::log(sprintf(
+        'Fila inteira: ~%s caracteres, cerca de %d dia(s) com a cota sem e-mail (5.000/dia) ou %d com IBDMAR_MYMEMORY_EMAIL (50.000/dia). Hoje: %s.',
+        $formatar($total),
+        (int) ceil($total / 5000),
+        (int) ceil($total / 50000),
+        $com_email ? 'com e-mail' : 'sem e-mail'
+    ));
+
+    if ($executar) {
+        WP_CLI::success(sprintf('%d post(s) marcados para tradução, ~%s caracteres.', $marcar['posts'], $formatar($marcar['caracteres'])));
+    } else {
+        WP_CLI::log(sprintf('SIMULAÇÃO: %d post(s) seriam marcados, ~%s caracteres. Rode de novo com --executar para gravar.', $marcar['posts'], $formatar($marcar['caracteres'])));
+    }
 }
 
 /**
