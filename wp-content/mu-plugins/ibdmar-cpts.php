@@ -245,6 +245,25 @@ add_action('init', function () {
         'menu_icon' => 'dashicons-id-alt',
         'supports' => ['title', 'thumbnail'],
         'has_archive' => false,
+        // 2026-10-02: controle de acesso explícito, igual ao que
+        // 'assinante_newsletter' já faz abaixo. 'public' => false esconde o
+        // CPT do site e da REST API, mas NÃO governa o /wp-admin/: com
+        // 'show_ui' => true o menu "Associados" aparece para qualquer papel
+        // com 'edit_posts' (Colaborador e Autor, inclusive), e sem
+        // 'map_meta_cap' a permissão de abrir um cadastro específico fica no
+        // mapeamento padrão do WordPress em vez de numa regra nossa.
+        // 'map_meta_cap' => true faz o WP conferir autoria/capacidade a cada
+        // post; 'create_posts' => 'do_not_allow' tira o "+ Adicionar", que
+        // nunca deveria existir aqui (um associado só nasce pelo cadastro
+        // público, que precisa de um usuário WP vinculado — ver
+        // page-cadastro.php e inc/admin-associados.php). Não afeta o painel
+        // nem o cadastro: wp_insert_post()/wp_update_post() são chamadas
+        // diretas, que não passam por capacidade, e as telas do painel já
+        // exigem ibdmar_pode_usar_painel() ('edit_others_posts').
+        'capabilities' => [
+            'create_posts' => 'do_not_allow',
+        ],
+        'map_meta_cap' => true,
     ]);
 
     // Adicionado por Claude a pedido do Ranyer, 2026-08-12: o frontend já

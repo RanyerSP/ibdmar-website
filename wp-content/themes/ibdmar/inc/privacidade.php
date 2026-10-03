@@ -1,0 +1,739 @@
+<?php
+/**
+ * Direitos do titular dos dados — LGPD Art. 18 (2026-10-02).
+ *
+ * O PROBLEMA QUE ISSO RESOLVE
+ *
+ * O Art. 18 dá a qualquer pessoa o direito de saber o que o IBDMAR guarda
+ * sobre ela, de corrigir o que está errado, de levar os dados embora num
+ * formato que outro sistema leia, e de pedir que sejam apagados. Nada disso
+ * existia: não havia como exportar, corrigir nem excluir.
+ *
+ * O WordPress já tem as ferramentas para isso em Ferramentas > Privacidade
+ * (Exportar/Apagar dados pessoais) — mas elas só sabem o que os plugins e o
+ * tema CONTAM a elas, por dois ganchos. Sem o que este arquivo registra, um
+ * pedido de exportação saía com o e-mail e o nome da conta e mais nada: sem
+ * CPF, sem telefone, sem as mensagens do Fale Conosco, sem a newsletter, sem
+ * o registro de consentimento. Pior que não ter ferramenta: ter uma que
+ * responde "é só isso" quando não é.
+ *
+ * ORGANIZAÇÃO
+ *
+ *   1. O que o site guarda sobre uma pessoa — uma função por fonte de dados,
+ *      todas devolvendo a mesma forma. Fonte única: as ferramentas do
+ *      WordPress (seção 2) e o autoatendimento da Minha Área (seção 3) leem
+ *      daqui, então nenhuma das duas pode ficar desatualizada em relação à
+ *      outra.
+ *   2. Exportar e apagar pelo wp-admin (o caminho que a equipe usa quando
+ *      alguém pede por e-mail ou por escrito).
+ *   3. Autoatendimento na Minha Área: baixar os próprios dados, corrigir o
+ *      telefone e pedir a exclusão.
+ *
+ * A BUSCA É SEMPRE PELO E-MAIL porque é assim que os ganchos do WordPress
+ * funcionam (o titular é identificado pelo endereço), e porque as mensagens
+ * do Fale Conosco e a newsletter não têm conta vinculada — só o e-mail.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/* =========================================================================
+ * 1. O QUE O SITE GUARDA SOBRE UMA PESSOA
+ *
+ * Cada função devolve um "grupo", nesta forma:
+ *
+ *   array(
+ *     'id'        => 'ibdmar_associado',       // identificador técnico
+ *     'label'     => 'Cadastro de associado',  // título na tela/arquivo
+ *     'registros' => array(
+ *       array(
+ *         'item_id' => 'ibdmar-associado-7',   // um registro concreto
+ *         'campos'  => array( 'CPF' => '000.000.000-00', ... ),
+ *       ),
+ *     ),
+ *   )
+ *
+ * Grupo sem registros é devolvido com 'registros' vazio (e descartado por
+ * quem monta a saída), para a lista de grupos ser sempre a mesma.
+ * ========================================================================= */
+
+/**
+ * Todos os grupos de uma pessoa, de uma vez.
+ *
+ * @param string $email   E-mail do titular.
+ * @param int    $user_id Conta WP, se já conhecida (evita buscar de novo).
+ * @return array Lista de grupos, só os que têm registros.
+ */
+function ibdmar_privacidade_grupos( $email, $user_id = 0 ) {
+	$ibdmar_email = sanitize_email( $email );
+
+	if ( ! $user_id ) {
+		$ibdmar_user = $ibdmar_email ? get_user_by( 'email', $ibdmar_email ) : false;
+		$user_id     = $ibdmar_user ? (int) $ibdmar_user->ID : 0;
+	}
+
+	$ibdmar_grupos = array(
+		ibdmar_privacidade_grupo_conta( $user_id ),
+		ibdmar_privacidade_grupo_associado( $user_id ),
+		ibdmar_privacidade_grupo_aceite( $user_id ),
+		ibdmar_privacidade_grupo_mensagens( $ibdmar_email ),
+		ibdmar_privacidade_grupo_newsletter( $ibdmar_email ),
+	);
+
+	return array_values(
+		array_filter(
+			$ibdmar_grupos,
+			function ( $ibdmar_grupo ) {
+				return ! empty( $ibdmar_grupo['registros'] );
+			}
+		)
+	);
+}
+
+/**
+ * Monta um grupo. Só para não repetir a estrutura em cada função abaixo.
+ */
+function ibdmar_privacidade_grupo( $id, $label, $registros = array() ) {
+	return array(
+		'id'        => $id,
+		'label'     => $label,
+		'registros' => $registros,
+	);
+}
+
+/** Dados da conta de acesso. */
+function ibdmar_privacidade_grupo_conta( $user_id ) {
+	$ibdmar_grupo = ibdmar_privacidade_grupo( 'ibdmar_conta', __( 'Conta de acesso', 'ibdmar' ) );
+	$ibdmar_user  = $user_id ? get_userdata( $user_id ) : false;
+
+	if ( ! $ibdmar_user ) {
+		return $ibdmar_grupo;
+	}
+
+	$ibdmar_grupo['registros'][] = array(
+		'item_id' => 'ibdmar-conta-' . $user_id,
+		'campos'  => array(
+			__( 'Nome', 'ibdmar' )          => $ibdmar_user->display_name,
+			__( 'E-mail', 'ibdmar' )        => $ibdmar_user->user_email,
+			__( 'Conta criada em', 'ibdmar' ) => $ibdmar_user->user_registered,
+		),
+	);
+
+	return $ibdmar_grupo;
+}
+
+/**
+ * Todos os posts 'associado' ligados a uma conta.
+ *
+ * Diferente de ibdmar_get_associado_post() (inc/associado.php), que serve a
+ * Minha Área e por isso devolve só um e só os status visíveis: aqui qualquer
+ * status entra, lixeira inclusive. Para exportar ou apagar, o dado que está
+ * na lixeira ainda está no banco e ainda é dado pessoal.
+ *
+ * @return WP_Post[]
+ */
+function ibdmar_privacidade_posts_associado( $user_id ) {
+	if ( ! $user_id ) {
+		return array();
+	}
+
+	return get_posts(
+		array(
+			'post_type'      => 'associado',
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'meta_key'       => 'usuario_vinculado',
+			'meta_value'     => $user_id,
+			'lang'           => '',
+		)
+	);
+}
+
+/** Cadastro de associado: CPF, telefone, categoria, datas. */
+function ibdmar_privacidade_grupo_associado( $user_id ) {
+	$ibdmar_grupo = ibdmar_privacidade_grupo( 'ibdmar_associado', __( 'Cadastro de associado', 'ibdmar' ) );
+
+	if ( ! function_exists( 'get_field' ) ) {
+		return $ibdmar_grupo;
+	}
+
+	foreach ( ibdmar_privacidade_posts_associado( $user_id ) as $ibdmar_post ) {
+		$ibdmar_cpf         = get_field( 'cpf', $ibdmar_post->ID );
+		$ibdmar_comprovante = get_field( 'comprovante', $ibdmar_post->ID );
+
+		$ibdmar_grupo['registros'][] = array(
+			'item_id' => 'ibdmar-associado-' . $ibdmar_post->ID,
+			'campos'  => array(
+				__( 'Nome no cadastro', 'ibdmar' )  => $ibdmar_post->post_title,
+				__( 'CPF', 'ibdmar' )               => $ibdmar_cpf ? ibdmar_formatar_cpf( $ibdmar_cpf ) : '',
+				__( 'Telefone', 'ibdmar' )          => (string) get_field( 'telefone', $ibdmar_post->ID ),
+				__( 'Categoria', 'ibdmar' )         => (string) get_field( 'categoria_associado', $ibdmar_post->ID ),
+				__( 'Número do associado', 'ibdmar' ) => (string) get_field( 'numero_associado', $ibdmar_post->ID ),
+				__( 'Associado desde', 'ibdmar' )   => (string) get_field( 'associado_desde', $ibdmar_post->ID ),
+				__( 'Anuidade válida até', 'ibdmar' ) => (string) get_field( 'anuidade_validade', $ibdmar_post->ID ),
+				__( 'Status de pagamento', 'ibdmar' ) => (string) get_field( 'status_pagamento', $ibdmar_post->ID ),
+				// O arquivo em si não vai na exportação (é um binário); o que
+				// vai é a informação de que ele existe e quando foi enviado.
+				// O associado baixa o arquivo pela própria Minha Área.
+				__( 'Comprovante anexado', 'ibdmar' ) => $ibdmar_comprovante ? __( 'Sim', 'ibdmar' ) : __( 'Não', 'ibdmar' ),
+				__( 'Situação do cadastro', 'ibdmar' ) => $ibdmar_post->post_status,
+				__( 'Cadastro criado em', 'ibdmar' ) => $ibdmar_post->post_date,
+			),
+		);
+	}
+
+	return $ibdmar_grupo;
+}
+
+/** Registro do aceite da Política de Privacidade (ver inc/consentimento.php). */
+function ibdmar_privacidade_grupo_aceite( $user_id ) {
+	$ibdmar_grupo    = ibdmar_privacidade_grupo( 'ibdmar_aceite', __( 'Consentimento registrado', 'ibdmar' ) );
+	$ibdmar_registro = $user_id ? ibdmar_aceite_registro( $user_id ) : array();
+
+	if ( empty( $ibdmar_registro['data'] ) ) {
+		return $ibdmar_grupo;
+	}
+
+	$ibdmar_campos = array(
+		__( 'Aceite em', 'ibdmar' ) => $ibdmar_registro['data'],
+		__( 'Onde', 'ibdmar' )      => isset( $ibdmar_registro['origem'] ) ? $ibdmar_registro['origem'] : '',
+		__( 'IP registrado', 'ibdmar' ) => isset( $ibdmar_registro['ip'] ) ? $ibdmar_registro['ip'] : '',
+	);
+
+	foreach ( ( isset( $ibdmar_registro['documentos'] ) ? (array) $ibdmar_registro['documentos'] : array() ) as $ibdmar_doc ) {
+		if ( empty( $ibdmar_doc['titulo'] ) ) {
+			continue;
+		}
+		/* translators: %s: nome do documento aceito. */
+		$ibdmar_campos[ sprintf( __( 'Versão aceita — %s', 'ibdmar' ), $ibdmar_doc['titulo'] ) ] =
+			isset( $ibdmar_doc['versao'] ) ? $ibdmar_doc['versao'] : '';
+	}
+
+	$ibdmar_grupo['registros'][] = array(
+		'item_id' => 'ibdmar-aceite-' . $user_id,
+		'campos'  => $ibdmar_campos,
+	);
+
+	return $ibdmar_grupo;
+}
+
+/**
+ * Inscrições da newsletter de um e-mail.
+ *
+ * Busca exata pelo e-mail em minúsculas porque é assim que o endpoint da
+ * newsletter grava, sempre (strtolower antes de inserir, ver o mu-plugin). Com
+ * o valor gravado padronizado, a comparação exata é correta e usa o índice de
+ * postmeta.
+ *
+ * @return WP_Post[]
+ */
+function ibdmar_privacidade_newsletter_por_email( $email ) {
+	if ( ! $email ) {
+		return array();
+	}
+
+	return get_posts(
+		array(
+			'post_type'      => 'assinante_newsletter',
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'lang'           => '',
+			'meta_key'       => 'email', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- busca pontual, só a pedido do titular.
+			'meta_value'     => strtolower( $email ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- idem.
+		)
+	);
+}
+
+/**
+ * Mensagens do Fale Conosco de um e-mail.
+ *
+ * Aqui a comparação é feita em PHP, sem meta_query, de propósito — e é a
+ * única busca do arquivo assim. O motivo:
+ *
+ * O Fale Conosco só passou a gravar o e-mail em minúsculas em 2026-10-02
+ * (inc/contact-form.php); as mensagens anteriores estão como a pessoa digitou,
+ * "Joao@Exemplo.com" entre elas. Uma comparação SQL acerta essas por
+ * acidente, porque a collation padrão do MySQL no WordPress ignora
+ * maiúsculas — mas é acidente: num banco com collation sensível a caixa
+ * (_bin, _cs) a consulta não acha nada, sem erro nenhum, e o pedido de
+ * exclusão "conclui" deixando os dados da pessoa no banco. Esse é o tipo de
+ * falha que ninguém percebe até alguém reclamar.
+ *
+ * strcasecmp em PHP não depende de banco nenhum. O custo é carregar as
+ * mensagens para filtrar: aceitável, porque isso roda só quando um titular
+ * pede exportação ou exclusão (raro, e disparado por pessoa, não por página),
+ * e porque errar aqui é pior do que ser lento.
+ *
+ * @return WP_Post[]
+ */
+function ibdmar_privacidade_mensagens_por_email( $email ) {
+	if ( ! $email ) {
+		return array();
+	}
+
+	$ibdmar_todas = get_posts(
+		array(
+			'post_type'      => 'mensagem_contato',
+			'post_status'    => 'any',
+			'posts_per_page' => -1,
+			'lang'           => '',
+		)
+	);
+
+	$ibdmar_do_titular = array();
+	foreach ( $ibdmar_todas as $ibdmar_post ) {
+		if ( 0 === strcasecmp( (string) get_post_meta( $ibdmar_post->ID, 'email', true ), $email ) ) {
+			$ibdmar_do_titular[] = $ibdmar_post;
+		}
+	}
+
+	return $ibdmar_do_titular;
+}
+
+/** Mensagens enviadas pelo Fale Conosco. */
+function ibdmar_privacidade_grupo_mensagens( $email ) {
+	$ibdmar_grupo = ibdmar_privacidade_grupo( 'ibdmar_mensagens', __( 'Mensagens pelo Fale Conosco', 'ibdmar' ) );
+
+	foreach ( ibdmar_privacidade_mensagens_por_email( $email ) as $ibdmar_post ) {
+		$ibdmar_grupo['registros'][] = array(
+			'item_id' => 'ibdmar-mensagem-' . $ibdmar_post->ID,
+			'campos'  => array(
+				__( 'Enviada em', 'ibdmar' ) => $ibdmar_post->post_date,
+				__( 'Nome', 'ibdmar' )       => (string) get_post_meta( $ibdmar_post->ID, 'nome', true ),
+				__( 'E-mail', 'ibdmar' )     => (string) get_post_meta( $ibdmar_post->ID, 'email', true ),
+				__( 'Assunto', 'ibdmar' )    => (string) get_post_meta( $ibdmar_post->ID, 'assunto', true ),
+				__( 'Mensagem', 'ibdmar' )   => (string) get_post_meta( $ibdmar_post->ID, 'mensagem', true ),
+			),
+		);
+	}
+
+	return $ibdmar_grupo;
+}
+
+/** Inscrição na newsletter. */
+function ibdmar_privacidade_grupo_newsletter( $email ) {
+	$ibdmar_grupo = ibdmar_privacidade_grupo( 'ibdmar_newsletter', __( 'Inscrição na newsletter', 'ibdmar' ) );
+
+	foreach ( ibdmar_privacidade_newsletter_por_email( $email ) as $ibdmar_post ) {
+		$ibdmar_grupo['registros'][] = array(
+			'item_id' => 'ibdmar-newsletter-' . $ibdmar_post->ID,
+			'campos'  => array(
+				__( 'E-mail', 'ibdmar' )       => (string) get_post_meta( $ibdmar_post->ID, 'email', true ),
+				__( 'Nome', 'ibdmar' )         => (string) get_post_meta( $ibdmar_post->ID, 'nome', true ),
+				__( 'Idioma', 'ibdmar' )       => (string) get_post_meta( $ibdmar_post->ID, 'idioma', true ),
+				__( 'Inscrito em', 'ibdmar' )  => (string) get_post_meta( $ibdmar_post->ID, 'data_inscricao', true ),
+			),
+		);
+	}
+
+	return $ibdmar_grupo;
+}
+
+/* =========================================================================
+ * 2. FERRAMENTAS NATIVAS DO WORDPRESS (Ferramentas > Privacidade)
+ * ========================================================================= */
+
+/**
+ * Exportação. O WordPress chama cada "exporter" registrado, junta tudo num
+ * .zip e manda para o titular.
+ *
+ * Um só exporter para as cinco fontes: o volume por pessoa é de um punhado de
+ * registros, então não há o que paginar ('done' => true sempre).
+ */
+add_filter( 'wp_privacy_personal_data_exporters', 'ibdmar_registrar_exportador' );
+function ibdmar_registrar_exportador( $exportadores ) {
+	$exportadores['ibdmar'] = array(
+		'exporter_friendly_name' => __( 'Dados do site do IBDMAR', 'ibdmar' ),
+		'callback'               => 'ibdmar_exportar_dados',
+	);
+
+	return $exportadores;
+}
+
+/**
+ * @param string $email E-mail do titular.
+ * @param int    $pagina Paginação do WordPress (não usada, ver acima).
+ * @return array No formato que o WordPress espera.
+ */
+function ibdmar_exportar_dados( $email, $pagina = 1 ) {
+	$ibdmar_itens = array();
+
+	foreach ( ibdmar_privacidade_grupos( $email ) as $ibdmar_grupo ) {
+		foreach ( $ibdmar_grupo['registros'] as $ibdmar_registro ) {
+			// O WordPress quer os campos como lista de array('name','value'),
+			// e não como nome => valor.
+			$ibdmar_dados = array();
+			foreach ( $ibdmar_registro['campos'] as $ibdmar_nome => $ibdmar_valor ) {
+				if ( '' === $ibdmar_valor || null === $ibdmar_valor ) {
+					continue; // campo vazio só poluiria o relatório.
+				}
+				$ibdmar_dados[] = array(
+					'name'  => $ibdmar_nome,
+					'value' => $ibdmar_valor,
+				);
+			}
+
+			if ( ! $ibdmar_dados ) {
+				continue;
+			}
+
+			$ibdmar_itens[] = array(
+				'group_id'    => $ibdmar_grupo['id'],
+				'group_label' => $ibdmar_grupo['label'],
+				'item_id'     => $ibdmar_registro['item_id'],
+				'data'        => $ibdmar_dados,
+			);
+		}
+	}
+
+	return array(
+		'data' => $ibdmar_itens,
+		'done' => true,
+	);
+}
+
+/**
+ * Exclusão. O WordPress chama cada "eraser" registrado quando a equipe
+ * confirma um pedido em Ferramentas > Privacidade > Apagar dados pessoais.
+ */
+add_filter( 'wp_privacy_personal_data_erasers', 'ibdmar_registrar_apagadores' );
+function ibdmar_registrar_apagadores( $apagadores ) {
+	$apagadores['ibdmar-associado'] = array(
+		'eraser_friendly_name' => __( 'Cadastro de associado (IBDMAR)', 'ibdmar' ),
+		'callback'             => 'ibdmar_apagar_associado',
+	);
+	$apagadores['ibdmar-mensagens'] = array(
+		'eraser_friendly_name' => __( 'Mensagens pelo Fale Conosco (IBDMAR)', 'ibdmar' ),
+		'callback'             => 'ibdmar_apagar_mensagens',
+	);
+	$apagadores['ibdmar-newsletter'] = array(
+		'eraser_friendly_name' => __( 'Inscrição na newsletter (IBDMAR)', 'ibdmar' ),
+		'callback'             => 'ibdmar_apagar_newsletter',
+	);
+
+	return $apagadores;
+}
+
+/**
+ * Cadastro de associado.
+ *
+ * ATENÇÃO — ESTA É UMA DECISÃO JURÍDICA, NÃO TÉCNICA, e está aqui para a
+ * equipe conferir com quem cuida do jurídico do Instituto:
+ *
+ * O Art. 18 §1º não é absoluto: o Art. 16 permite guardar dado pessoal
+ * depois do fim do tratamento quando há obrigação legal ou regulatória. O
+ * histórico de associação e de pagamento de anuidade de uma associação civil
+ * entra nessa exceção (obrigações contábeis e fiscais, e o próprio Estatuto),
+ * e por isso NÃO é apagado automaticamente aqui.
+ *
+ * O que este apagador faz:
+ *   - APAGA o CPF e o telefone — identificadores que o cadastro usa para
+ *     identificar a pessoa, e que não são a prova contábil do pagamento;
+ *   - APAGA o IP do registro de consentimento, mantendo a data e a versão
+ *     aceita (a prova continua de pé sem precisar do endereço de rede);
+ *   - MANTÉM o registro de associação em si (número, categoria, datas, status
+ *     de pagamento) e o comprovante, e DIZ isso ao WordPress
+ *     ('items_retained' => true + mensagem), que mostra o aviso na tela do
+ *     pedido. A equipe decide caso a caso se exclui o resto à mão.
+ *
+ * Se o jurídico entender que o cadastro inteiro deve sair, é só trocar o
+ * trecho marcado abaixo por wp_delete_post( $post->ID, true ).
+ */
+function ibdmar_apagar_associado( $email, $pagina = 1 ) {
+	$ibdmar_resposta = array(
+		'items_removed'  => false,
+		'items_retained' => false,
+		'messages'       => array(),
+		'done'           => true,
+	);
+
+	$ibdmar_user = get_user_by( 'email', sanitize_email( $email ) );
+
+	if ( ! $ibdmar_user ) {
+		return $ibdmar_resposta;
+	}
+
+	foreach ( ibdmar_privacidade_posts_associado( $ibdmar_user->ID ) as $ibdmar_post ) {
+		// --- trecho a trocar se o cadastro inteiro puder sair (ver docblock) ---
+		if ( function_exists( 'update_field' ) ) {
+			update_field( 'cpf', '', $ibdmar_post->ID );
+			update_field( 'telefone', '', $ibdmar_post->ID );
+			$ibdmar_resposta['items_removed'] = true;
+		}
+		// --- fim do trecho ---
+
+		$ibdmar_resposta['items_retained'] = true;
+		$ibdmar_resposta['messages'][]     = sprintf(
+			/* translators: %d: número do cadastro de associado. */
+			__( 'Cadastro de associado #%d: CPF e telefone apagados. O histórico de associação (número, categoria, datas, status de pagamento) e o comprovante foram mantidos por obrigação contábil/fiscal (LGPD Art. 16, I) — avalie caso a caso se devem ser excluídos.', 'ibdmar' ),
+			$ibdmar_post->ID
+		);
+	}
+
+	// IP do consentimento: sai. Data e versão ficam, senão o Instituto perde a
+	// prova de que o tratamento foi autorizado enquanto durou.
+	$ibdmar_registro = ibdmar_aceite_registro( $ibdmar_user->ID );
+	if ( ! empty( $ibdmar_registro['ip'] ) ) {
+		$ibdmar_registro['ip'] = '';
+		update_user_meta( $ibdmar_user->ID, IBDMAR_META_ACEITE, $ibdmar_registro );
+		$ibdmar_resposta['items_removed'] = true;
+		$ibdmar_resposta['messages'][]    = __( 'IP do registro de consentimento apagado; a data e a versão aceita foram mantidas como prova do consentimento (LGPD Art. 8º §2º).', 'ibdmar' );
+	}
+
+	return $ibdmar_resposta;
+}
+
+/** Mensagens do Fale Conosco: saem inteiras, não há o que reter. */
+function ibdmar_apagar_mensagens( $email, $pagina = 1 ) {
+	$ibdmar_resposta = array(
+		'items_removed'  => false,
+		'items_retained' => false,
+		'messages'       => array(),
+		'done'           => true,
+	);
+
+	foreach ( ibdmar_privacidade_mensagens_por_email( sanitize_email( $email ) ) as $ibdmar_post ) {
+		// true: apaga de verdade, sem passar pela lixeira — mandar para a
+		// lixeira deixaria o dado no banco e o pedido estaria mentindo.
+		wp_delete_post( $ibdmar_post->ID, true );
+		$ibdmar_resposta['items_removed'] = true;
+	}
+
+	return $ibdmar_resposta;
+}
+
+/** Newsletter: sai inteira. */
+function ibdmar_apagar_newsletter( $email, $pagina = 1 ) {
+	$ibdmar_resposta = array(
+		'items_removed'  => false,
+		'items_retained' => false,
+		'messages'       => array(),
+		'done'           => true,
+	);
+
+	foreach ( ibdmar_privacidade_newsletter_por_email( sanitize_email( $email ) ) as $ibdmar_post ) {
+		wp_delete_post( $ibdmar_post->ID, true );
+		$ibdmar_resposta['items_removed'] = true;
+	}
+
+	return $ibdmar_resposta;
+}
+
+/* =========================================================================
+ * 3. AUTOATENDIMENTO NA MINHA ÁREA
+ *
+ * A seção 2 atende quem escreve pedindo. Esta seção deixa o associado
+ * resolver sozinho, que é o que o Art. 18 chama de "facilitado": acesso e
+ * portabilidade (baixar), correção (telefone) e exclusão (pedido).
+ * ========================================================================= */
+
+/**
+ * Endereço do download dos próprios dados, com nonce.
+ *
+ * O nonce não é o que protege o dado (quem baixa já está logado e só recebe o
+ * que é dele); ele impede que outro site faça o navegador de quem está logado
+ * disparar o download sem querer.
+ */
+function ibdmar_meus_dados_url() {
+	return wp_nonce_url( add_query_arg( 'ibdmar_meus_dados', '1', home_url( '/' ) ), 'ibdmar_meus_dados' );
+}
+
+/**
+ * Entrega os dados do próprio usuário logado em JSON.
+ *
+ * JSON porque o Art. 18, V pede formato "de uso comum e interoperável" — ou
+ * seja, que outro sistema consiga ler, não um PDF para a pessoa olhar.
+ */
+add_action( 'template_redirect', 'ibdmar_meus_dados_download' );
+function ibdmar_meus_dados_download() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- o nonce é conferido abaixo, depois de saber que o pedido é este.
+	if ( empty( $_GET['ibdmar_meus_dados'] ) ) {
+		return;
+	}
+
+	if ( ! is_user_logged_in() ) {
+		wp_safe_redirect( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) );
+		exit;
+	}
+
+	if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'ibdmar_meus_dados' ) ) {
+		wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'expirado', ibdmar_nav_translated_url( 'minha-area', '/minha-area/' ) ) );
+		exit;
+	}
+
+	$ibdmar_user = wp_get_current_user();
+
+	$ibdmar_saida = array(
+		'titular'    => $ibdmar_user->user_email,
+		'gerado_em'  => current_time( 'mysql' ),
+		'origem'     => home_url( '/' ),
+		'observacao' => __( 'Exportação dos dados pessoais mantidos pelo IBDMAR sobre o titular identificado acima (LGPD Art. 18, II e V).', 'ibdmar' ),
+		'grupos'     => array(),
+	);
+
+	foreach ( ibdmar_privacidade_grupos( $ibdmar_user->user_email, $ibdmar_user->ID ) as $ibdmar_grupo ) {
+		$ibdmar_registros = array();
+		foreach ( $ibdmar_grupo['registros'] as $ibdmar_registro ) {
+			$ibdmar_registros[] = array_filter(
+				$ibdmar_registro['campos'],
+				function ( $ibdmar_valor ) {
+					return '' !== $ibdmar_valor && null !== $ibdmar_valor;
+				}
+			);
+		}
+
+		$ibdmar_saida['grupos'][] = array(
+			'grupo'     => $ibdmar_grupo['label'],
+			'registros' => $ibdmar_registros,
+		);
+	}
+
+	$ibdmar_json = wp_json_encode( $ibdmar_saida, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+
+	while ( ob_get_level() > 0 ) {
+		ob_end_clean();
+	}
+
+	nocache_headers();
+	header( 'Content-Type: application/json; charset=utf-8' );
+	header( 'Content-Length: ' . strlen( $ibdmar_json ) );
+	header( 'Content-Disposition: attachment; filename="meus-dados-ibdmar-' . gmdate( 'Y-m-d' ) . '.json"' );
+	header( 'X-Content-Type-Options: nosniff' );
+	header( 'X-Robots-Tag: noindex, nofollow' );
+
+	echo $ibdmar_json; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON já codificado por wp_json_encode(); escapar de novo corromperia o arquivo.
+	exit;
+}
+
+/**
+ * Correção do telefone pelo próprio associado (Art. 18, III).
+ *
+ * Só o telefone: e-mail é o login (mudar exige confirmar o novo endereço,
+ * ver seção 4 de inc/auth-security.php), e CPF e nome identificam a pessoa
+ * perante o Instituto — os dois passam pela equipe, e a tela diz isso.
+ */
+add_action( 'admin_post_ibdmar_minha_area_telefone', 'ibdmar_minha_area_telefone_handler' );
+function ibdmar_minha_area_telefone_handler() {
+	$ibdmar_destino = ibdmar_nav_translated_url( 'minha-area', '/minha-area/' );
+
+	if ( ! is_user_logged_in() ) {
+		wp_safe_redirect( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) );
+		exit;
+	}
+
+	if (
+		! isset( $_POST['ibdmar_telefone_nonce'] ) ||
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_telefone_nonce'] ) ), 'ibdmar_minha_area_telefone' )
+	) {
+		wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'expirado', $ibdmar_destino ) );
+		exit;
+	}
+
+	$ibdmar_associado = ibdmar_get_associado_post( get_current_user_id() );
+
+	// A pessoa só pode corrigir o próprio cadastro: o post vem de
+	// ibdmar_get_associado_post(), que busca pelo usuário logado — nenhum ID
+	// chega pelo formulário, então não há o que trocar na requisição.
+	if ( ! $ibdmar_associado || ! function_exists( 'update_field' ) ) {
+		wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'erro', $ibdmar_destino ) );
+		exit;
+	}
+
+	$ibdmar_telefone = isset( $_POST['telefone'] ) ? sanitize_text_field( wp_unslash( $_POST['telefone'] ) ) : '';
+	$ibdmar_telefone = trim( mb_substr( $ibdmar_telefone, 0, 20 ) );
+
+	// Vazio é permitido (apagar o próprio telefone também é um direito). Com
+	// conteúdo, exige 10 ou 11 dígitos — fixo ou celular com DDD. Pontuação
+	// livre: o campo é gravado como a pessoa digitou, igual ao cadastro.
+	if ( '' !== $ibdmar_telefone ) {
+		$ibdmar_digitos = preg_replace( '/\D/', '', $ibdmar_telefone );
+		if ( strlen( $ibdmar_digitos ) < 10 || strlen( $ibdmar_digitos ) > 11 ) {
+			wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'telefone-invalido', $ibdmar_destino ) );
+			exit;
+		}
+	}
+
+	update_field( 'telefone', $ibdmar_telefone, $ibdmar_associado->ID );
+
+	wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'telefone-salvo', $ibdmar_destino ) );
+	exit;
+}
+
+/**
+ * Pedido de exclusão dos próprios dados (Art. 18, VI).
+ *
+ * Em vez de inventar uma fila de pedidos, usa a do próprio WordPress: o
+ * pedido aparece em Ferramentas > Privacidade > Apagar dados pessoais, onde a
+ * equipe o conclui — e aí rodam os apagadores da seção 2 deste arquivo. É o
+ * mesmo caminho de quem pede por e-mail, então existe um lugar só para olhar.
+ *
+ * O pedido já nasce confirmado porque quem clicou está logado naquela conta:
+ * é exatamente o que o e-mail de confirmação do WordPress serviria para
+ * provar. A mudança de status dispara o aviso do WordPress para a equipe.
+ */
+add_action( 'admin_post_ibdmar_minha_area_exclusao', 'ibdmar_minha_area_exclusao_handler' );
+function ibdmar_minha_area_exclusao_handler() {
+	$ibdmar_destino = ibdmar_nav_translated_url( 'minha-area', '/minha-area/' );
+
+	if ( ! is_user_logged_in() ) {
+		wp_safe_redirect( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) );
+		exit;
+	}
+
+	if (
+		! isset( $_POST['ibdmar_exclusao_nonce'] ) ||
+		! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_exclusao_nonce'] ) ), 'ibdmar_minha_area_exclusao' )
+	) {
+		wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'expirado', $ibdmar_destino ) );
+		exit;
+	}
+
+	$ibdmar_user      = wp_get_current_user();
+	$ibdmar_pedido_id = wp_create_user_request( $ibdmar_user->user_email, 'remove_personal_data' );
+
+	if ( is_wp_error( $ibdmar_pedido_id ) ) {
+		// 'duplicate_request': já existe um pedido aberto para este e-mail.
+		$ibdmar_status = 'duplicate_request' === $ibdmar_pedido_id->get_error_code()
+			? 'exclusao-repetida'
+			: 'erro';
+		wp_safe_redirect( add_query_arg( 'ibdmar_dados', $ibdmar_status, $ibdmar_destino ) );
+		exit;
+	}
+
+	wp_update_post(
+		array(
+			'ID'          => $ibdmar_pedido_id,
+			'post_status' => 'request-confirmed',
+		)
+	);
+
+	wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'exclusao-pedida', $ibdmar_destino ) );
+	exit;
+}
+
+/**
+ * Texto do aviso no topo da Minha Área depois de uma dessas ações.
+ *
+ * @param string $status Valor de ?ibdmar_dados=.
+ * @return array array( 'texto' => ..., 'erro' => bool ), ou array() se não há aviso.
+ */
+function ibdmar_minha_area_aviso( $status ) {
+	$ibdmar_avisos = array(
+		'telefone-salvo'    => array( __( 'Telefone atualizado.', 'ibdmar' ), false ),
+		'telefone-invalido' => array( __( 'Telefone inválido. Use DDD + número (10 ou 11 dígitos).', 'ibdmar' ), true ),
+		'exclusao-pedida'   => array( __( 'Pedido de exclusão registrado. A equipe do IBDMAR vai analisá-lo e responder para o seu e-mail.', 'ibdmar' ), false ),
+		'exclusao-repetida' => array( __( 'Já existe um pedido de exclusão em andamento para a sua conta.', 'ibdmar' ), false ),
+		'expirado'          => array( __( 'Sessão expirada, tente novamente.', 'ibdmar' ), true ),
+		'erro'              => array( __( 'Não foi possível concluir. Tente novamente.', 'ibdmar' ), true ),
+	);
+
+	if ( ! isset( $ibdmar_avisos[ $status ] ) ) {
+		return array();
+	}
+
+	return array(
+		'texto' => $ibdmar_avisos[ $status ][0],
+		'erro'  => $ibdmar_avisos[ $status ][1],
+	);
+}

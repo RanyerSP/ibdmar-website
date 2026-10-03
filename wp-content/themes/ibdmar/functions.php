@@ -23,6 +23,8 @@ define( 'IBDMAR_LINKEDIN_URL', 'https://www.linkedin.com/company/ibdmar---instit
 require IBDMAR_THEME_DIR . '/inc/youtube.php';
 require IBDMAR_THEME_DIR . '/inc/associado.php';
 require IBDMAR_THEME_DIR . '/inc/auth-security.php';
+require IBDMAR_THEME_DIR . '/inc/consentimento.php';
+require IBDMAR_THEME_DIR . '/inc/privacidade.php';
 require IBDMAR_THEME_DIR . '/inc/protecao-site.php';
 require IBDMAR_THEME_DIR . '/inc/polylang-integration.php';
 require IBDMAR_THEME_DIR . '/inc/setup.php';
@@ -38,6 +40,7 @@ require IBDMAR_THEME_DIR . '/inc/contact-form.php';
 require IBDMAR_THEME_DIR . '/inc/translation-audit.php';
 require IBDMAR_THEME_DIR . '/inc/admin-formularios.php';
 require IBDMAR_THEME_DIR . '/inc/admin-uploads.php';
+require IBDMAR_THEME_DIR . '/inc/comprovante.php';
 require IBDMAR_THEME_DIR . '/inc/admin-noticias.php';
 require IBDMAR_THEME_DIR . '/inc/admin-publicacoes.php';
 require IBDMAR_THEME_DIR . '/inc/admin-podcast.php';

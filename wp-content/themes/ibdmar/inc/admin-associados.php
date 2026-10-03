@@ -73,7 +73,8 @@ function ibdmar_admin_associado_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['comprovante']['name'] ) ) {
-		$ibdmar_comprovante_id = ibdmar_admin_enviar_arquivo( 'comprovante', $ibdmar_post_id, __( 'o comprovante', 'ibdmar' ) );
+		// Pasta privada + nome imprevisível: ver inc/comprovante.php.
+		$ibdmar_comprovante_id = ibdmar_comprovante_enviar( 'comprovante', $ibdmar_post_id, __( 'o comprovante', 'ibdmar' ) );
 		if ( $ibdmar_comprovante_id && function_exists( 'update_field' ) ) {
 			update_field( 'comprovante', $ibdmar_comprovante_id, $ibdmar_post_id );
 		}

@@ -39,6 +39,10 @@ $ibdmar_desde      = get_field( 'associado_desde', $ibdmar_associado->ID );
 $ibdmar_anuidade   = get_field( 'anuidade_validade', $ibdmar_associado->ID );
 $ibdmar_comprovante = get_field( 'comprovante', $ibdmar_associado->ID );
 
+// Aviso depois de corrigir o telefone ou pedir a exclusão (?ibdmar_dados=...).
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só escolhe a frase a mostrar; as ações em si conferem o nonce (inc/privacidade.php).
+$ibdmar_aviso = isset( $_GET['ibdmar_dados'] ) ? ibdmar_minha_area_aviso( sanitize_key( wp_unslash( $_GET['ibdmar_dados'] ) ) ) : array();
+
 get_header();
 
 get_template_part(
@@ -57,6 +61,10 @@ get_template_part(
 <section class="ibdmar-page-section">
 	<div class="ibdmar-container">
 		<div class="ibdmar-minha-area">
+			<?php if ( $ibdmar_aviso ) : ?>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--<?php echo $ibdmar_aviso['erro'] ? 'error' : 'success'; ?>" role="status"><?php echo esc_html( $ibdmar_aviso['texto'] ); ?></p>
+			<?php endif; ?>
+
 			<div class="ibdmar-minha-area__top">
 				<div>
 					<h2 class="ibdmar-minha-area__nome"><?php echo esc_html( get_the_title( $ibdmar_associado ) ); ?></h2>
@@ -78,7 +86,7 @@ get_template_part(
 			</div>
 
 			<?php if ( $ibdmar_comprovante ) : ?>
-				<a href="<?php echo esc_url( $ibdmar_comprovante['url'] ); ?>" class="ibdmar-btn ibdmar-btn--outline" target="_blank" rel="noopener">
+				<a href="<?php echo esc_url( ibdmar_comprovante_url( $ibdmar_comprovante ) ); ?>" class="ibdmar-btn ibdmar-btn--outline">
 					<?php esc_html_e( 'Baixar comprovante', 'ibdmar' ); ?>
 				</a>
 			<?php endif; ?>
@@ -101,6 +109,40 @@ get_template_part(
 					<p class="ibdmar-minha-area__value"><?php echo $ibdmar_categoria ? esc_html( $ibdmar_categoria ) : esc_html__( 'A definir pela equipe', 'ibdmar' ); ?></p>
 				</div>
 			</div>
+
+			<?php
+			/*
+			 * Direitos do titular (LGPD Art. 18) — 2026-10-02. Antes a Minha
+			 * Área só mostrava os dados; não havia como corrigir, levar nem
+			 * apagar. Os handlers estão em inc/privacidade.php.
+			 */
+			?>
+			<section class="ibdmar-minha-area__privacidade">
+				<h3 class="ibdmar-minha-area__privacidade-titulo"><?php esc_html_e( 'Meus dados e privacidade', 'ibdmar' ); ?></h3>
+				<p class="ibdmar-minha-area__privacidade-intro"><?php esc_html_e( 'A LGPD garante a você o direito de ver, corrigir, levar e apagar os dados que o IBDMAR guarda sobre você.', 'ibdmar' ); ?></p>
+
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ibdmar-minha-area__privacidade-form">
+					<input type="hidden" name="action" value="ibdmar_minha_area_telefone">
+					<?php wp_nonce_field( 'ibdmar_minha_area_telefone', 'ibdmar_telefone_nonce' ); ?>
+					<div class="ibdmar-footer__field">
+						<label for="ibdmar-meu-telefone"><?php esc_html_e( 'Corrigir meu telefone', 'ibdmar' ); ?></label>
+						<input type="tel" id="ibdmar-meu-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone ); ?>" autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000">
+					</div>
+					<button type="submit" class="ibdmar-btn ibdmar-btn--outline"><?php esc_html_e( 'Salvar telefone', 'ibdmar' ); ?></button>
+				</form>
+
+				<p class="ibdmar-minha-area__privacidade-nota"><?php esc_html_e( 'Nome, CPF e e-mail não são editáveis aqui: o e-mail é o seu login e os outros dois identificam você perante o Instituto. Para corrigi-los, fale com a equipe pelo Fale Conosco.', 'ibdmar' ); ?></p>
+
+				<div class="ibdmar-minha-area__privacidade-acoes">
+					<a href="<?php echo esc_url( ibdmar_meus_dados_url() ); ?>" class="ibdmar-btn ibdmar-btn--outline"><?php esc_html_e( 'Baixar meus dados', 'ibdmar' ); ?></a>
+
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="ibdmar_minha_area_exclusao">
+						<?php wp_nonce_field( 'ibdmar_minha_area_exclusao', 'ibdmar_exclusao_nonce' ); ?>
+						<button type="submit" class="ibdmar-minha-area__privacidade-excluir" onclick="return confirm('<?php echo esc_js( __( 'Enviar um pedido de exclusão dos seus dados para a equipe do IBDMAR?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Solicitar exclusão dos meus dados', 'ibdmar' ); ?></button>
+					</form>
+				</div>
+			</section>
 
 			<a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" class="ibdmar-minha-area__logout"><?php esc_html_e( 'Sair da conta', 'ibdmar' ); ?></a>
 		</div>

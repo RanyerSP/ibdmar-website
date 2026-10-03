@@ -44,7 +44,13 @@ function ibdmar_handle_contato_submit() {
 	}
 
 	$nome     = isset( $_POST['nome'] ) ? sanitize_text_field( wp_unslash( $_POST['nome'] ) ) : '';
-	$email    = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+	// strtolower: e-mail não diferencia maiúsculas na prática, e a newsletter
+	// já gravava em minúsculas. Guardar os dois do mesmo jeito é o que permite
+	// achar TODOS os registros de uma pessoa num pedido de exclusão da LGPD —
+	// ver inc/privacidade.php. Até 2026-10-02 era gravado como digitado, e uma
+	// mensagem de "Joao@Exemplo.com" não era encontrada ao buscar
+	// "joao@exemplo.com".
+	$email    = isset( $_POST['email'] ) ? strtolower( sanitize_email( wp_unslash( $_POST['email'] ) ) ) : '';
 	$assunto  = isset( $_POST['assunto'] ) ? sanitize_text_field( wp_unslash( $_POST['assunto'] ) ) : '';
 	$mensagem = isset( $_POST['mensagem'] ) ? sanitize_textarea_field( wp_unslash( $_POST['mensagem'] ) ) : '';
 

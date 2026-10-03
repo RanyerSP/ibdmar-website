@@ -43,6 +43,8 @@ $ibdmar_comprovante = get_field( 'comprovante', $ibdmar_post_id );
 $ibdmar_user_id     = get_field( 'usuario_vinculado', $ibdmar_post_id );
 $ibdmar_user_obj    = $ibdmar_user_id ? get_userdata( is_array( $ibdmar_user_id ) ? ( $ibdmar_user_id['ID'] ?? 0 ) : $ibdmar_user_id ) : false;
 
+$ibdmar_aceite_resumo = $ibdmar_user_obj ? ibdmar_aceite_resumo( $ibdmar_user_obj->ID ) : '';
+
 $ibdmar_desde_html    = $ibdmar_desde ? substr( $ibdmar_desde, 0, 4 ) . '-' . substr( $ibdmar_desde, 4, 2 ) . '-' . substr( $ibdmar_desde, 6, 2 ) : '';
 $ibdmar_anuidade_html = $ibdmar_anuidade ? substr( $ibdmar_anuidade, 0, 4 ) . '-' . substr( $ibdmar_anuidade, 4, 2 ) . '-' . substr( $ibdmar_anuidade, 6, 2 ) : '';
 
@@ -141,7 +143,7 @@ get_header( 'blank' );
 						<label for="ibdmar-comprovante"><?php esc_html_e( 'Comprovante de pagamento', 'ibdmar' ); ?></label>
 						<div class="ibdmar-admin__upload">
 							<?php if ( $ibdmar_comprovante ) : ?>
-								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( $ibdmar_comprovante['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( basename( $ibdmar_comprovante['url'] ) ); ?></a></p>
+								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( ibdmar_comprovante_url( $ibdmar_comprovante ) ); ?>"><?php echo esc_html( ibdmar_comprovante_nome( $ibdmar_comprovante ) ); ?></a></p>
 							<?php else : ?>
 								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhum comprovante anexado', 'ibdmar' ); ?></span>
 							<?php endif; ?>
@@ -180,6 +182,15 @@ get_header( 'blank' );
 							</label>
 						</div>
 						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Aprovado + Adimplente = badge "Ativa" na Minha Área. Aprovado + Inadimplente = "Pendente".', 'ibdmar' ); ?></p>
+					</div>
+
+					<div class="ibdmar-admin__field">
+						<label><?php esc_html_e( 'Aceite da Política de Privacidade', 'ibdmar' ); ?></label>
+						<?php if ( $ibdmar_aceite_resumo ) : ?>
+							<p class="ibdmar-admin__field-hint"><?php echo esc_html( $ibdmar_aceite_resumo ); ?></p>
+						<?php else : ?>
+							<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Sem aceite registrado — cadastro anterior ao registro de consentimento, ou criado fora do formulário público.', 'ibdmar' ); ?></p>
+						<?php endif; ?>
 					</div>
 
 					<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__form-submit"><?php esc_html_e( 'Salvar', 'ibdmar' ); ?></button>

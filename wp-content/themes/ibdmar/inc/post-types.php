@@ -175,6 +175,15 @@ function ibdmar_register_post_types() {
 			'has_archive'  => false,
 			'supports'     => array( 'title' ),
 			'show_in_rest' => false,
+			// 2026-10-02: ver o bloco equivalente no CPT 'associado'
+			// (wp-content/mu-plugins/ibdmar-cpts.php). Mensagens do Fale
+			// Conosco têm nome, e-mail e o texto que a pessoa escreveu; só
+			// nascem pelo formulário público (inc/contact-form.php), nunca
+			// pelo wp-admin.
+			'capabilities' => array(
+				'create_posts' => 'do_not_allow',
+			),
+			'map_meta_cap' => true,
 		)
 	);
 }

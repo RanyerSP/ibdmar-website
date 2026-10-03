@@ -1,0 +1,321 @@
+<?php
+/**
+ * Comprovante de pagamento do associado — pasta privada + download com dono
+ * verificado (2026-10-02).
+ *
+ * O PROBLEMA QUE ISSO RESOLVE
+ *
+ * O comprovante era gravado no caminho normal de uploads e a Minha Área
+ * linkava o arquivo direto:
+ *
+ *     <a href="https://ibdmar.org/wp-content/uploads/2026/10/comprovante.pdf">
+ *
+ * Esse endereço é servido pelo próprio servidor web, ANTES do PHP rodar —
+ * logo, sem sessão, sem login, sem checagem nenhuma. Qualquer pessoa com o
+ * endereço baixava o comprovante, e endereços de upload são previsíveis
+ * (comprovante.pdf, comprovante-1.pdf, comprovante-2.pdf...). Um documento
+ * financeiro com nome e valor de outra pessoa: dado pessoal exposto, Art. 46
+ * da LGPD (o controlador deve proteger o dado de acesso não autorizado).
+ *
+ * COMO FICA AGORA — três camadas, nessa ordem de importância:
+ *
+ *   1. O download passa pelo PHP (ibdmar_comprovante_download()), que só
+ *      entrega o arquivo para o associado dono dele ou para a equipe. O link
+ *      na tela deixa de ser o arquivo e passa a ser /?ibdmar_comprovante=ID.
+ *   2. O arquivo sai do caminho normal e vai para uploads/ibdmar-privado/,
+ *      com um .htaccess que nega acesso direto — assim nem o endereço real do
+ *      arquivo funciona mais.
+ *   3. O nome do arquivo ganha um prefixo aleatório, então mesmo que o
+ *      .htaccess fosse ignorado por um servidor mal configurado, não há nome
+ *      para adivinhar.
+ *
+ * ATENÇÃO, DEPLOY: a camada 2 depende de .htaccess, que o Apache e o
+ * LiteSpeed (a Hostinger usa LiteSpeed) leem, mas o Nginx IGNORA. Se um dia o
+ * site mudar para Nginx, é preciso negar /wp-content/uploads/ibdmar-privado/
+ * na configuração do servidor. As camadas 1 e 3 valem em qualquer servidor.
+ *
+ * ATENÇÃO, DADOS ANTIGOS: comprovantes enviados antes desta mudança
+ * continuam onde estavam (no caminho público). O download novo funciona para
+ * eles, mas o arquivo antigo segue acessível pelo endereço direto. Para
+ * fechar: reenviar o comprovante pelo painel (Associados > formulário), que
+ * grava a cópia nova na pasta privada, e apagar o anexo antigo em Mídia.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/** Pasta dentro de wp-content/uploads/ onde os comprovantes ficam. */
+const IBDMAR_COMPROVANTE_SUBDIR = 'ibdmar-privado';
+
+/* =========================================================================
+ * 1. ENVIO — pasta privada e nome imprevisível
+ * ========================================================================= */
+
+/**
+ * Envia o comprovante para a pasta privada.
+ *
+ * Embrulha ibdmar_admin_enviar_arquivo() (inc/admin-uploads.php, que já trata
+ * os erros de upload) com dois filtros temporários, adicionados só durante
+ * este envio e removidos logo depois — assim nenhum outro upload do site
+ * (capa de notícia, PDF de publicação) cai na pasta privada por acidente.
+ *
+ * @param string $campo   Nome do campo em $_FILES.
+ * @param int    $post_id Post 'associado' ao qual o anexo pertence.
+ * @param string $rotulo  Nome do campo em português, para a mensagem de erro.
+ * @return int ID do anexo, ou 0 se falhou.
+ */
+function ibdmar_comprovante_enviar( $campo, $post_id, $rotulo ) {
+	add_filter( 'upload_dir', 'ibdmar_comprovante_upload_dir' );
+	add_filter( 'wp_handle_upload_prefilter', 'ibdmar_comprovante_nome_aleatorio' );
+
+	ibdmar_comprovante_preparar_pasta();
+
+	$ibdmar_id = ibdmar_admin_enviar_arquivo( $campo, $post_id, $rotulo );
+
+	remove_filter( 'wp_handle_upload_prefilter', 'ibdmar_comprovante_nome_aleatorio' );
+	remove_filter( 'upload_dir', 'ibdmar_comprovante_upload_dir' );
+
+	return $ibdmar_id;
+}
+
+/**
+ * Troca a subpasta do upload (normalmente /2026/10) pela pasta privada.
+ * Filtro 'upload_dir' — só está ativo durante ibdmar_comprovante_enviar().
+ */
+function ibdmar_comprovante_upload_dir( $dirs ) {
+	$dirs['subdir'] = '/' . IBDMAR_COMPROVANTE_SUBDIR;
+	$dirs['path']   = $dirs['basedir'] . $dirs['subdir'];
+	$dirs['url']    = $dirs['baseurl'] . $dirs['subdir'];
+
+	return $dirs;
+}
+
+/**
+ * Prefixa o nome do arquivo com 16 caracteres aleatórios, mantendo o nome
+ * original depois do prefixo — o endereço fica impossível de adivinhar e a
+ * equipe continua reconhecendo o arquivo na tela do painel (o prefixo é
+ * escondido na exibição por ibdmar_comprovante_nome()).
+ *
+ * Filtro 'wp_handle_upload_prefilter' — roda antes de o arquivo ser gravado.
+ */
+function ibdmar_comprovante_nome_aleatorio( $arquivo ) {
+	$arquivo['name'] = wp_generate_password( 16, false ) . '-' . $arquivo['name'];
+
+	return $arquivo;
+}
+
+/**
+ * Cria a pasta privada e grava os dois arquivos que a protegem:
+ *
+ *   - .htaccess: nega qualquer acesso direto (Apache/LiteSpeed). As duas
+ *     sintaxes porque a do Apache mudou na versão 2.4.
+ *   - index.php: se o servidor ignorar o .htaccess, ao menos a listagem do
+ *     conteúdo da pasta não aparece. É o mesmo arquivo "vazio" que o próprio
+ *     WordPress espalha pelas pastas dele.
+ *
+ * Roda a cada envio (não a cada visita), e não reescreve o que já existe.
+ */
+function ibdmar_comprovante_preparar_pasta() {
+	// false: não criar a pasta do mês — a pasta que interessa é a nossa, e o
+	// filtro upload_dir já está ativo quando esta função é chamada.
+	$ibdmar_uploads = wp_upload_dir( null, false );
+
+	if ( empty( $ibdmar_uploads['path'] ) || ! empty( $ibdmar_uploads['error'] ) ) {
+		return;
+	}
+
+	$ibdmar_pasta = $ibdmar_uploads['path'];
+
+	if ( ! file_exists( $ibdmar_pasta ) && ! wp_mkdir_p( $ibdmar_pasta ) ) {
+		return;
+	}
+
+	$ibdmar_htaccess = $ibdmar_pasta . '/.htaccess';
+	if ( ! file_exists( $ibdmar_htaccess ) ) {
+		$ibdmar_regras = "# Gerado pelo tema IBDMAR — ver inc/comprovante.php.\n"
+			. "# Nada nesta pasta pode ser baixado direto: os comprovantes saem\n"
+			. "# só pelo PHP, que confere quem está pedindo.\n"
+			. "<IfModule mod_authz_core.c>\n"
+			. "\tRequire all denied\n"
+			. "</IfModule>\n"
+			. "<IfModule !mod_authz_core.c>\n"
+			. "\tOrder allow,deny\n"
+			. "\tDeny from all\n"
+			. "</IfModule>\n";
+
+		file_put_contents( $ibdmar_htaccess, $ibdmar_regras ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- arquivo de configuração local, sem WP_Filesystem disponível fora do wp-admin.
+	}
+
+	$ibdmar_index = $ibdmar_pasta . '/index.php';
+	if ( ! file_exists( $ibdmar_index ) ) {
+		file_put_contents( $ibdmar_index, "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- idem.
+	}
+}
+
+/* =========================================================================
+ * 2. EXIBIÇÃO — o link que vai para a tela
+ * ========================================================================= */
+
+/**
+ * Endereço do download protegido de um comprovante.
+ *
+ * Usar SEMPRE isto no lugar de $comprovante['url'] (que é o endereço do
+ * arquivo em si, e é justamente o que não deve ir para a tela).
+ *
+ * @param array|int $comprovante Valor do campo ACF 'comprovante' (array) ou o
+ *                               ID do anexo.
+ * @return string Endereço, ou '' se não houver anexo.
+ */
+function ibdmar_comprovante_url( $comprovante ) {
+	if ( is_array( $comprovante ) ) {
+		// O ACF devolve as duas chaves ('ID' e 'id'); aceitar ambas evita um
+		// link vazio se a versão do plugin mudar uma delas.
+		$ibdmar_id = isset( $comprovante['ID'] ) ? (int) $comprovante['ID'] : 0;
+		if ( ! $ibdmar_id && isset( $comprovante['id'] ) ) {
+			$ibdmar_id = (int) $comprovante['id'];
+		}
+	} else {
+		$ibdmar_id = (int) $comprovante;
+	}
+
+	if ( ! $ibdmar_id ) {
+		return '';
+	}
+
+	return add_query_arg( 'ibdmar_comprovante', $ibdmar_id, home_url( '/' ) );
+}
+
+/**
+ * Nome do arquivo para mostrar na tela, sem o prefixo aleatório que
+ * ibdmar_comprovante_nome_aleatorio() adicionou. Arquivos antigos (sem
+ * prefixo) passam intactos.
+ *
+ * @param array|string $comprovante Valor do campo ACF, ou o nome do arquivo.
+ * @return string
+ */
+function ibdmar_comprovante_nome( $comprovante ) {
+	$ibdmar_nome = is_array( $comprovante )
+		? (string) ( isset( $comprovante['filename'] ) ? $comprovante['filename'] : '' )
+		: (string) $comprovante;
+
+	return (string) preg_replace( '/^[A-Za-z0-9]{16}-/', '', $ibdmar_nome );
+}
+
+/* =========================================================================
+ * 3. DOWNLOAD — quem pode baixar o quê
+ * ========================================================================= */
+
+/**
+ * Entrega o comprovante pedido em /?ibdmar_comprovante=ID, se quem pediu
+ * tiver direito a ele.
+ *
+ * Em 'template_redirect' porque aí o WordPress já sabe quem está logado e
+ * nada foi impresso na tela ainda (dá para mandar os cabeçalhos do arquivo).
+ * Vale tanto para a Minha Área quanto para o painel: as duas são páginas do
+ * site, não do wp-admin.
+ *
+ * Quem pode: o associado dono do cadastro, e a equipe com acesso ao painel
+ * (mesma regra de inc/auth-security.php — a equipe precisa conferir o
+ * comprovante para aprovar o pagamento).
+ */
+add_action( 'template_redirect', 'ibdmar_comprovante_download' );
+function ibdmar_comprovante_download() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura de arquivo, não altera nada; a autorização é feita abaixo.
+	if ( empty( $_GET['ibdmar_comprovante'] ) ) {
+		return;
+	}
+
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
+	$ibdmar_anexo_id = absint( $_GET['ibdmar_comprovante'] );
+
+	// Sem sessão não há como saber se o arquivo é desta pessoa: manda logar.
+	if ( ! is_user_logged_in() ) {
+		wp_safe_redirect( ibdmar_nav_translated_url( 'entrar', '/entrar/' ) );
+		exit;
+	}
+
+	$ibdmar_anexo = $ibdmar_anexo_id ? get_post( $ibdmar_anexo_id ) : null;
+
+	if ( ! $ibdmar_anexo || 'attachment' !== $ibdmar_anexo->post_type ) {
+		ibdmar_comprovante_nao_encontrado();
+	}
+
+	// O anexo precisa ser o comprovante de um associado — não qualquer arquivo
+	// da Mídia. Duas checagens: o anexo pertence a um post 'associado', e o
+	// campo 'comprovante' desse associado aponta de volta para este anexo.
+	// Só o post_parent não bastaria: ele é só uma etiqueta no anexo, e um
+	// arquivo reaproveitado poderia carregar o parent de outro registro.
+	$ibdmar_associado_id = (int) $ibdmar_anexo->post_parent;
+
+	if ( ! $ibdmar_associado_id || 'associado' !== get_post_type( $ibdmar_associado_id ) ) {
+		ibdmar_comprovante_nao_encontrado();
+	}
+
+	// Terceiro parâmetro false: devolve o valor cru do campo (o ID do anexo),
+	// não o array formatado pelo ACF.
+	$ibdmar_campo = function_exists( 'get_field' )
+		? (int) get_field( 'comprovante', $ibdmar_associado_id, false )
+		: 0;
+
+	if ( $ibdmar_campo !== $ibdmar_anexo_id ) {
+		ibdmar_comprovante_nao_encontrado();
+	}
+
+	$ibdmar_dono = function_exists( 'get_field' )
+		? (int) get_field( 'usuario_vinculado', $ibdmar_associado_id, false )
+		: 0;
+
+	$ibdmar_pode = ( $ibdmar_dono && get_current_user_id() === $ibdmar_dono )
+		|| ibdmar_pode_usar_painel();
+
+	// Mesma resposta de "não existe" para quem não tem direito: um associado
+	// testando números de ID não descobre quantos comprovantes existem nem
+	// quais IDs são de outras pessoas.
+	if ( ! $ibdmar_pode ) {
+		ibdmar_comprovante_nao_encontrado();
+	}
+
+	$ibdmar_caminho = get_attached_file( $ibdmar_anexo_id );
+
+	if ( ! $ibdmar_caminho || ! file_exists( $ibdmar_caminho ) ) {
+		ibdmar_comprovante_nao_encontrado();
+	}
+
+	$ibdmar_ext  = strtolower( (string) pathinfo( $ibdmar_caminho, PATHINFO_EXTENSION ) );
+	$ibdmar_tipo = get_post_mime_type( $ibdmar_anexo_id );
+
+	// Se algum buffer de saída estiver aberto (plugin de cache, por exemplo),
+	// o conteúdo dele sairia emendado no arquivo e corromperia o download.
+	while ( ob_get_level() > 0 ) {
+		ob_end_clean();
+	}
+
+	nocache_headers();
+	header( 'Content-Type: ' . ( $ibdmar_tipo ? $ibdmar_tipo : 'application/octet-stream' ) );
+	header( 'Content-Length: ' . filesize( $ibdmar_caminho ) );
+	// 'attachment' (baixar) e não 'inline' (abrir na tela): além de combinar
+	// com o botão "Baixar comprovante", um arquivo aberto na tela rodaria no
+	// endereço do próprio site — um HTML ou SVG enviado como comprovante
+	// poderia executar script como se fosse página nossa. Com 'attachment' +
+	// nosniff isso não acontece.
+	header( 'Content-Disposition: attachment; filename="comprovante-ibdmar' . ( $ibdmar_ext ? '.' . $ibdmar_ext : '' ) . '"' );
+	header( 'X-Content-Type-Options: nosniff' );
+	header( 'X-Robots-Tag: noindex, nofollow' );
+
+	readfile( $ibdmar_caminho ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- entrega do arquivo; WP_Filesystem carregaria tudo em memória.
+	exit;
+}
+
+/**
+ * Encerra o pedido como "não encontrado". Usado tanto quando o arquivo não
+ * existe quanto quando existe mas não é de quem pediu — de propósito, para
+ * não confirmar a existência do arquivo de outra pessoa.
+ */
+function ibdmar_comprovante_nao_encontrado() {
+	wp_die(
+		esc_html__( 'Arquivo não encontrado.', 'ibdmar' ),
+		esc_html__( 'Arquivo não encontrado', 'ibdmar' ),
+		array( 'response' => 404 )
+	);
+}
