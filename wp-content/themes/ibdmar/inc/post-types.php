@@ -179,9 +179,12 @@ function ibdmar_register_post_types() {
 			// (wp-content/mu-plugins/ibdmar-cpts.php). Mensagens do Fale
 			// Conosco têm nome, e-mail e o texto que a pessoa escreveu; só
 			// nascem pelo formulário público (inc/contact-form.php), nunca
-			// pelo wp-admin.
+			// pelo wp-admin. 'edit_posts' => 'edit_others_posts' (2026-10-03):
+			// menu e lista só para Editor e Administrador, como no painel;
+			// antes Colaborador e Autor viam a lista com nome e assunto.
 			'capabilities' => array(
 				'create_posts' => 'do_not_allow',
+				'edit_posts'   => 'edit_others_posts',
 			),
 			'map_meta_cap' => true,
 		)

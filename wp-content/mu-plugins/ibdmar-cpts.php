@@ -260,8 +260,18 @@ add_action('init', function () {
         // nem o cadastro: wp_insert_post()/wp_update_post() são chamadas
         // diretas, que não passam por capacidade, e as telas do painel já
         // exigem ibdmar_pode_usar_painel() ('edit_others_posts').
+        // 2026-10-03: 'edit_posts' => 'edit_others_posts'. Sem isso o menu
+        // "Associados" e a lista com os nomes continuavam abrindo para
+        // Colaborador e Autor (o WordPress mostra o menu e a lista para quem
+        // tem a capacidade 'edit_posts' do CPT, que por padrão é a
+        // 'edit_posts' de todo mundo que escreve). Agora é a mesma regra do
+        // painel: Editor e Administrador. 'map_meta_cap' => true continua
+        // necessário: com 'capabilities' preenchido o WordPress o deixa
+        // false, e aí abrir um cadastro pede a capacidade 'edit_post'
+        // literal, que nenhum papel tem (WP_Post_Type::set_props()).
         'capabilities' => [
             'create_posts' => 'do_not_allow',
+            'edit_posts' => 'edit_others_posts',
         ],
         'map_meta_cap' => true,
     ]);
