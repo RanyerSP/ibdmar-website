@@ -696,6 +696,610 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
 }
 
 // ============================================================
+// LINKS ANTIGOS DO DRUPAL (/site/...) — redirects e limpeza do conteúdo
+// ============================================================
+
+/**
+ * Quando ibdmar.org passar a apontar pro WordPress, tudo o que era do Drupal
+ * (https://ibdmar.org/site/...) deixa de existir: link compartilhado,
+ * resultado de busca, favorito e os próprios links de dentro das notícias
+ * migradas — 60 em 29 notícias, contando as traduções, medidos em 03/10: 48
+ * pra PDFs em /site/sites/default/files/ e 12 pra /site/node/29 e 30.
+ *
+ * Duas partes, que usam o mesmo ibdmar_drupal_destino():
+ *   1. ibdmar_redirecionar_links_drupal(): em 404 sob /site, redireciona pro
+ *      equivalente aqui. Fora de 404 sob /site não faz nada, então não custa
+ *      nada no resto do site. Já vale no homolog antes da virada
+ *      (homolog.ibdmar.org/site/node/29).
+ *   2. 'wp ibdmar migracao links-drupal': traz pra Mídia os arquivos do Drupal
+ *      linkados no conteúdo e troca os links das notícias pelos endereços
+ *      daqui. Tem que rodar ANTES da virada, enquanto o Drupal ainda serve os
+ *      arquivos.
+ *
+ * O que o Drupal de produção tem (JSON:API pública e o próprio site, 03/10):
+ *   - Nenhum nó tem alias de caminho: path.alias vem vazio nos 27 nós
+ *     públicos, em pt-br e em /site/en. Os 104 aliases que existem não são
+ *     legíveis sem login, mas são os que o Webform cria sozinho
+ *     (/form/{formulário}, /form/{formulário}/confirmation...) — entram
+ *     abaixo como rota. Nó só aparece como /site/node/{nid}.
+ *   - Idiomas: pt-br sem prefixo e /site/en/ (es e fr dão 404). O /site/en
+ *     mostrava o mesmo conteúdo com a interface em inglês; aqui ele leva pra
+ *     tradução EN, quando existe.
+ *   - Fora de /site: a raiz (só um meta refresh pra /site/) e
+ *     /docs/estatuto.pdf, linkado da página Estatuto do Drupal.
+ */
+
+define('IBDMAR_DRUPAL_ARQUIVOS_URL', 'https://ibdmar.org/site/sites/default/files/');
+
+/**
+ * Índice do que veio do Drupal, montado com duas consultas e guardado num
+ * transient só — e não um por endereço, pra robô testando /site/qualquer-coisa
+ * não encher a wp_options. Os ganchos logo abaixo apagam o índice quando muda
+ * alguma meta que ele usa; o prazo é só rede de segurança.
+ *   'nids'     nid => post publicado com _ibdmar_drupal_nid (a migração gravou
+ *              no PT e nas traduções humanas dos nós 15/16/17/19).
+ *   'arquivos' caminho no Drupal (ver ibdmar_drupal_arquivo_relativo()) =>
+ *              anexo, pela _ibdmar_drupal_arquivo (gravada pelo comando) ou
+ *              pela _source_url que o media_sideload_image() grava — caso das
+ *              imagens destacadas da migração.
+ *   'nomes'    nome do arquivo => anexo, só pros 'drupal-*': as 19 imagens de
+ *              dentro das notícias re-hospedadas em 02/10 (ids 393–411). A
+ *              REST não mostra meta protegida, então não dá pra saber de fora
+ *              se elas têm _source_url; se tiverem, já caem em 'arquivos'.
+ */
+function ibdmar_drupal_indice()
+{
+    $indice = get_transient('ibdmar_drupal_indice');
+    if (is_array($indice)) {
+        return $indice;
+    }
+
+    global $wpdb;
+    $indice = ['nids' => [], 'arquivos' => [], 'nomes' => []];
+
+    $posts = $wpdb->get_results(
+        "SELECT pm.post_id, pm.meta_value FROM {$wpdb->postmeta} pm
+         INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+         WHERE pm.meta_key = '_ibdmar_drupal_nid' AND p.post_status = 'publish'
+         ORDER BY pm.post_id ASC"
+    );
+    foreach ($posts as $linha) {
+        $nid = (int) $linha->meta_value;
+        if ($nid > 0 && !isset($indice['nids'][$nid])) {
+            $indice['nids'][$nid] = (int) $linha->post_id;
+        }
+    }
+
+    $anexos = $wpdb->get_results(
+        "SELECT pm.post_id, pm.meta_key, pm.meta_value FROM {$wpdb->postmeta} pm
+         INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+         WHERE p.post_type = 'attachment'
+           AND (pm.meta_key = '_ibdmar_drupal_arquivo'
+             OR (pm.meta_key = '_source_url' AND pm.meta_value LIKE '%ibdmar.org/%sites/default/files/%')
+             OR (pm.meta_key = '_wp_attached_file' AND pm.meta_value LIKE '%drupal-%'))
+         ORDER BY pm.post_id ASC"
+    );
+    $pela_source_url = [];
+    foreach ($anexos as $linha) {
+        $anexo_id = (int) $linha->post_id;
+
+        if ('_wp_attached_file' === $linha->meta_key) {
+            $nome = wp_basename($linha->meta_value);
+            if (0 === strpos($nome, 'drupal-')) {
+                $indice['nomes'] += [ibdmar_drupal_chave_nome(substr($nome, strlen('drupal-'))) => $anexo_id];
+            }
+        } elseif ('_ibdmar_drupal_arquivo' === $linha->meta_key) {
+            $indice['arquivos'] += [$linha->meta_value => $anexo_id];
+        } else {
+            $caminho = ibdmar_drupal_arquivo_relativo($linha->meta_value);
+            if ('' !== $caminho) {
+                $pela_source_url += [$caminho => $anexo_id];
+            }
+        }
+    }
+    // A meta do comando vale mais que a _source_url.
+    $indice['arquivos'] += $pela_source_url;
+
+    set_transient('ibdmar_drupal_indice', $indice, DAY_IN_SECONDS);
+
+    return $indice;
+}
+
+function ibdmar_drupal_limpar_indice()
+{
+    delete_transient('ibdmar_drupal_indice');
+}
+
+foreach (['added_post_meta', 'updated_post_meta', 'deleted_post_meta'] as $gancho_meta) {
+    add_action($gancho_meta, function ($meta_ids, $post_id, $meta_key) {
+        if (in_array($meta_key, ['_ibdmar_drupal_nid', '_ibdmar_drupal_arquivo', '_source_url', '_wp_attached_file'], true)) {
+            ibdmar_drupal_limpar_indice();
+        }
+    }, 10, 3);
+}
+
+// Post do Drupal publicado, despublicado ou mandado pra lixeira. Apagar de
+// vez já cai no deleted_post_meta acima.
+add_action('transition_post_status', function ($novo_status, $status_antigo, $post) {
+    if (('publish' === $novo_status) !== ('publish' === $status_antigo) && get_post_meta($post->ID, '_ibdmar_drupal_nid', true)) {
+        ibdmar_drupal_limpar_indice();
+    }
+}, 10, 3);
+
+/**
+ * Caminho de um arquivo do Drupal relativo a sites/default/files/, como está
+ * no disco de lá: decodificado UMA vez e em Unicode NFC. É a chave que junta
+ * as grafias do mesmo arquivo — com e sem encoding (o REGULAMENTO aparece
+ * como "AVALIAÇÃO" nas notícias em pt e como "AVALIA%C3%87%C3%83O" nas
+ * traduções), http/https, com/sem www. Uma vez só, de propósito: a Portaria
+ * 04 se chama "..._TZ_%281%29_assinado.pdf" no Drupal, com o "%" no nome, e o
+ * link certo pra ela é "%25281%2529". Devolve '' se não for arquivo do Drupal.
+ */
+function ibdmar_drupal_arquivo_relativo($url)
+{
+    $marcador = 'sites/default/files/';
+    $pos = strpos($url, $marcador);
+    if (false === $pos) {
+        return '';
+    }
+
+    $caminho = preg_replace('/[?#].*$/s', '', substr($url, $pos + strlen($marcador)));
+    // Derivado de imagem do Drupal (styles/{estilo}/public/...) leva ao original.
+    $caminho = preg_replace('#^styles/[^/]+/public/#', '', $caminho);
+    $caminho = rawurldecode($caminho);
+
+    if (class_exists('Normalizer')) {
+        $caminho = Normalizer::normalize($caminho, Normalizer::FORM_C) ?: $caminho;
+    }
+
+    return trim($caminho, '/');
+}
+
+/**
+ * Chave pra comparar o nome de um arquivo do Drupal com o de um anexo
+ * 'drupal-*', que foi sanitizado na re-hospedagem: "Cópia de VIII Congresso
+ * -Post1 (Apresentação).jpg" virou "drupal-Copia-de-VIII-Congresso-Post1-
+ * Apresentacao-.jpg". Só letras e números, sem acento, minúsculas, mais a
+ * extensão.
+ */
+function ibdmar_drupal_chave_nome($nome)
+{
+    $nome = wp_basename($nome);
+    $extensao = '';
+    if (preg_match('/^(.+)\.([A-Za-z0-9]+)$/', $nome, $partes)) {
+        $nome = $partes[1];
+        $extensao = '.' . strtolower($partes[2]);
+    }
+    $nome = preg_replace('/-scaled$/', '', $nome);
+
+    return strtolower(preg_replace('/[^A-Za-z0-9]+/', '', remove_accents($nome))) . $extensao;
+}
+
+/** Anexo que corresponde a um arquivo do Drupal, ou 0. */
+function ibdmar_drupal_anexo($caminho)
+{
+    if ('' === $caminho) {
+        return 0;
+    }
+
+    $indice = ibdmar_drupal_indice();
+    $anexo_id = $indice['arquivos'][$caminho] ?? ($indice['nomes'][ibdmar_drupal_chave_nome($caminho)] ?? 0);
+
+    return ($anexo_id && wp_get_attachment_url($anexo_id)) ? (int) $anexo_id : 0;
+}
+
+/** A tradução publicada do post no idioma pedido, se houver; senão, o próprio post. */
+function ibdmar_drupal_post_no_idioma($post_id, $idioma)
+{
+    if ($idioma && function_exists('pll_get_post')) {
+        $traducao = pll_get_post($post_id, $idioma);
+        if ($traducao && 'publish' === get_post_status($traducao)) {
+            return (int) $traducao;
+        }
+    }
+
+    return (int) $post_id;
+}
+
+/**
+ * Endereço de uma página do site no idioma pedido, a partir do slug da versão
+ * em português — mesma ideia de ibdmar_nav_translated_url() no tema, com o
+ * idioma explícito. Slug '' é a home.
+ */
+function ibdmar_drupal_url_pagina($slug_pt, $idioma = '', $ancora = '')
+{
+    if ('' === $slug_pt) {
+        $url = ($idioma && function_exists('pll_home_url')) ? pll_home_url($idioma) : home_url('/');
+    } else {
+        $url = home_url('/' . $slug_pt . '/');
+        $pagina = get_page_by_path($slug_pt);
+        if ($pagina) {
+            $url = get_permalink(ibdmar_drupal_post_no_idioma($pagina->ID, $idioma));
+        }
+    }
+
+    return $ancora ? $url . '#' . $ancora : $url;
+}
+
+/**
+ * Pra onde vai um endereço do Drupal. $caminho é o que vem depois de /site/
+ * ('node/29', 'en/pagina-noticias', 'sites/default/files/...', '' pra home),
+ * ainda com encoding. $idioma, se vier, ganha do prefixo /en do Drupal: o
+ * comando passa o idioma do post onde o link está.
+ *
+ * Devolve ['url' => ..., 'definitivo' => bool], ou null pra ficar o 404 (é o
+ * caso de arquivo que não está na Mídia — não adianta mandar pro Drupal, que
+ * vai deixar de existir). Não definitivo é nó sem post aqui, que cai na
+ * listagem de notícias: sai 302 em vez de 301, porque o navegador guarda 301
+ * pra sempre e, se a notícia for importada depois, o link tem que achá-la; e
+ * o comando deixa esse link como está.
+ */
+function ibdmar_drupal_destino($caminho, $idioma = '')
+{
+    $caminho = trim($caminho, '/');
+
+    if (preg_match('#^(en|es|fr)(?:/(.*))?$#', $caminho, $m)) {
+        $idioma = $idioma ?: $m[1];
+        $caminho = $m[2] ?? '';
+    }
+
+    if (in_array($caminho, ['', 'node', 'index.php'], true)) {
+        return ['url' => ibdmar_drupal_url_pagina('', $idioma), 'definitivo' => true];
+    }
+
+    if (preg_match('#^node/(\d+)(?:/|$)#', $caminho, $m)) {
+        return ibdmar_drupal_destino_no((int) $m[1], $idioma);
+    }
+
+    if (0 === strpos($caminho, 'sites/default/files/')) {
+        $anexo_id = ibdmar_drupal_anexo(ibdmar_drupal_arquivo_relativo($caminho));
+        return $anexo_id ? ['url' => wp_get_attachment_url($anexo_id), 'definitivo' => true] : null;
+    }
+
+    if ('rss.xml' === $caminho) {
+        return ['url' => get_post_type_archive_feed_link('noticia'), 'definitivo' => true];
+    }
+
+    // Rotas do Drupal que não são nó (menu, rodapé e telas de conta de lá),
+    // pelo slug da página em pt aqui.
+    $rotas = [
+        '#^pagina-noticias$#' => ['noticias', ''],
+        '#^taxonomy/term/\d+$#' => ['noticias', ''],
+        '#^(?:contact|(?:form|webform)/contact)(?:/.*)?$#' => ['instituto', 'fale-conosco'],
+        '#^(?:(?:form|webform)/associados(?:/.*)?|user/register)$#' => ['cadastro', ''],
+        '#^user/password$#' => ['esqueci-senha', ''],
+        '#^user(?:/.*)?$#' => ['entrar', ''],
+    ];
+    foreach ($rotas as $padrao => $pagina) {
+        if (preg_match($padrao, $caminho)) {
+            return ['url' => ibdmar_drupal_url_pagina($pagina[0], $idioma, $pagina[1]), 'definitivo' => true];
+        }
+    }
+
+    return null;
+}
+
+function ibdmar_drupal_destino_no($nid, $idioma = '')
+{
+    $indice = ibdmar_drupal_indice();
+
+    // O 33 é a primeira versão da notícia dos vencedores do Prêmio 2026: o 34
+    // foi criado no mesmo segundo e editado minutos depois, e é o que vale.
+    $nid_post = 33 === $nid ? 34 : $nid;
+
+    if (!empty($indice['nids'][$nid_post])) {
+        return ['url' => get_permalink(ibdmar_drupal_post_no_idioma($indice['nids'][$nid_post], $idioma)), 'definitivo' => true];
+    }
+
+    // Nós que não viraram post (ou cujo post saiu depois) mas têm lugar certo aqui.
+    $sem_post = [
+        1 => ['', ''],                   // article "Ibdmar": o nó da home do Drupal, sem corpo
+        2 => ['instituto', ''],          // "Um pouco sobre o IBDMar"
+        3 => ['', ''],                   // banner "Bilos" da home
+        4 => ['instituto', 'diretoria'], // página Diretoria, refeita pelo tema
+        6 => ['estatuto', ''],           // página Estatuto, refeita pelo tema
+        7 => ['instituto', 'diretoria'], // membro da diretoria
+        9 => ['instituto', ''],          // "O instituto"
+        10 => ['', ''],                  // "Coluna 1"
+        31 => ['', ''],                  // "X Congresso do IBDMAR"
+    ];
+    if (isset($sem_post[$nid])) {
+        return ['url' => ibdmar_drupal_url_pagina($sem_post[$nid][0], $idioma, $sem_post[$nid][1]), 'definitivo' => true];
+    }
+
+    // Qualquer outro nó — no Drupal, quase tudo era notícia.
+    return ['url' => ibdmar_drupal_url_pagina('noticias', $idioma), 'definitivo' => false];
+}
+
+// Prioridade 5: antes do redirect_canonical() (10), que num 404 tenta
+// adivinhar um post pelo fim do endereço.
+add_action('template_redirect', 'ibdmar_redirecionar_links_drupal', 5);
+
+function ibdmar_redirecionar_links_drupal()
+{
+    if (!is_404()) {
+        return;
+    }
+
+    $caminho = (string) wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+
+    if ('/docs/estatuto.pdf' === $caminho) {
+        $destino = ['url' => ibdmar_drupal_url_pagina('estatuto'), 'definitivo' => true];
+    } elseif (preg_match('#^/site(?:/(.*))?$#', $caminho, $m)) {
+        $destino = ibdmar_drupal_destino($m[1] ?? '');
+    } else {
+        return;
+    }
+
+    if ($destino && !empty($destino['url'])) {
+        wp_safe_redirect($destino['url'], $destino['definitivo'] ? 301 : 302, 'IBDMar');
+        exit;
+    }
+}
+
+/**
+ * Troca, num HTML, os href/src que apontam pro Drupal — absolutos
+ * (http/https, com/sem www, //ibdmar.org) ou relativos (/site/...). Texto
+ * fora de atributo não é tocado. $resolver recebe o valor antigo do atributo
+ * e devolve o novo, ou null pra deixar como está; é chamado uma vez por
+ * endereço distinto. Devolve [html, [antigo => [novo ou null, vezes]]].
+ */
+function ibdmar_drupal_trocar_links($html, callable $resolver)
+{
+    $trocas = [];
+    $novo_html = preg_replace_callback(
+        '~(\b(?:href|src)\s*=\s*)(["\'])\s*((?:(?:https?:)?//(?:www\.)?ibdmar\.org)?/site(?:[/?#](?:(?!\2).)*?)?)\s*\2~i',
+        function ($m) use ($resolver, &$trocas) {
+            $antigo = $m[3];
+            if (!isset($trocas[$antigo])) {
+                $trocas[$antigo] = [$resolver($antigo), 0];
+            }
+            $trocas[$antigo][1]++;
+
+            return null === $trocas[$antigo][0] ? $m[0] : $m[1] . $m[2] . esc_url($trocas[$antigo][0]) . $m[2];
+        },
+        $html
+    );
+
+    return [null === $novo_html ? $html : $novo_html, $trocas];
+}
+
+if (defined('WP_CLI') && WP_CLI) {
+    WP_CLI::add_command('ibdmar migracao links-drupal', 'ibdmar_cli_links_drupal');
+}
+
+/**
+ * Troca os links do Drupal (ibdmar.org/site/...) no conteúdo pelos daqui.
+ *
+ * Traz pra Mídia os arquivos do Drupal linkados no conteúdo e troca os links
+ * antigos pelos endereços do WordPress. Varre o post_content de todos os posts — todos os tipos e idiomas, menos
+ * revisões e lixeira. Cada arquivo de /site/sites/default/files/ é baixado uma
+ * vez só, ou reaproveitado se já houver anexo com essa origem, e o anexo
+ * guarda a origem na meta _ibdmar_drupal_arquivo. /site/node/{nid} vira o
+ * post com aquele nid, no idioma do post onde o link está. Os links novos são
+ * relativos, como o resto do conteúdo. Rodar de novo não duplica nada.
+ *
+ * Tem que rodar ANTES de ibdmar.org apontar pro WordPress: os arquivos são
+ * baixados do Drupal.
+ *
+ * ## OPTIONS
+ *
+ * [--executar]
+ * : Grava de verdade. Sem isso, só mostra o que faria.
+ *
+ * ## EXAMPLES
+ *
+ *     wp ibdmar migracao links-drupal
+ *     wp ibdmar migracao links-drupal --executar
+ */
+function ibdmar_cli_links_drupal($args, $assoc_args)
+{
+    global $wpdb;
+
+    $executar = !empty($assoc_args['executar']);
+
+    WP_CLI::line($executar
+        ? '== EXECUTANDO — grava no banco e na Mídia =='
+        : '== SIMULAÇÃO — nada é gravado (use --executar pra valer) ==');
+
+    if (!function_exists('media_handle_sideload')) {
+        require_once ABSPATH . 'wp-admin/includes/media.php';
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/image.php';
+    }
+
+    // Filtro largo no SQL; quem decide o que é link do Drupal é a regex de
+    // ibdmar_drupal_trocar_links(). Direto no banco pra pegar todos os
+    // idiomas sem o filtro de idioma do Polylang.
+    $ids = $wpdb->get_col($wpdb->prepare(
+        "SELECT ID FROM {$wpdb->posts}
+         WHERE post_type NOT IN ('revision', 'attachment')
+           AND post_status NOT IN ('trash', 'auto-draft')
+           AND post_content LIKE %s
+         ORDER BY ID ASC",
+        '%' . $wpdb->esc_like('/site') . '%'
+    ));
+
+    $arquivos = []; // caminho no Drupal => resultado de ibdmar_drupal_trazer_arquivo()
+    $motivos = [];  // link mantido => por quê
+    $posts_com_link = 0;
+    $posts_alterados = 0;
+    $links_trocados = 0;
+    $links_mantidos = 0;
+
+    foreach ($ids as $post_id) {
+        $post = get_post($post_id);
+        $idioma = function_exists('pll_get_post_language') ? (string) pll_get_post_language($post->ID) : '';
+
+        [$novo_conteudo, $trocas] = ibdmar_drupal_trocar_links(
+            $post->post_content,
+            function ($url) use ($idioma, $executar, &$arquivos, &$motivos) {
+                return ibdmar_drupal_novo_link($url, $idioma, $executar, $arquivos, $motivos);
+            }
+        );
+
+        if (!$trocas) {
+            continue;
+        }
+
+        $posts_com_link++;
+        WP_CLI::line(sprintf("\nPost %d [%s%s] %s", $post->ID, $post->post_type, $idioma ? ', ' . $idioma : '', $post->post_title));
+
+        foreach ($trocas as $antigo => $troca) {
+            $vezes = $troca[1] > 1 ? " ({$troca[1]}x)" : '';
+            if (null === $troca[0]) {
+                $links_mantidos += $troca[1];
+                WP_CLI::line("  = {$antigo}{$vezes}\n      fica como está: {$motivos[$antigo]}");
+            } else {
+                $links_trocados += $troca[1];
+                WP_CLI::line("  {$antigo}{$vezes}\n      → {$troca[0]}");
+            }
+        }
+
+        if ($novo_conteudo === $post->post_content) {
+            continue;
+        }
+
+        // Direto no banco, e não com wp_update_post(): rodando no WP-CLI não
+        // há usuário com unfiltered_html, e o kses tiraria do conteúdo o que
+        // não é desta troca (iframe de vídeo, por exemplo); também não cria
+        // revisão nem dispara os ganchos de publicação.
+        if ($executar) {
+            if (false === $wpdb->update($wpdb->posts, ['post_content' => $novo_conteudo], ['ID' => $post->ID])) {
+                WP_CLI::warning("Post {$post->ID}: não gravou — {$wpdb->last_error}");
+                continue;
+            }
+            clean_post_cache($post->ID);
+        }
+        $posts_alterados++;
+    }
+
+    $existentes = $baixados = $falhas = 0;
+    foreach ($arquivos as $arquivo) {
+        if ('existente' === $arquivo['situacao']) {
+            $existentes++;
+        } elseif ('falha' === $arquivo['situacao']) {
+            $falhas++;
+        } else {
+            $baixados++;
+        }
+    }
+
+    if ($executar) {
+        ibdmar_drupal_limpar_indice();
+    }
+
+    WP_CLI::line("\n================ RESUMO ================");
+    WP_CLI::line("Posts com link do Drupal: {$posts_com_link}");
+    WP_CLI::line(($executar ? 'Posts alterados: ' : 'Posts a alterar: ') . $posts_alterados);
+    WP_CLI::line(($executar ? 'Links trocados: ' : 'Links a trocar: ') . $links_trocados);
+    WP_CLI::line("Links que ficam como estão: {$links_mantidos}");
+    WP_CLI::line(sprintf(
+        'Arquivos do Drupal: %d distintos — %d já estavam na Mídia, %d %s, %d com falha',
+        count($arquivos),
+        $existentes,
+        $baixados,
+        $executar ? 'baixados agora' : 'a baixar',
+        $falhas
+    ));
+
+    if ($falhas) {
+        WP_CLI::warning('Algum arquivo não baixou (ver acima). O link dele ficou como estava; dá pra rodar de novo depois.');
+    } else {
+        WP_CLI::success($executar ? 'Pronto.' : 'Simulação concluída.');
+    }
+}
+
+/**
+ * O endereço novo (relativo) pra um link do Drupal achado no conteúdo, ou
+ * null pra deixá-lo como está, com o motivo em $motivos. Na simulação, um
+ * arquivo que ainda seria baixado aparece como "[novo anexo: nome]".
+ */
+function ibdmar_drupal_novo_link($url, $idioma, $executar, &$arquivos, &$motivos)
+{
+    $endereco = html_entity_decode($url, ENT_QUOTES, 'UTF-8');
+    $fragmento = '';
+    $pos = strpos($endereco, '#');
+    if (false !== $pos) {
+        $fragmento = substr($endereco, $pos);
+        $endereco = substr($endereco, 0, $pos);
+    }
+    $caminho = preg_replace('~^(?:(?:https?:)?//(?:www\.)?ibdmar\.org)?/site~i', '', $endereco);
+    $caminho = preg_replace('/\?.*$/s', '', $caminho);
+
+    $arquivo_drupal = ibdmar_drupal_arquivo_relativo($caminho);
+    if ('' !== $arquivo_drupal) {
+        if (!isset($arquivos[$arquivo_drupal])) {
+            $arquivos[$arquivo_drupal] = ibdmar_drupal_trazer_arquivo($arquivo_drupal, $executar);
+        }
+        $arquivo = $arquivos[$arquivo_drupal];
+
+        if ($arquivo['anexo_id']) {
+            return wp_make_link_relative(wp_get_attachment_url($arquivo['anexo_id'])) . $fragmento;
+        }
+        if ('a baixar' === $arquivo['situacao']) {
+            return '[novo anexo: ' . rawurldecode(wp_basename($arquivo_drupal)) . ']';
+        }
+        $motivos[$url] = 'não deu pra baixar ' . $arquivo['origem'] . ' — ' . $arquivo['erro'];
+        return null;
+    }
+
+    $destino = ibdmar_drupal_destino($caminho, $idioma);
+    if (!$destino) {
+        $motivos[$url] = 'endereço do Drupal sem equivalente aqui';
+        return null;
+    }
+    if (!$destino['definitivo']) {
+        $motivos[$url] = 'o nó não tem post aqui (depois da virada, o redirect leva pra listagem de notícias)';
+        return null;
+    }
+
+    $novo = wp_make_link_relative($destino['url']);
+
+    return false === strpos($novo, '#') ? $novo . $fragmento : $novo;
+}
+
+/**
+ * Garante um anexo pro arquivo do Drupal: reaproveita o que já houver (ver
+ * ibdmar_drupal_indice()) ou, com --executar, baixa do Drupal e cria, fora de
+ * qualquer post (o mesmo PDF é linkado de várias notícias e traduções). Grava
+ * a _ibdmar_drupal_arquivo, que é por onde o redirect acha o anexo depois, e
+ * a _source_url, como o próprio WordPress faz no media_sideload_image() — que
+ * não serve aqui porque só aceita imagem.
+ */
+function ibdmar_drupal_trazer_arquivo($caminho, $executar)
+{
+    $origem = IBDMAR_DRUPAL_ARQUIVOS_URL . implode('/', array_map('rawurlencode', explode('/', $caminho)));
+
+    $anexo_id = ibdmar_drupal_anexo($caminho);
+    if ($anexo_id) {
+        return ['anexo_id' => $anexo_id, 'situacao' => 'existente', 'origem' => $origem];
+    }
+
+    if (!$executar) {
+        return ['anexo_id' => 0, 'situacao' => 'a baixar', 'origem' => $origem];
+    }
+
+    $temporario = download_url($origem, 60);
+    if (is_wp_error($temporario)) {
+        return ['anexo_id' => 0, 'situacao' => 'falha', 'origem' => $origem, 'erro' => $temporario->get_error_message()];
+    }
+
+    // Nome do arquivo novo decodificado mais uma vez, só aqui: o "%281%29" da
+    // Portaria 04 vira "(1)" em vez de "28129".
+    $anexo_id = media_handle_sideload(['name' => rawurldecode(wp_basename($caminho)), 'tmp_name' => $temporario], 0);
+    if (is_wp_error($anexo_id)) {
+        wp_delete_file($temporario);
+        return ['anexo_id' => 0, 'situacao' => 'falha', 'origem' => $origem, 'erro' => $anexo_id->get_error_message()];
+    }
+
+    update_post_meta($anexo_id, '_ibdmar_drupal_arquivo', wp_slash($caminho));
+    update_post_meta($anexo_id, '_source_url', wp_slash($origem));
+
+    return ['anexo_id' => (int) $anexo_id, 'situacao' => 'baixado', 'origem' => $origem];
+}
+
+// ============================================================
 // TRADUÇÃO AUTOMÁTICA AO PUBLICAR (via MyMemory — sem chave/cartão)
 // ============================================================
 
