@@ -22,7 +22,11 @@ defined('ABSPATH') || exit;
 // ============================================================
 
 /**
- * Ajustar essa lista quando o domínio final do front for definido.
+ * Origens que podem ler a REST API de outro domínio, inclusive com login.
+ * Já cobre o domínio final (ibdmar.org, com e sem www) e o homolog. O próprio
+ * site chamando a própria API (ex.: newsletter.js) é mesma origem e não
+ * depende desta lista — o navegador não checa CORS nesse caso. Por isso o
+ * Local (ibdmar-local.local) não precisa estar aqui.
  * As portas de dev (5173 Vite, 3000 genérico) facilitam desenvolvimento local.
  */
 define('IBDMAR_CORS_ORIGINS', [
@@ -42,7 +46,13 @@ function ibdmar_enviar_headers_cors()
         header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
         header('Access-Control-Allow-Headers: Authorization, Content-Type');
         header('Access-Control-Allow-Credentials: true');
-        header('Vary: Origin');
+    }
+
+    // A resposta muda conforme o Origin (com ou sem os headers acima), então
+    // um cache no meio do caminho precisa separar por Origin. O core já fazia
+    // isso; como o filtro do core sai (ver rest_api_init abaixo), fica aqui.
+    if (!headers_sent()) {
+        header('Vary: Origin', false);
     }
 }
 
@@ -57,13 +67,22 @@ add_action('init', function () {
     }
 }, 0);
 
+// Troca o CORS do core pela whitelist acima. O rest_send_cors_headers() do
+// core devolve Access-Control-Allow-Origin com a origem que vier, qualquer uma,
+// junto com Allow-Credentials: true.
+//
+// A prioridade importa: o core só pendura o rest_send_cors_headers no filtro
+// dentro de rest_api_default_filters(), que roda em rest_api_init prioridade 10
+// (wp-includes/default-filters.php). Até 2026-10-03 isto rodava na prioridade
+// 1: o remove_filter vinha antes do add_filter do core, não removia nada, e o
+// core seguia ecoando qualquer Origin. Tem que ser maior que 10.
 add_action('rest_api_init', function () {
     remove_filter('rest_pre_serve_request', 'rest_send_cors_headers');
     add_filter('rest_pre_serve_request', function ($served) {
         ibdmar_enviar_headers_cors();
         return $served;
     });
-}, 1);
+}, 15);
 
 // ============================================================
 // CUSTOM POST TYPES
