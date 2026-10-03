@@ -18,6 +18,32 @@
 defined('ABSPATH') || exit;
 
 // ============================================================
+// CONFIGURAÇÃO — e-mail institucional
+// ============================================================
+
+/**
+ * Ficam aqui, e não no wp-config.php do servidor, para valer igual no Local,
+ * no homolog e na produção sem passo manual em cada um. Cada constante só é
+ * criada se ainda não existir: o wp-config.php é lido antes dos mu-plugins,
+ * então um define() lá continua mandando (ex.: no Local, para os avisos não
+ * irem para a caixa real).
+ *
+ * IBDMAR_EMAIL_CONTATO: recebe o aviso de cada mensagem nova do Fale Conosco
+ * (tema, inc/contact-form.php).
+ *
+ * IBDMAR_MYMEMORY_EMAIL: vai junto em cada pedido à MyMemory (parâmetro "de")
+ * e sobe a cota da tradução automática de 5.000 para 50.000 caracteres por
+ * dia. Só é lida dentro de ibdmar_mymemory_traduzir_pedaco(), na hora de
+ * traduzir, então basta estar definida aqui.
+ */
+if (!defined('IBDMAR_EMAIL_CONTATO')) {
+    define('IBDMAR_EMAIL_CONTATO', 'contato@ibdmar.org');
+}
+if (!defined('IBDMAR_MYMEMORY_EMAIL')) {
+    define('IBDMAR_MYMEMORY_EMAIL', IBDMAR_EMAIL_CONTATO);
+}
+
+// ============================================================
 // CORS — libera a REST API pra um frontend em outra origem
 // ============================================================
 
@@ -741,9 +767,11 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
  *
  * Configuração (opcional, em wp-config.php — NADA disto é obrigatório pra
  * pipeline funcionar, ao contrário da versão DeepL que dependia de chave):
- *   define('IBDMAR_MYMEMORY_EMAIL', 'algum@email.com'); // sobe a cota
- *       anônima de 5.000 pra 50.000 caracteres/dia (parâmetro documentado da
- *       própria API — sem isso funciona igual, só com cota menor).
+ *   IBDMAR_MYMEMORY_EMAIL — sobe a cota anônima de 5.000 pra 50.000
+ *       caracteres/dia (parâmetro documentado da própria API — sem isso
+ *       funciona igual, só com cota menor). Não precisa ir no wp-config.php:
+ *       já vem definida no topo deste arquivo, seção "CONFIGURAÇÃO", com o
+ *       e-mail institucional (um define() no wp-config.php tem prioridade).
  *   define('IBDMAR_TRADUCAO_DESATIVADA', true); // desliga a pipeline
  *       inteira sem precisar mexer em código.
  *
