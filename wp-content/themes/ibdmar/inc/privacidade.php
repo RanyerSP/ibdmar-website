@@ -210,10 +210,15 @@ function ibdmar_privacidade_grupo_aceite( $user_id ) {
 		return $ibdmar_grupo;
 	}
 
+	// Os campos de data_gmt, idioma, md5 e revisão só existem nos registros
+	// a partir de 2026-10-03 (ver inc/consentimento.php); nos anteriores
+	// ficam vazios e saem da exportação.
 	$ibdmar_campos = array(
-		__( 'Aceite em', 'ibdmar' ) => $ibdmar_registro['data'],
-		__( 'Onde', 'ibdmar' )      => isset( $ibdmar_registro['origem'] ) ? $ibdmar_registro['origem'] : '',
-		__( 'IP registrado', 'ibdmar' ) => isset( $ibdmar_registro['ip'] ) ? $ibdmar_registro['ip'] : '',
+		__( 'Aceite em', 'ibdmar' )         => $ibdmar_registro['data'],
+		__( 'Aceite em (UTC)', 'ibdmar' )   => isset( $ibdmar_registro['data_gmt'] ) ? $ibdmar_registro['data_gmt'] : '',
+		__( 'Idioma do site', 'ibdmar' )    => isset( $ibdmar_registro['idioma'] ) ? $ibdmar_registro['idioma'] : '',
+		__( 'Onde', 'ibdmar' )              => isset( $ibdmar_registro['origem'] ) ? $ibdmar_registro['origem'] : '',
+		__( 'IP registrado', 'ibdmar' )     => isset( $ibdmar_registro['ip'] ) ? $ibdmar_registro['ip'] : '',
 	);
 
 	foreach ( ( isset( $ibdmar_registro['documentos'] ) ? (array) $ibdmar_registro['documentos'] : array() ) as $ibdmar_doc ) {
@@ -223,6 +228,21 @@ function ibdmar_privacidade_grupo_aceite( $user_id ) {
 		/* translators: %s: nome do documento aceito. */
 		$ibdmar_campos[ sprintf( __( 'Versão aceita — %s', 'ibdmar' ), $ibdmar_doc['titulo'] ) ] =
 			isset( $ibdmar_doc['versao'] ) ? $ibdmar_doc['versao'] : '';
+
+		$ibdmar_texto = array();
+		if ( ! empty( $ibdmar_doc['idioma'] ) ) {
+			/* translators: %s: idioma da página aceita. */
+			$ibdmar_texto[] = sprintf( __( 'idioma %s', 'ibdmar' ), $ibdmar_doc['idioma'] );
+		}
+		if ( ! empty( $ibdmar_doc['md5'] ) ) {
+			$ibdmar_texto[] = 'md5 ' . $ibdmar_doc['md5'];
+		}
+		if ( ! empty( $ibdmar_doc['revisao'] ) ) {
+			/* translators: %d: ID da revisão da página. */
+			$ibdmar_texto[] = sprintf( __( 'revisão %d', 'ibdmar' ), $ibdmar_doc['revisao'] );
+		}
+		/* translators: %s: nome do documento aceito. */
+		$ibdmar_campos[ sprintf( __( 'Texto aceito — %s', 'ibdmar' ), $ibdmar_doc['titulo'] ) ] = implode( '; ', $ibdmar_texto );
 	}
 
 	$ibdmar_grupo['registros'][] = array(
