@@ -31,6 +31,9 @@
  *      .htaccess fosse ignorado por um servidor mal configurado, não há nome
  *      para adivinhar.
  *
+ * E a página de anexo do WordPress (/?attachment_id=ID), que mostrava o link
+ * do arquivo, responde 404 para comprovante (seção 4).
+ *
  * ATENÇÃO, DEPLOY: a camada 2 depende de .htaccess, que o Apache e o
  * LiteSpeed (a Hostinger usa LiteSpeed) leem, mas o Nginx IGNORA. Se um dia o
  * site mudar para Nginx, é preciso negar /wp-content/uploads/ibdmar-privado/
@@ -384,4 +387,140 @@ function ibdmar_comprovante_nao_encontrado() {
 		esc_html__( 'Arquivo não encontrado', 'ibdmar' ),
 		array( 'response' => 404 )
 	);
+}
+
+/* =========================================================================
+ * 4. PÁGINA DE ANEXO — o comprovante não tem uma
+ * ========================================================================= */
+
+/**
+ * O anexo é (ou foi) o comprovante de um associado? Basta um destes:
+ *
+ *   - pertence a um post 'associado' (post_parent);
+ *   - o arquivo está na pasta privada;
+ *   - é o valor do campo 'comprovante' de algum associado (um arquivo
+ *     escolhido da biblioteca pode ter outro pai, ou nenhum).
+ *
+ * @param int $anexo_id ID do anexo.
+ * @return bool
+ */
+function ibdmar_comprovante_eh_comprovante( $anexo_id ) {
+	$anexo_id = (int) $anexo_id;
+	$anexo    = $anexo_id ? get_post( $anexo_id ) : null;
+
+	if ( ! $anexo || 'attachment' !== $anexo->post_type ) {
+		return false;
+	}
+
+	if ( $anexo->post_parent && 'associado' === get_post_type( $anexo->post_parent ) ) {
+		return true;
+	}
+
+	if ( ibdmar_comprovante_na_pasta_privada( $anexo_id ) ) {
+		return true;
+	}
+
+	return (bool) ibdmar_comprovante_associados_com_anexo( $anexo_id );
+}
+
+/**
+ * O arquivo do anexo está em uploads/ibdmar-privado/?
+ *
+ * @param int $anexo_id ID do anexo.
+ * @return bool
+ */
+function ibdmar_comprovante_na_pasta_privada( $anexo_id ) {
+	$ibdmar_arquivo = get_attached_file( (int) $anexo_id, true );
+	$ibdmar_uploads = wp_upload_dir( null, false );
+
+	if ( ! $ibdmar_arquivo || empty( $ibdmar_uploads['basedir'] ) ) {
+		return false;
+	}
+
+	$ibdmar_pasta = trailingslashit( wp_normalize_path( $ibdmar_uploads['basedir'] ) ) . IBDMAR_COMPROVANTE_SUBDIR . '/';
+
+	return 0 === strpos( wp_normalize_path( $ibdmar_arquivo ), $ibdmar_pasta );
+}
+
+/**
+ * Associados cujo campo 'comprovante' aponta para este anexo, em qualquer
+ * status (lixeira inclusive).
+ *
+ * @param int $anexo_id ID do anexo.
+ * @param int $exceto   Associado a deixar de fora da busca.
+ * @return int[] IDs dos associados.
+ */
+function ibdmar_comprovante_associados_com_anexo( $anexo_id, $exceto = 0 ) {
+	return array_map(
+		'intval',
+		get_posts(
+			array(
+				'post_type'      => 'associado',
+				'post_status'    => array_values( get_post_stati() ),
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'post__not_in'   => $exceto ? array( (int) $exceto ) : array(),
+				'meta_key'       => 'comprovante', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- só em página de anexo e ao trocar/apagar comprovante.
+				'meta_value'     => (string) (int) $anexo_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- idem.
+				'lang'           => '',
+				'no_found_rows'  => true,
+			)
+		)
+	);
+}
+
+/**
+ * Responde 404 na página de anexo de um comprovante (/?attachment_id=N e os
+ * outros endereços que levam à mesma página).
+ *
+ * Todo arquivo da Mídia tem uma página de anexo. No homolog ela redireciona
+ * para o próprio arquivo (páginas de anexo desligadas, o padrão desde o
+ * WordPress 6.4), e quem faz isso é redirect_canonical(), na prioridade 10
+ * deste gancho. Só que o WordPress só redireciona quando o post a que o
+ * anexo pertence é público, e 'associado' não é: para o comprovante de um
+ * cadastro aprovado, o redirect não acontecia e o tema mostrava a página do
+ * anexo (single.php) com o link para o arquivo, para qualquer visitante que
+ * testasse números.
+ *
+ * Prioridade 1, antes de redirect_canonical(). Ele sai desta requisição por
+ * precaução: num 404 com ?attachment_id= ele procura o anexo de novo e
+ * redireciona para o endereço dele. Hoje esse endereço é o próprio
+ * ?attachment_id= (nada acontece), mas passaria a ser
+ * /associado/<nome-do-cadastro>/<anexo>/ se o tipo 'associado' um dia
+ * ganhar endereço público.
+ *
+ * A resposta é a mesma de um ID que não existe (o 404 do tema), para não
+ * confirmar que ali há um arquivo. Vale para todo mundo, equipe inclusive:
+ * a equipe baixa o comprovante pelo painel.
+ */
+add_action( 'template_redirect', 'ibdmar_comprovante_sem_pagina_de_anexo', 1 );
+function ibdmar_comprovante_sem_pagina_de_anexo() {
+	if ( ! is_attachment() ) {
+		return;
+	}
+
+	$ibdmar_anexo_id = (int) get_queried_object_id();
+
+	if ( ! $ibdmar_anexo_id || ! ibdmar_comprovante_eh_comprovante( $ibdmar_anexo_id ) ) {
+		return;
+	}
+
+	global $wp_query, $post;
+
+	// set_404() só troca as marcações (is_404, is_attachment...); o anexo
+	// continuaria na consulta e o index.php do tema o mostraria com o link.
+	// Esvazia a consulta como fica num ID que não existe.
+	$wp_query->set_404();
+	$wp_query->posts             = array();
+	$wp_query->post              = null;
+	$wp_query->post_count        = 0;
+	$wp_query->found_posts       = 0;
+	$wp_query->max_num_pages     = 0;
+	$wp_query->queried_object    = null;
+	$wp_query->queried_object_id = 0;
+	$post                        = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- o global foi preenchido com o anexo por WP::register_globals().
+
+	status_header( 404 );
+	nocache_headers();
+	remove_action( 'template_redirect', 'redirect_canonical' );
 }
