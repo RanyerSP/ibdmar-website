@@ -120,7 +120,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 					<p class="ibdmar-footer__contact-line">
 						<?php echo ibdmar_icon( 'email', array( 'size' => 16 ) ); ?>
-						<a href="mailto:contato@ibdmar.org.br">contato@ibdmar.org.br</a>
+						<a href="<?php echo esc_url( 'mailto:' . ibdmar_email_instituto() ); ?>"><?php echo esc_html( ibdmar_email_instituto() ); ?></a>
 					</p>
 					<?php // Endereço: mesmo campo da página Instituto (inc/endereco.php). ?>
 					<p class="ibdmar-footer__contact-line">

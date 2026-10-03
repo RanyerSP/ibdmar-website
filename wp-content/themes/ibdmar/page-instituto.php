@@ -215,7 +215,7 @@ get_template_part(
 					<?php echo ibdmar_icon( 'email', array( 'size' => 20 ) ); ?>
 					<div>
 						<strong><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></strong>
-						<p><?php echo esc_html( $ibdmar_email ? $ibdmar_email : 'contato@ibdmar.org.br' ); ?></p>
+						<p><?php echo esc_html( $ibdmar_email ? $ibdmar_email : ibdmar_email_instituto() ); ?></p>
 					</div>
 				</div>
 				<?php echo ibdmar_mapa_html( 'ibdmar-contact-info__map' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ver inc/endereco.php ?>
