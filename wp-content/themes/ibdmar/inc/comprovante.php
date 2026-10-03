@@ -43,7 +43,9 @@
  * continuam onde estavam (no caminho público). O download novo funciona para
  * eles, mas o arquivo antigo segue acessível pelo endereço direto. Para
  * fechar: reenviar o comprovante pelo painel (Associados > formulário), que
- * grava a cópia nova na pasta privada, e apagar o anexo antigo em Mídia.
+ * grava a cópia nova na pasta privada e, desde 2026-10-03, apaga o anexo
+ * antigo (seção 5). Se o antigo não for apagado (ele não pertence ao
+ * associado, ou está em uso em outro lugar), apagar à mão em Mídia.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -523,4 +525,108 @@ function ibdmar_comprovante_sem_pagina_de_anexo() {
 	status_header( 404 );
 	nocache_headers();
 	remove_action( 'template_redirect', 'redirect_canonical' );
+}
+
+/* =========================================================================
+ * 5. COMPROVANTE QUE SAI DE USO — o arquivo sai junto
+ * ========================================================================= */
+
+/**
+ * Apaga de vez (banco e disco) o anexo de um comprovante que saiu de uso.
+ *
+ * Só apaga se o anexo pertence a este associado (post_parent), não é o
+ * comprovante de outro associado e não é a imagem destacada de nenhum post.
+ * Um arquivo escolhido da biblioteca e reaproveitado fica onde está.
+ *
+ * @param int $anexo_id     ID do anexo.
+ * @param int $associado_id Associado de quem o comprovante era.
+ * @return bool true se apagou.
+ */
+function ibdmar_comprovante_descartar( $anexo_id, $associado_id ) {
+	$anexo_id     = (int) $anexo_id;
+	$associado_id = (int) $associado_id;
+	$anexo        = $anexo_id ? get_post( $anexo_id ) : null;
+
+	if ( ! $anexo || 'attachment' !== $anexo->post_type || ! $associado_id || (int) $anexo->post_parent !== $associado_id ) {
+		return false;
+	}
+
+	if ( ibdmar_comprovante_associados_com_anexo( $anexo_id, $associado_id ) ) {
+		return false;
+	}
+
+	global $wpdb;
+	$ibdmar_destaque = $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value = %s LIMIT 1", (string) $anexo_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- consulta pontual, só ao trocar/apagar comprovante.
+	if ( $ibdmar_destaque ) {
+		return false;
+	}
+
+	return (bool) wp_delete_attachment( $anexo_id, true );
+}
+
+/**
+ * Troca de comprovante: o arquivo anterior é apagado.
+ *
+ * Antes ele ficava na Mídia e no disco: um documento financeiro que ninguém
+ * mais usava, sem dono na tela, e que a exclusão do cadastro não levava
+ * junto. O filtro do ACF pega as duas telas que trocam o comprovante: o
+ * painel (update_field() em inc/admin-associados.php) e a tela do associado
+ * no wp-admin. Nesse ponto o banco ainda tem o valor anterior.
+ *
+ * Esvaziar o campo não apaga o arquivo; ele sai quando o cadastro for
+ * excluído de vez (abaixo).
+ *
+ * @param mixed      $valor   Valor novo (ID do anexo).
+ * @param int|string $post_id Post do campo.
+ * @param array      $campo   Campo do ACF.
+ * @return mixed O mesmo valor.
+ */
+add_filter( 'acf/update_value/name=comprovante', 'ibdmar_comprovante_ao_trocar', 10, 3 );
+function ibdmar_comprovante_ao_trocar( $valor, $post_id, $campo ) {
+	if ( ! is_numeric( $post_id ) || 'associado' !== get_post_type( (int) $post_id ) ) {
+		return $valor;
+	}
+
+	$ibdmar_anterior = (int) get_post_meta( (int) $post_id, 'comprovante', true );
+	$ibdmar_novo     = is_numeric( $valor ) ? (int) $valor : 0;
+
+	if ( $ibdmar_anterior && $ibdmar_novo && $ibdmar_anterior !== $ibdmar_novo ) {
+		ibdmar_comprovante_descartar( $ibdmar_anterior, (int) $post_id );
+	}
+
+	return $valor;
+}
+
+/**
+ * Associado excluído de vez (não na lixeira, que ainda pode ser desfeita):
+ * apaga o comprovante atual e qualquer outro arquivo dele que esteja na
+ * pasta privada (um comprovante enviado no wp-admin e não usado, por
+ * exemplo). Os outros anexos do associado ficam, como o WordPress faz.
+ *
+ * Roda antes de o WordPress soltar os anexos do post e apagar os campos.
+ */
+add_action( 'before_delete_post', 'ibdmar_comprovante_apagar_com_associado' );
+function ibdmar_comprovante_apagar_com_associado( $post_id ) {
+	if ( 'associado' !== get_post_type( $post_id ) ) {
+		return;
+	}
+
+	$ibdmar_anexos = array( (int) get_post_meta( $post_id, 'comprovante', true ) );
+
+	$ibdmar_filhos = get_children(
+		array(
+			'post_parent' => (int) $post_id,
+			'post_type'   => 'attachment',
+			'fields'      => 'ids',
+		)
+	);
+	foreach ( $ibdmar_filhos as $ibdmar_filho ) {
+		if ( ibdmar_comprovante_na_pasta_privada( $ibdmar_filho ) ) {
+			$ibdmar_anexos[] = (int) $ibdmar_filho;
+		}
+	}
+
+	foreach ( array_unique( array_filter( $ibdmar_anexos ) ) as $ibdmar_anexo_id ) {
+		ibdmar_comprovante_descartar( $ibdmar_anexo_id, $post_id );
+	}
 }

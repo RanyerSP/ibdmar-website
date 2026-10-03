@@ -453,7 +453,8 @@ function ibdmar_registrar_apagadores( $apagadores ) {
  *     pedido. A equipe decide caso a caso se exclui o resto à mão.
  *
  * Se o jurídico entender que o cadastro inteiro deve sair, é só trocar o
- * trecho marcado abaixo por wp_delete_post( $post->ID, true ).
+ * trecho marcado abaixo por wp_delete_post( $post->ID, true ). O comprovante
+ * sai junto (ver a seção 5 de inc/comprovante.php).
  */
 function ibdmar_apagar_associado( $email, $pagina = 1 ) {
 	$ibdmar_resposta = array(
