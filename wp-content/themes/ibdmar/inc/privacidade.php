@@ -656,23 +656,43 @@ function ibdmar_minha_area_telefone_handler() {
 	}
 
 	$ibdmar_telefone = isset( $_POST['telefone'] ) ? sanitize_text_field( wp_unslash( $_POST['telefone'] ) ) : '';
-	$ibdmar_telefone = trim( mb_substr( $ibdmar_telefone, 0, 20 ) );
+	$ibdmar_telefone = trim( $ibdmar_telefone );
 
-	// Vazio é permitido (apagar o próprio telefone também é um direito). Com
-	// conteúdo, exige 10 ou 11 dígitos — fixo ou celular com DDD. Pontuação
-	// livre: o campo é gravado como a pessoa digitou, igual ao cadastro.
-	if ( '' !== $ibdmar_telefone ) {
-		$ibdmar_digitos = preg_replace( '/\D/', '', $ibdmar_telefone );
-		if ( strlen( $ibdmar_digitos ) < 10 || strlen( $ibdmar_digitos ) > 11 ) {
-			wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'telefone-invalido', $ibdmar_destino ) );
-			exit;
-		}
+	// Vazio é permitido (apagar o próprio telefone também é um direito).
+	if ( '' !== $ibdmar_telefone && ! ibdmar_telefone_valido( $ibdmar_telefone ) ) {
+		wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'telefone-invalido', $ibdmar_destino ) );
+		exit;
 	}
 
 	update_field( 'telefone', $ibdmar_telefone, $ibdmar_associado->ID );
 
 	wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'telefone-salvo', $ibdmar_destino ) );
 	exit;
+}
+
+/**
+ * Telefone aceito na Minha Área: de 8 a 15 dígitos, com '+' opcional no
+ * começo. 15 é o máximo do padrão internacional (E.164, código do país
+ * incluído) e 8 cobre um número local sem DDD. Até 2026-10-03 eram só 10 ou
+ * 11 dígitos, o que recusava o telefone de associado de fora do Brasil.
+ *
+ * A pontuação usual (espaço, parênteses, ponto, hífen) é aceita e o campo é
+ * gravado como a pessoa digitou, igual ao cadastro. Letras e outros símbolos
+ * não, e o '+' só no começo.
+ *
+ * @param string $telefone Telefone já sem espaços nas pontas.
+ * @return bool
+ */
+function ibdmar_telefone_valido( $telefone ) {
+	$telefone = (string) $telefone;
+
+	if ( strlen( $telefone ) > 30 || ! preg_match( '/^\+?[0-9 ().\-]+$/', $telefone ) ) {
+		return false;
+	}
+
+	$ibdmar_digitos = strlen( preg_replace( '/\D/', '', $telefone ) );
+
+	return $ibdmar_digitos >= 8 && $ibdmar_digitos <= 15;
 }
 
 /**
@@ -761,7 +781,7 @@ function ibdmar_pedido_privacidade_email_equipe( $email ) {
 function ibdmar_minha_area_aviso( $status ) {
 	$ibdmar_avisos = array(
 		'telefone-salvo'    => array( __( 'Telefone atualizado.', 'ibdmar' ), false ),
-		'telefone-invalido' => array( __( 'Telefone inválido. Use DDD + número (10 ou 11 dígitos).', 'ibdmar' ), true ),
+		'telefone-invalido' => array( __( 'Telefone inválido. Informe de 8 a 15 dígitos, com DDD ou com o código do país (ex.: +55 21 99999-9999).', 'ibdmar' ), true ),
 		'exclusao-pedida'   => array( __( 'Pedido de exclusão registrado. A equipe do IBDMAR vai analisá-lo e responder para o seu e-mail.', 'ibdmar' ), false ),
 		'exclusao-repetida' => array( __( 'Já existe um pedido de exclusão em andamento para a sua conta.', 'ibdmar' ), false ),
 		'expirado'          => array( __( 'Sessão expirada, tente novamente.', 'ibdmar' ), true ),
