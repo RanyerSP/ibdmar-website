@@ -791,8 +791,10 @@ function ibdmar_campos_acf_traduziveis($post_type)
     return $mapa[$post_type] ?? [];
 }
 
-// Prioridade 20: deixa o próprio Polylang (que atribui idioma default a post
-// novo nesse mesmo hook) rodar primeiro.
+// O Polylang atribui o idioma no save_post, que roda DEPOIS deste gancho.
+// Por isso um post inserido direto como 'publish' (REST, wp post create)
+// ainda não tem idioma aqui e não é agendado; os formulários do painel
+// inserem como rascunho, definem o idioma e só então publicam (PR #6).
 add_action('transition_post_status', 'ibdmar_traduzir_ao_publicar', 20, 3);
 
 function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
@@ -823,12 +825,39 @@ function ibdmar_traduzir_ao_publicar($new_status, $old_status, $post)
         return; // só traduz a partir do idioma de origem — evita reprocessar as próprias traduções geradas.
     }
 
+    // Um minuto de folga: os formulários do painel publicam primeiro e só
+    // depois gravam resumo, categoria e capa (inc/admin-noticias.php,
+    // admin-podcast.php). Agendado para time(), qualquer visita nesse meio
+    // tempo dispararia o WP-Cron e a tradução copiaria um original ainda sem
+    // capa nem resumo.
     if (!wp_next_scheduled('ibdmar_evento_traduzir_post', [$post->ID])) {
-        wp_schedule_single_event(time(), 'ibdmar_evento_traduzir_post', [$post->ID]);
+        wp_schedule_single_event(time() + MINUTE_IN_SECONDS, 'ibdmar_evento_traduzir_post', [$post->ID]);
     }
 }
 
-add_action('ibdmar_evento_traduzir_post', 'ibdmar_executar_traducao_agendada');
+add_action('ibdmar_evento_traduzir_post', 'ibdmar_executar_traducao_automatica');
+
+/**
+ * Porta de entrada dos dois caminhos automáticos (publicar e retry diário):
+ * aplica as mesmas exclusões do `wp ibdmar traducao enfileirar` — conteúdo
+ * de teste, episódio de podcast (IDM-114) e telas do painel/conta — antes de
+ * chamar a API. A checagem fica aqui, na hora de rodar, e não no gancho de
+ * publicar, porque o painel só grava o termo 'podcast' depois de publicar.
+ *
+ * O "Traduzir agora" chama ibdmar_executar_traducao_agendada() direto, de
+ * propósito: é uma escolha de quem clicou e vale para qualquer post.
+ */
+function ibdmar_executar_traducao_automatica($post_id)
+{
+    $post = get_post($post_id);
+
+    if ($post && '' !== ibdmar_traducao_motivo_exclusao($post)) {
+        delete_post_meta($post_id, '_ibdmar_traducao_pendente');
+        return;
+    }
+
+    ibdmar_executar_traducao_agendada($post_id);
+}
 
 /**
  * Retry diário pra traduções que ficaram pendentes — hoje só acontecem de
@@ -865,7 +894,7 @@ function ibdmar_retry_traducoes_pendentes()
     ]);
 
     foreach ($posts_pendentes as $post_id) {
-        ibdmar_executar_traducao_agendada($post_id);
+        ibdmar_executar_traducao_automatica($post_id);
     }
 }
 
@@ -889,11 +918,12 @@ function ibdmar_executar_traducao_agendada($post_id)
     // Marca ANTES de chamar a API, com os idiomas que vão ser tentados; o
     // fim desta função atualiza ou apaga a marca. Assim, se a rodada for
     // cortada no meio (um post longo vira dezenas de chamadas), o post
-    // continua na fila do retry diário. Um corte desses, somado ao código de
-    // antes do PR #22 (que apagava a marca a cada idioma traduzido), tirou da
-    // fila as notícias 293 (ES/FR) e 295 (FR) em 28 e 30/09, sem registro de
-    // falha. Sem esta marca prévia, um post recém-publicado (que ainda não
-    // tem marca) cairia no mesmo buraco mesmo com o código atual.
+    // continua na fila do retry diário. Muito provavelmente foi um corte
+    // desses, somado ao código de antes do PR #22 (que apagava a marca a cada
+    // idioma traduzido), que tirou da fila as notícias 293 (ES/FR) e 295 (FR)
+    // em 28 e 30/09, sem registro de falha. Sem esta marca prévia, um post
+    // recém-publicado (que ainda não tem marca) cairia no mesmo buraco mesmo
+    // com o código atual.
     $idiomas_sem_traducao = array_filter(IBDMAR_TRANSLATE_TARGET_LANGS, function ($idioma) use ($grupo) {
         return empty($grupo[$idioma]);
     });
@@ -1291,12 +1321,15 @@ function ibdmar_traducao_tipos_publicos()
 }
 
 /**
- * Por que um post em português fica FORA da fila do `enfileirar` (string
- * vazia quando entra):
+ * Por que um post em português fica FORA da tradução automática — da fila do
+ * `enfileirar` e dos disparos de publicar e do retry diário (ver
+ * ibdmar_executar_traducao_automatica()). String vazia quando entra:
  *   - título com "[TESTE]": conteúdo de teste;
  *   - episódio do podcast Ao Mar! (publicacao do tipo podcast): decisão do
  *     Ranyer na IDM-114 — o áudio é em português, e as 33 descrições longas
- *     gastariam a cota da MyMemory por dias, atrasando as notícias;
+ *     gastariam a cota da MyMemory por dias, atrasando as notícias. A página
+ *     do podcast (page-podcast.php) também, porque lista só episódios do
+ *     idioma atual;
  *   - telas do painel /administrativo/ e de conta (entrar, cadastro, minha
  *     área, esqueci a senha, nova senha): são telas do sistema, o que
  *     aparece nelas vem do modelo do tema. Reconhecidas pelo modelo de
@@ -1320,6 +1353,12 @@ function ibdmar_traducao_motivo_exclusao($post)
 
         if (0 === strpos($modelo, 'page-admin-') || in_array($modelo, $modelos_de_conta, true)) {
             return 'tela do sistema';
+        }
+
+        // A página lista os episódios do idioma atual (page-podcast.php), e
+        // eles ficam só em PT (IDM-114): traduzida, /en/podcast/ sairia vazia.
+        if ('page-podcast.php' === $modelo) {
+            return 'página do podcast, IDM-114';
         }
 
         foreach (array_merge([$post->ID], get_post_ancestors($post)) as $id_pagina) {
