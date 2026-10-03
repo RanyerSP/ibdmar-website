@@ -779,6 +779,9 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
  *      linkados no conteúdo e troca os links das notícias pelos endereços
  *      daqui. Tem que rodar ANTES da virada, enquanto o Drupal ainda serve os
  *      arquivos.
+ * E, no fim da seção, 'wp ibdmar migracao importar-no <nid>': traz uma
+ * notícia publicada no Drupal depois da migração (o nó 34, de 01/10), com os
+ * links de dentro dela já trocados. Também antes da virada.
  *
  * O que o Drupal de produção tem (JSON:API pública e o próprio site, 03/10):
  *   - Nenhum nó tem alias de caminho: path.alias vem vazio nos 27 nós
@@ -1365,6 +1368,376 @@ function ibdmar_drupal_trazer_arquivo($caminho, $executar)
     update_post_meta($anexo_id, '_source_url', wp_slash($origem));
 
     return ['anexo_id' => (int) $anexo_id, 'situacao' => 'baixado', 'origem' => $origem];
+}
+
+define('IBDMAR_DRUPAL_JSONAPI_URL', 'https://ibdmar.org/site/jsonapi/');
+
+if (defined('WP_CLI') && WP_CLI) {
+    WP_CLI::add_command('ibdmar migracao importar-no', 'ibdmar_cli_importar_no');
+}
+
+/**
+ * Importa do Drupal de produção uma notícia que saiu lá depois da migração
+ * de 27/09 (IDM-80) — caso do nó 34, os vencedores do Prêmio de Tese e
+ * Dissertação 2026, publicado em 01/10.
+ *
+ * Lê o nó pela JSON:API pública e cria a notícia com as mesmas regras do
+ * importador da migração (migracao-drupal/importar-para-homolog.php, fora
+ * deste repo): título, corpo (body.processed), data de criação, field_chamada
+ * no ACF 'resumo', body.summary no resumo do WordPress, imagem destacada,
+ * idioma pt e o nid em _ibdmar_drupal_nid. Categoria e autor ficam como nas
+ * notícias migradas: sem categoria (o field_regiao_do_site do Drupal dizia
+ * em que bloco da home a notícia aparecia, não o assunto) e sem autor.
+ *
+ * Não traduz na hora: tira o gancho de publicar e marca o post com
+ * _ibdmar_traducao_pendente, como o importador fazia, e o retry diário
+ * traduz dentro da cota.
+ *
+ * Os links e imagens do Drupal de dentro do corpo (/site/sites/default/
+ * files/inline-images/..., PDFs, /site/node/N) passam pelo mesmo caminho do
+ * 'wp ibdmar migracao links-drupal': o arquivo vem pra Mídia e o link vira
+ * relativo. A imagem destacada também vem por ibdmar_drupal_trazer_arquivo(),
+ * então rodar de novo depois de uma falha reaproveita o que já baixou.
+ *
+ * Pula o nid que já tem post (qualquer status, menos lixeira). Recusa nó que
+ * não seja 'noticias' e o 33, que é a primeira versão do 34 (ver
+ * ibdmar_drupal_destino_no()), a não ser com --forcar. Depois de gravar,
+ * /site/node/{nid} passa a levar pro post novo com 301.
+ *
+ * Tem que rodar ANTES de ibdmar.org apontar pro WordPress: lê do Drupal.
+ *
+ * ## OPTIONS
+ *
+ * <nids>
+ * : Nid(s) do Drupal, separados por vírgula (ex.: 34 ou 34,35).
+ *
+ * [--executar]
+ * : Grava de verdade. Sem isso, só mostra o que faria.
+ *
+ * [--forcar]
+ * : Importa também o nó 33, que é a primeira versão duplicada do 34.
+ *
+ * ## EXAMPLES
+ *
+ *     wp ibdmar migracao importar-no 34
+ *     wp ibdmar migracao importar-no 34 --executar
+ */
+function ibdmar_cli_importar_no($args, $assoc_args)
+{
+    $executar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'executar', false);
+    $forcar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'forcar', false);
+
+    $lista = preg_replace('/\s+/', '', (string) ($args[0] ?? ''));
+    if (!preg_match('/^\d+(,\d+)*$/', $lista)) {
+        WP_CLI::error('Informe o(s) nid(s) só com números separados por vírgula, ex.: 34 ou 34,35.');
+    }
+    $nids = array_values(array_unique(array_map('intval', explode(',', $lista))));
+
+    WP_CLI::line($executar
+        ? '== EXECUTANDO — grava no banco e na Mídia =='
+        : '== SIMULAÇÃO — nada é gravado (use --executar pra valer) ==');
+
+    require_once ABSPATH . 'wp-admin/includes/media.php';
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+
+    // Sem rajada de tradução: o post entra na fila do retry diário (ver acima).
+    remove_action('transition_post_status', 'ibdmar_traduzir_ao_publicar', 20);
+
+    $arquivos = []; // caminho no Drupal => resultado de ibdmar_drupal_trazer_arquivo(), pros nós todos
+    $motivos = [];
+    $trazer = function ($caminho) use ($executar, &$arquivos) {
+        if (!isset($arquivos[$caminho])) {
+            $arquivos[$caminho] = ibdmar_drupal_trazer_arquivo($caminho, $executar);
+        }
+        return $arquivos[$caminho];
+    };
+
+    $criados = $simulados = $pulados = 0;
+    $problemas = [];
+
+    foreach ($nids as $nid) {
+        WP_CLI::line("\nNó {$nid}");
+
+        if (33 === $nid && !$forcar) {
+            $problemas[] = "nó 33 recusado";
+            WP_CLI::warning('O nó 33 é a primeira versão da notícia dos vencedores do Prêmio 2026: o 34 foi criado no mesmo segundo, editado minutos depois, e é o que vale. /site/node/33 já leva pro post do 34 (ibdmar_drupal_destino_no()). Importe o 34; pra trazer o 33 mesmo assim, use --forcar.');
+            continue;
+        }
+
+        $existente = get_posts([
+            'post_type' => 'any',
+            'post_status' => 'any',
+            'meta_key' => '_ibdmar_drupal_nid',
+            'meta_value' => (string) $nid,
+            'posts_per_page' => 1,
+            'fields' => 'ids',
+            'suppress_filters' => true,
+            'lang' => '',
+        ]);
+        if ($existente) {
+            $pulados++;
+            $post_existente = get_post($existente[0]);
+            WP_CLI::line(sprintf('  = já importado: post %d [%s] "%s" — pulando.', $post_existente->ID, $post_existente->post_status, ibdmar_cli_traducao_titulo($post_existente)));
+
+            // Como o importador da migração: post que ficou sem imagem
+            // destacada (download que falhou na primeira vez) ganha outra chance.
+            if (!has_post_thumbnail($post_existente->ID)) {
+                if (!$executar) {
+                    WP_CLI::line('  ! está sem imagem destacada — com --executar, tenta trazer de novo.');
+                    continue;
+                }
+                $no = ibdmar_drupal_buscar_noticia($nid);
+                if (is_wp_error($no)) {
+                    $problemas[] = "nó {$nid}: " . $no->get_error_message();
+                    continue;
+                }
+                $imagem = $no['imagem'] ? $trazer($no['imagem']['caminho']) : null;
+                if ($imagem && $imagem['anexo_id']) {
+                    set_post_thumbnail($post_existente->ID, $imagem['anexo_id']);
+                    WP_CLI::line("  ~ estava sem imagem destacada: anexo {$imagem['anexo_id']} colocado agora.");
+                } elseif ($imagem) {
+                    $problemas[] = "nó {$nid}: imagem destacada não baixou ({$imagem['erro']})";
+                }
+            }
+            continue;
+        }
+
+        $no = ibdmar_drupal_buscar_noticia($nid);
+        if (!is_wp_error($no) && '' === $no['titulo']) {
+            $no = new WP_Error('ibdmar_sem_titulo', "o nó {$nid} veio sem título da JSON:API.");
+        }
+        if (is_wp_error($no)) {
+            $problemas[] = "nó {$nid}: " . $no->get_error_message();
+            WP_CLI::warning($no->get_error_message());
+            continue;
+        }
+
+        $data_gmt = gmdate('Y-m-d H:i:s', $no['criado']);
+        $data_local = get_date_from_gmt($data_gmt);
+
+        // Links e imagens do Drupal dentro do corpo.
+        [$corpo, $trocas] = ibdmar_drupal_trocar_links($no['corpo'], function ($url) use ($executar, &$arquivos, &$motivos) {
+            return ibdmar_drupal_novo_link($url, 'pt', $executar, $arquivos, $motivos);
+        });
+
+        $imagem = null;
+        if ($no['imagem']) {
+            $imagem = $trazer($no['imagem']['caminho']);
+        }
+
+        WP_CLI::line(sprintf('  "%s"', $no['titulo']));
+        WP_CLI::line(sprintf('  data: %s (horário do site; %s UTC)', $data_local, $data_gmt));
+        WP_CLI::line(sprintf('  corpo: %d caracteres | resumo (ACF): %s', mb_strlen($corpo, 'UTF-8'), '' !== $no['chamada'] ? '"' . mb_strimwidth($no['chamada'], 0, 70, '…', 'UTF-8') . '"' : '-'));
+        if ($imagem) {
+            WP_CLI::line(sprintf(
+                '  imagem destacada: %s (%s) — %s',
+                $no['imagem']['nome'],
+                $no['imagem']['tamanho'] ? size_format($no['imagem']['tamanho']) : '?',
+                $imagem['anexo_id'] ? "anexo {$imagem['anexo_id']}" . ('existente' === $imagem['situacao'] ? ', já estava na Mídia' : ', baixado agora') : ('a baixar' === $imagem['situacao'] ? 'a baixar' : 'FALHOU: ' . $imagem['erro'])
+            ));
+        } else {
+            WP_CLI::line('  imagem destacada: -');
+        }
+        foreach ($trocas as $antigo => $troca) {
+            $vezes = $troca[1] > 1 ? " ({$troca[1]}x)" : '';
+            WP_CLI::line(null === $troca[0]
+                ? "  link no corpo: {$antigo}{$vezes}\n      fica como está: {$motivos[$antigo]}"
+                : "  link no corpo: {$antigo}{$vezes}\n      → {$troca[0]}");
+        }
+
+        if (!$executar) {
+            $simulados++;
+            continue;
+        }
+
+        // Sem o kses: rodando no WP-CLI não há usuário com unfiltered_html, e
+        // ele tiraria do corpo o que o Drupal já tinha filtrado e publicado
+        // (iframe de vídeo, por exemplo) — mesmo motivo do links-drupal.
+        // kses_init() devolve os filtros como estavam.
+        kses_remove_filters();
+        $post_id = wp_insert_post([
+            'post_type' => 'noticia',
+            'post_status' => 'publish',
+            'post_title' => $no['titulo'],
+            'post_content' => $corpo,
+            'post_excerpt' => $no['resumo_corpo'],
+            'post_date' => $data_local,
+            'post_date_gmt' => $data_gmt,
+            'meta_input' => [
+                '_ibdmar_drupal_nid' => (string) $nid,
+                '_ibdmar_drupal_tipo' => 'noticias',
+            ],
+        ], true);
+        kses_init();
+
+        if (is_wp_error($post_id)) {
+            $problemas[] = "nó {$nid}: " . $post_id->get_error_message();
+            WP_CLI::warning("Nó {$nid}: não criou o post — " . $post_id->get_error_message());
+            continue;
+        }
+
+        if (function_exists('pll_set_post_language')) {
+            pll_set_post_language($post_id, 'pt');
+        }
+
+        if ('' !== $no['chamada']) {
+            if (function_exists('update_field')) {
+                update_field('resumo', $no['chamada'], $post_id);
+            } else {
+                update_post_meta($post_id, 'resumo', wp_slash($no['chamada']));
+            }
+        }
+
+        if ($imagem && $imagem['anexo_id']) {
+            set_post_thumbnail($post_id, $imagem['anexo_id']);
+            if ('' !== $no['imagem']['alt'] && !get_post_meta($imagem['anexo_id'], '_wp_attachment_image_alt', true)) {
+                update_post_meta($imagem['anexo_id'], '_wp_attachment_image_alt', wp_slash($no['imagem']['alt']));
+            }
+        } elseif ($imagem) {
+            $problemas[] = "nó {$nid}: imagem destacada não baixou";
+        }
+
+        // Mesmo formato da pipeline: os idiomas que faltam.
+        update_post_meta($post_id, '_ibdmar_traducao_pendente', implode(', ', IBDMAR_TRANSLATE_TARGET_LANGS));
+
+        $criados++;
+        WP_CLI::line(sprintf('  + criado: post %d — %s', $post_id, get_permalink($post_id)));
+    }
+
+    if ($executar) {
+        // /site/node/{nid} (e o 33, que vai pro 34) passa a achar o post novo.
+        ibdmar_drupal_limpar_indice();
+    }
+
+    WP_CLI::line("\n================ RESUMO ================");
+    WP_CLI::line(($executar ? 'Criados: ' . $criados : 'A criar: ' . $simulados) . " | já importados antes: {$pulados}");
+    if ($executar && $criados) {
+        WP_CLI::line('Tradução: na fila do retry diário (Ferramentas → Log de Tradução IBDMar).');
+    }
+
+    if ($problemas) {
+        WP_CLI::error('Problemas: ' . implode('; ', $problemas));
+    }
+    WP_CLI::success($executar ? 'Pronto.' : 'Simulação concluída.');
+}
+
+/**
+ * Busca o nó na JSON:API pública do Drupal e devolve o que a importação usa
+ * (ver ibdmar_drupal_ler_noticia()), ou WP_Error. Se não está entre as
+ * notícias, procura nos outros tipos só pra dizer o que é.
+ */
+function ibdmar_drupal_buscar_noticia($nid)
+{
+    $resposta = ibdmar_drupal_jsonapi('node/noticias?filter%5Bdrupal_internal__nid%5D=' . (int) $nid . '&include=field_imagem_das_noticias');
+    if (is_wp_error($resposta)) {
+        return $resposta;
+    }
+
+    if (empty($resposta['data'])) {
+        foreach (['page', 'article', 'banner_informativo', 'colunas', 'diretoria'] as $tipo) {
+            $outro = ibdmar_drupal_jsonapi('node/' . $tipo . '?filter%5Bdrupal_internal__nid%5D=' . (int) $nid);
+            if (!is_wp_error($outro) && !empty($outro['data'])) {
+                return new WP_Error('ibdmar_tipo', "o nó {$nid} é do tipo '{$tipo}' no Drupal, não notícia — este comando só importa notícia.");
+            }
+        }
+        return new WP_Error('ibdmar_nao_achado', "o nó {$nid} não aparece na JSON:API do Drupal (não existe, não está publicado ou não é notícia).");
+    }
+
+    return ibdmar_drupal_ler_noticia($resposta, $nid);
+}
+
+/** GET na JSON:API do Drupal; devolve o JSON decodificado ou WP_Error. */
+function ibdmar_drupal_jsonapi($caminho)
+{
+    $url = IBDMAR_DRUPAL_JSONAPI_URL . $caminho;
+    $resposta = wp_remote_get($url, [
+        'timeout' => 30,
+        'user-agent' => 'ibdmar-migration/1.0',
+        'headers' => ['Accept' => 'application/vnd.api+json'],
+    ]);
+    if (is_wp_error($resposta)) {
+        return new WP_Error('ibdmar_rede', "não deu pra ler {$url} — " . $resposta->get_error_message());
+    }
+
+    $codigo = (int) wp_remote_retrieve_response_code($resposta);
+    $dados = json_decode(wp_remote_retrieve_body($resposta), true);
+    if (200 !== $codigo || !is_array($dados) || !array_key_exists('data', $dados)) {
+        return new WP_Error('ibdmar_jsonapi', "resposta inesperada de {$url} (HTTP {$codigo}) — o Drupal ainda está no ar em ibdmar.org/site?");
+    }
+
+    return $dados;
+}
+
+/**
+ * Do JSON:API de um nó 'noticias' (com include=field_imagem_das_noticias)
+ * pro que a importação usa: titulo, corpo (body.processed, ou o value),
+ * resumo_corpo (body.summary), chamada (field_chamada), criado (timestamp)
+ * e imagem (url, caminho em sites/default/files, nome, alt, tamanho) ou
+ * null. WP_Error se o nó não for notícia.
+ */
+function ibdmar_drupal_ler_noticia(array $resposta, $nid)
+{
+    $nos = isset($resposta['data']['type']) ? [$resposta['data']] : (array) $resposta['data'];
+    $no = null;
+    foreach ($nos as $candidato) {
+        if ((int) ($candidato['attributes']['drupal_internal__nid'] ?? 0) === (int) $nid) {
+            $no = $candidato;
+            break;
+        }
+    }
+    if (!$no) {
+        return new WP_Error('ibdmar_nao_achado', "a JSON:API não devolveu o nó {$nid}.");
+    }
+    if ('node--noticias' !== ($no['type'] ?? '')) {
+        return new WP_Error('ibdmar_tipo', "o nó {$nid} é '" . ($no['type'] ?? '?') . "', não notícia — este comando só importa notícia.");
+    }
+
+    $a = $no['attributes'] ?? [];
+    $corpo = (array) ($a['body'] ?? []);
+    $chamada = $a['field_chamada'] ?? '';
+    if (is_array($chamada)) {
+        $chamada = $chamada['value'] ?? '';
+    }
+    $criado = strtotime((string) ($a['created'] ?? ''));
+
+    $imagem = null;
+    $relacao = $no['relationships']['field_imagem_das_noticias']['data'] ?? null;
+    if (is_array($relacao) && !isset($relacao['id'])) {
+        $relacao = $relacao[0] ?? null; // campo com mais de um valor: a primeira
+    }
+    if (!empty($relacao['id'])) {
+        foreach ((array) ($resposta['included'] ?? []) as $incluido) {
+            if (($incluido['id'] ?? '') !== $relacao['id'] || 'file--file' !== ($incluido['type'] ?? '')) {
+                continue;
+            }
+            $url = (string) ($incluido['attributes']['uri']['url'] ?? '');
+            if (0 === strpos($url, '/')) {
+                $url = 'https://ibdmar.org' . $url; // uri.url já vem com o /site
+            }
+            $caminho = ibdmar_drupal_arquivo_relativo($url);
+            if ('' !== $caminho) {
+                $imagem = [
+                    'url' => $url,
+                    'caminho' => $caminho,
+                    'nome' => (string) ($incluido['attributes']['filename'] ?? wp_basename($caminho)),
+                    'alt' => trim((string) ($relacao['meta']['alt'] ?? '')),
+                    'tamanho' => (int) ($incluido['attributes']['filesize'] ?? 0),
+                ];
+            }
+            break;
+        }
+    }
+
+    return [
+        'nid' => (int) $nid,
+        'titulo' => trim((string) ($a['title'] ?? '')),
+        'corpo' => (string) (($corpo['processed'] ?? '') ?: ($corpo['value'] ?? '')),
+        'resumo_corpo' => trim((string) ($corpo['summary'] ?? '')),
+        'chamada' => trim((string) $chamada),
+        'criado' => $criado ?: time(),
+        'imagem' => $imagem,
+    ];
 }
 
 // ============================================================

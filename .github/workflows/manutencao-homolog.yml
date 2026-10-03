@@ -1,0 +1,194 @@
+name: Manutenção homolog
+
+# Roda no homolog, pelo mesmo SSH do deploy, os comandos WP-CLI de
+# manutenção do mu-plugin (`wp ibdmar ...`), sem precisar de alguém com
+# chave SSH no próprio computador. Só manual: Actions → Manutenção homolog →
+# Run workflow. Nunca roda em push, pull request ou agendado.
+#
+# Sempre simulação, a não ser com "executar" marcado. Começar por
+# "diagnostico", que só lê.
+#
+# O que roda no servidor está em .github/scripts/manutencao-homolog.sh. Ele
+# acha o WordPress do homolog e trava nele (siteurl e home têm que ser
+# https://homolog.ibdmar.org): a mesma conta SSH tem a produção (ibdmar.org,
+# Drupal), que nunca é tocada.
+#
+# Segurança: as entradas de texto (excluir, nid) só passam se forem dígitos e
+# vírgulas, e o comando remoto sai de uma lista fechada (case) — nada do que
+# se digita vira comando. As entradas chegam no bash por env, nunca
+# interpoladas direto no script.
+on:
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: 'O que rodar (comece por diagnostico)'
+        type: choice
+        required: true
+        default: diagnostico
+        options:
+          - diagnostico
+          - traducao-corrigir-datas
+          - traducao-enfileirar
+          - migracao-links-drupal
+          - migracao-importar-no
+          - traducao-rodar-fila
+      executar:
+        description: 'Gravar de verdade (desmarcado = só simulação)'
+        type: boolean
+        default: false
+      excluir:
+        description: 'Só traducao-enfileirar: IDs pra deixar fora da fila, separados por vírgula (ex.: 201,345)'
+        type: string
+        required: false
+        default: ''
+      nid:
+        description: 'Só migracao-importar-no: nid(s) do Drupal, separados por vírgula (ex.: 34)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# Mesmo grupo do deploy: manutenção e deploy nunca rodam juntos, um espera o
+# outro. Atenção: o GitHub guarda só UM pendente por grupo — se chegar um
+# terceiro enquanto um roda e outro espera, o que esperava é cancelado. Se um
+# deploy aparecer como cancelado por causa disto, é só rodar de novo.
+concurrency:
+  group: deploy-homolog
+  cancel-in-progress: false
+
+jobs:
+  manutencao:
+    runs-on: ubuntu-latest
+    # O traducao-rodar-fila chama a MyMemory pra cada post da fila e pode
+    # demorar; os outros levam segundos.
+    timeout-minutes: 120
+    steps:
+      - name: Validar entradas
+        id: entradas
+        shell: bash
+        env:
+          COMANDO: ${{ inputs.comando }}
+          EXECUTAR: ${{ inputs.executar }}
+          EXCLUIR: ${{ inputs.excluir }}
+          NID: ${{ inputs.nid }}
+        run: |
+          set -euo pipefail
+          # Espaços são ignorados ("34, 35" vale como "34,35").
+          EXCLUIR="${EXCLUIR//[[:space:]]/}"
+          NID="${NID//[[:space:]]/}"
+
+          case "$COMANDO" in
+            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila) ;;
+            *) echo "::error::Comando inválido."; exit 1 ;;
+          esac
+          case "$EXECUTAR" in
+            true|false) ;;
+            *) echo "::error::'executar' inválido."; exit 1 ;;
+          esac
+
+          lista='^[0-9]+(,[0-9]+)*$'
+          if [[ -n "$EXCLUIR" && ! "$EXCLUIR" =~ $lista ]]; then
+            echo "::error::'excluir' aceita só números separados por vírgula (ex.: 201,345)."
+            exit 1
+          fi
+          if [[ -n "$NID" && ! "$NID" =~ $lista ]]; then
+            echo "::error::'nid' aceita só números separados por vírgula (ex.: 34)."
+            exit 1
+          fi
+          if [[ "$COMANDO" == migracao-importar-no && -z "$NID" ]]; then
+            echo "::error::migracao-importar-no precisa do 'nid' (ex.: 34)."
+            exit 1
+          fi
+          if [[ -n "$EXCLUIR" && "$COMANDO" != traducao-enfileirar ]]; then
+            echo "::warning::'excluir' só vale pro traducao-enfileirar; ignorado."
+            EXCLUIR=''
+          fi
+          if [[ -n "$NID" && "$COMANDO" != migracao-importar-no ]]; then
+            echo "::warning::'nid' só vale pro migracao-importar-no; ignorado."
+            NID=''
+          fi
+
+          # Daqui em diante só valores já validados.
+          {
+            echo "comando=$COMANDO"
+            echo "executar=$EXECUTAR"
+            echo "excluir=$EXCLUIR"
+            echo "nid=$NID"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Mesmo passo do deploy, com nova tentativa no ssh-keyscan (já falhou
+      # uma vez por instabilidade momentânea).
+      - name: Configurar chave SSH
+        shell: bash
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          for tentativa in 1 2 3 4 5; do
+            if ssh-keyscan -T 15 -p 65002 185.245.180.192 > /tmp/chaves-do-host 2>/dev/null && [ -s /tmp/chaves-do-host ]; then
+              cat /tmp/chaves-do-host >> ~/.ssh/known_hosts
+              exit 0
+            fi
+            echo "ssh-keyscan falhou (tentativa $tentativa de 5)."
+            sleep $((tentativa * 5))
+          done
+          echo "::error::Não deu pra ler a chave do servidor (ssh-keyscan). Rode de novo daqui a pouco."
+          exit 1
+
+      - name: Rodar no servidor
+        id: remoto
+        shell: bash
+        env:
+          COMANDO: ${{ steps.entradas.outputs.comando }}
+          EXECUTAR: ${{ steps.entradas.outputs.executar }}
+          EXCLUIR: ${{ steps.entradas.outputs.excluir }}
+          NID: ${{ steps.entradas.outputs.nid }}
+        run: |
+          set -euo pipefail
+          # O script vai pelo stdin, com as entradas validadas exportadas na
+          # primeira linha. A saída fica em saida.log pro resumo.
+          {
+            printf 'export COMANDO=%q EXECUTAR=%q EXCLUIR=%q NID=%q\n' "$COMANDO" "$EXECUTAR" "$EXCLUIR" "$NID"
+            cat .github/scripts/manutencao-homolog.sh
+          } | ssh -p 65002 -i ~/.ssh/id_ed25519 \
+                -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+                u779460663@185.245.180.192 'bash -s' 2>&1 | tee saida.log
+
+      - name: Resumo
+        if: always() && steps.entradas.outcome == 'success'
+        shell: bash
+        env:
+          COMANDO: ${{ steps.entradas.outputs.comando }}
+          EXECUTAR: ${{ steps.entradas.outputs.executar }}
+          EXCLUIR: ${{ steps.entradas.outputs.excluir }}
+          NID: ${{ steps.entradas.outputs.nid }}
+          RESULTADO: ${{ steps.remoto.outcome }}
+        run: |
+          if [ "$EXECUTAR" = true ]; then modo='EXECUÇÃO (gravou)'; else modo='simulação (nada gravado)'; fi
+          {
+            echo "## Manutenção homolog: \`$COMANDO\`"
+            echo
+            echo "- Modo: **$modo**"
+            if [ -n "$EXCLUIR" ]; then echo "- excluir: $EXCLUIR"; fi
+            if [ -n "$NID" ]; then echo "- nid: $NID"; fi
+            echo "- Resultado: **${RESULTADO:-não rodou}**"
+            echo
+            if [ -s saida.log ]; then
+              echo "Últimas 80 linhas da saída (a saída inteira está no log do passo \"Rodar no servidor\"):"
+              echo
+              echo '````text'
+              tail -n 80 saida.log
+              echo '````'
+            else
+              echo "Sem saída do servidor (ver o log dos passos acima)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
