@@ -668,9 +668,23 @@ function ibdmar_minha_area_telefone_handler() {
  * equipe o conclui — e aí rodam os apagadores da seção 2 deste arquivo. É o
  * mesmo caminho de quem pede por e-mail, então existe um lugar só para olhar.
  *
- * O pedido já nasce confirmado porque quem clicou está logado naquela conta:
- * é exatamente o que o e-mail de confirmação do WordPress serviria para
- * provar. A mudança de status dispara o aviso do WordPress para a equipe.
+ * O pedido não passa pelo e-mail de confirmação do WordPress porque quem
+ * clicou está logado naquela conta, e é isso que o e-mail serviria para
+ * provar. Ele é criado como pendente, como o WordPress cria qualquer pedido,
+ * e confirmado na hora pelo mesmo gancho que o link do e-mail dispara
+ * ('user_request_action_confirmed', em wp-login.php?action=confirmaction).
+ * O WordPress tem dois callbacks nesse gancho (wp-includes/default-filters.php,
+ * funções em wp-includes/user.php):
+ *
+ *   - _wp_privacy_account_request_confirmed(): grava a data da confirmação
+ *     (_wp_user_request_confirmed_timestamp, a coluna "Confirmado" da lista)
+ *     e muda o status para request-confirmed. Só age em pedido pendente;
+ *   - _wp_privacy_send_request_confirmation_notification(): manda o aviso
+ *     "Action Confirmed" para o e-mail filtrado por
+ *     'user_request_confirmed_email_to' (abaixo: IBDMAR_EMAIL_CONTATO).
+ *
+ * Até 2026-10-03 o status era trocado com wp_update_post(), que não dispara o
+ * gancho: o pedido aparecia sem data de confirmação e ninguém era avisado.
  */
 add_action( 'admin_post_ibdmar_minha_area_exclusao', 'ibdmar_minha_area_exclusao_handler' );
 function ibdmar_minha_area_exclusao_handler() {
@@ -701,15 +715,26 @@ function ibdmar_minha_area_exclusao_handler() {
 		exit;
 	}
 
-	wp_update_post(
-		array(
-			'ID'          => $ibdmar_pedido_id,
-			'post_status' => 'request-confirmed',
-		)
-	);
+	// Mesmo gancho do link de confirmação (wp-login.php?action=confirmaction).
+	do_action( 'user_request_action_confirmed', $ibdmar_pedido_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- gancho do próprio WordPress.
 
 	wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'exclusao-pedida', $ibdmar_destino ) );
 	exit;
+}
+
+/**
+ * Aviso de pedido confirmado vai para a caixa da equipe, não para o e-mail do
+ * administrador do WordPress (Configurações > Geral), que é de quem mantém o
+ * site. Vale para todo pedido confirmado: o da Minha Área e o de quem
+ * confirma pelo link do e-mail do WordPress.
+ */
+add_filter( 'user_request_confirmed_email_to', 'ibdmar_pedido_privacidade_email_equipe' );
+function ibdmar_pedido_privacidade_email_equipe( $email ) {
+	if ( defined( 'IBDMAR_EMAIL_CONTATO' ) && is_email( IBDMAR_EMAIL_CONTATO ) ) {
+		return IBDMAR_EMAIL_CONTATO;
+	}
+
+	return $email;
 }
 
 /**
