@@ -124,12 +124,27 @@ function ibdmar_privacidade_grupo_conta( $user_id ) {
 }
 
 /**
+ * Todos os status de post registrados, lixeira inclusive.
+ *
+ * As buscas deste arquivo usam esta lista em vez de 'post_status' => 'any'
+ * porque 'any' deixa de fora os status marcados como exclude_from_search, e
+ * a lixeira ('trash') é um deles. Até 2026-10-03 era 'any': um cadastro ou
+ * uma mensagem na lixeira não saía na exportação e continuava no banco
+ * depois de o pedido de exclusão ser concluído. Para a LGPD, o que está na
+ * lixeira ainda está guardado.
+ *
+ * @return string[]
+ */
+function ibdmar_privacidade_todos_status() {
+	return array_values( get_post_stati() );
+}
+
+/**
  * Todos os posts 'associado' ligados a uma conta.
  *
  * Diferente de ibdmar_get_associado_post() (inc/associado.php), que serve a
- * Minha Área e por isso devolve só um e só os status visíveis: aqui qualquer
- * status entra, lixeira inclusive. Para exportar ou apagar, o dado que está
- * na lixeira ainda está no banco e ainda é dado pessoal.
+ * Minha Área e por isso devolve só um e só os status visíveis: aqui entra
+ * qualquer status, lixeira inclusive (ver ibdmar_privacidade_todos_status()).
  *
  * @return WP_Post[]
  */
@@ -141,7 +156,7 @@ function ibdmar_privacidade_posts_associado( $user_id ) {
 	return get_posts(
 		array(
 			'post_type'      => 'associado',
-			'post_status'    => 'any',
+			'post_status'    => ibdmar_privacidade_todos_status(),
 			'posts_per_page' => -1,
 			'meta_key'       => 'usuario_vinculado',
 			'meta_value'     => $user_id,
@@ -236,7 +251,7 @@ function ibdmar_privacidade_newsletter_por_email( $email ) {
 	return get_posts(
 		array(
 			'post_type'      => 'assinante_newsletter',
-			'post_status'    => 'any',
+			'post_status'    => ibdmar_privacidade_todos_status(),
 			'posts_per_page' => -1,
 			'lang'           => '',
 			'meta_key'       => 'email', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- busca pontual, só a pedido do titular.
@@ -275,7 +290,7 @@ function ibdmar_privacidade_mensagens_por_email( $email ) {
 	$ibdmar_todas = get_posts(
 		array(
 			'post_type'      => 'mensagem_contato',
-			'post_status'    => 'any',
+			'post_status'    => ibdmar_privacidade_todos_status(),
 			'posts_per_page' => -1,
 			'lang'           => '',
 		)
