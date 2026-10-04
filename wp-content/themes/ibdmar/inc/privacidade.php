@@ -124,12 +124,27 @@ function ibdmar_privacidade_grupo_conta( $user_id ) {
 }
 
 /**
+ * Todos os status de post registrados, lixeira inclusive.
+ *
+ * As buscas deste arquivo usam esta lista em vez de 'post_status' => 'any'
+ * porque 'any' deixa de fora os status marcados como exclude_from_search, e
+ * a lixeira ('trash') é um deles. Até 2026-10-03 era 'any': um cadastro ou
+ * uma mensagem na lixeira não saía na exportação e continuava no banco
+ * depois de o pedido de exclusão ser concluído. Para a LGPD, o que está na
+ * lixeira ainda está guardado.
+ *
+ * @return string[]
+ */
+function ibdmar_privacidade_todos_status() {
+	return array_values( get_post_stati() );
+}
+
+/**
  * Todos os posts 'associado' ligados a uma conta.
  *
  * Diferente de ibdmar_get_associado_post() (inc/associado.php), que serve a
- * Minha Área e por isso devolve só um e só os status visíveis: aqui qualquer
- * status entra, lixeira inclusive. Para exportar ou apagar, o dado que está
- * na lixeira ainda está no banco e ainda é dado pessoal.
+ * Minha Área e por isso devolve só um e só os status visíveis: aqui entra
+ * qualquer status, lixeira inclusive (ver ibdmar_privacidade_todos_status()).
  *
  * @return WP_Post[]
  */
@@ -141,7 +156,7 @@ function ibdmar_privacidade_posts_associado( $user_id ) {
 	return get_posts(
 		array(
 			'post_type'      => 'associado',
-			'post_status'    => 'any',
+			'post_status'    => ibdmar_privacidade_todos_status(),
 			'posts_per_page' => -1,
 			'meta_key'       => 'usuario_vinculado',
 			'meta_value'     => $user_id,
@@ -195,10 +210,15 @@ function ibdmar_privacidade_grupo_aceite( $user_id ) {
 		return $ibdmar_grupo;
 	}
 
+	// Os campos de data_gmt, idioma, md5 e revisão só existem nos registros
+	// a partir de 2026-10-03 (ver inc/consentimento.php); nos anteriores
+	// ficam vazios e saem da exportação.
 	$ibdmar_campos = array(
-		__( 'Aceite em', 'ibdmar' ) => $ibdmar_registro['data'],
-		__( 'Onde', 'ibdmar' )      => isset( $ibdmar_registro['origem'] ) ? $ibdmar_registro['origem'] : '',
-		__( 'IP registrado', 'ibdmar' ) => isset( $ibdmar_registro['ip'] ) ? $ibdmar_registro['ip'] : '',
+		__( 'Aceite em', 'ibdmar' )         => $ibdmar_registro['data'],
+		__( 'Aceite em (UTC)', 'ibdmar' )   => isset( $ibdmar_registro['data_gmt'] ) ? $ibdmar_registro['data_gmt'] : '',
+		__( 'Idioma do site', 'ibdmar' )    => isset( $ibdmar_registro['idioma'] ) ? $ibdmar_registro['idioma'] : '',
+		__( 'Onde', 'ibdmar' )              => isset( $ibdmar_registro['origem'] ) ? $ibdmar_registro['origem'] : '',
+		__( 'IP registrado', 'ibdmar' )     => isset( $ibdmar_registro['ip'] ) ? $ibdmar_registro['ip'] : '',
 	);
 
 	foreach ( ( isset( $ibdmar_registro['documentos'] ) ? (array) $ibdmar_registro['documentos'] : array() ) as $ibdmar_doc ) {
@@ -208,6 +228,21 @@ function ibdmar_privacidade_grupo_aceite( $user_id ) {
 		/* translators: %s: nome do documento aceito. */
 		$ibdmar_campos[ sprintf( __( 'Versão aceita — %s', 'ibdmar' ), $ibdmar_doc['titulo'] ) ] =
 			isset( $ibdmar_doc['versao'] ) ? $ibdmar_doc['versao'] : '';
+
+		$ibdmar_texto = array();
+		if ( ! empty( $ibdmar_doc['idioma'] ) ) {
+			/* translators: %s: idioma da página aceita. */
+			$ibdmar_texto[] = sprintf( __( 'idioma %s', 'ibdmar' ), $ibdmar_doc['idioma'] );
+		}
+		if ( ! empty( $ibdmar_doc['md5'] ) ) {
+			$ibdmar_texto[] = 'md5 ' . $ibdmar_doc['md5'];
+		}
+		if ( ! empty( $ibdmar_doc['revisao'] ) ) {
+			/* translators: %d: ID da revisão da página. */
+			$ibdmar_texto[] = sprintf( __( 'revisão %d', 'ibdmar' ), $ibdmar_doc['revisao'] );
+		}
+		/* translators: %s: nome do documento aceito. */
+		$ibdmar_campos[ sprintf( __( 'Texto aceito — %s', 'ibdmar' ), $ibdmar_doc['titulo'] ) ] = implode( '; ', $ibdmar_texto );
 	}
 
 	$ibdmar_grupo['registros'][] = array(
@@ -236,7 +271,7 @@ function ibdmar_privacidade_newsletter_por_email( $email ) {
 	return get_posts(
 		array(
 			'post_type'      => 'assinante_newsletter',
-			'post_status'    => 'any',
+			'post_status'    => ibdmar_privacidade_todos_status(),
 			'posts_per_page' => -1,
 			'lang'           => '',
 			'meta_key'       => 'email', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- busca pontual, só a pedido do titular.
@@ -275,7 +310,7 @@ function ibdmar_privacidade_mensagens_por_email( $email ) {
 	$ibdmar_todas = get_posts(
 		array(
 			'post_type'      => 'mensagem_contato',
-			'post_status'    => 'any',
+			'post_status'    => ibdmar_privacidade_todos_status(),
 			'posts_per_page' => -1,
 			'lang'           => '',
 		)
@@ -438,7 +473,8 @@ function ibdmar_registrar_apagadores( $apagadores ) {
  *     pedido. A equipe decide caso a caso se exclui o resto à mão.
  *
  * Se o jurídico entender que o cadastro inteiro deve sair, é só trocar o
- * trecho marcado abaixo por wp_delete_post( $post->ID, true ).
+ * trecho marcado abaixo por wp_delete_post( $post->ID, true ). O comprovante
+ * sai junto (ver a seção 5 de inc/comprovante.php).
  */
 function ibdmar_apagar_associado( $email, $pagina = 1 ) {
 	$ibdmar_resposta = array(
@@ -641,23 +677,43 @@ function ibdmar_minha_area_telefone_handler() {
 	}
 
 	$ibdmar_telefone = isset( $_POST['telefone'] ) ? sanitize_text_field( wp_unslash( $_POST['telefone'] ) ) : '';
-	$ibdmar_telefone = trim( mb_substr( $ibdmar_telefone, 0, 20 ) );
+	$ibdmar_telefone = trim( $ibdmar_telefone );
 
-	// Vazio é permitido (apagar o próprio telefone também é um direito). Com
-	// conteúdo, exige 10 ou 11 dígitos — fixo ou celular com DDD. Pontuação
-	// livre: o campo é gravado como a pessoa digitou, igual ao cadastro.
-	if ( '' !== $ibdmar_telefone ) {
-		$ibdmar_digitos = preg_replace( '/\D/', '', $ibdmar_telefone );
-		if ( strlen( $ibdmar_digitos ) < 10 || strlen( $ibdmar_digitos ) > 11 ) {
-			wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'telefone-invalido', $ibdmar_destino ) );
-			exit;
-		}
+	// Vazio é permitido (apagar o próprio telefone também é um direito).
+	if ( '' !== $ibdmar_telefone && ! ibdmar_telefone_valido( $ibdmar_telefone ) ) {
+		wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'telefone-invalido', $ibdmar_destino ) );
+		exit;
 	}
 
 	update_field( 'telefone', $ibdmar_telefone, $ibdmar_associado->ID );
 
 	wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'telefone-salvo', $ibdmar_destino ) );
 	exit;
+}
+
+/**
+ * Telefone aceito na Minha Área: de 8 a 15 dígitos, com '+' opcional no
+ * começo. 15 é o máximo do padrão internacional (E.164, código do país
+ * incluído) e 8 cobre um número local sem DDD. Até 2026-10-03 eram só 10 ou
+ * 11 dígitos, o que recusava o telefone de associado de fora do Brasil.
+ *
+ * A pontuação usual (espaço, parênteses, ponto, hífen) é aceita e o campo é
+ * gravado como a pessoa digitou, igual ao cadastro. Letras e outros símbolos
+ * não, e o '+' só no começo.
+ *
+ * @param string $telefone Telefone já sem espaços nas pontas.
+ * @return bool
+ */
+function ibdmar_telefone_valido( $telefone ) {
+	$telefone = (string) $telefone;
+
+	if ( strlen( $telefone ) > 30 || ! preg_match( '/^\+?[0-9 ().\-]+$/', $telefone ) ) {
+		return false;
+	}
+
+	$ibdmar_digitos = strlen( preg_replace( '/\D/', '', $telefone ) );
+
+	return $ibdmar_digitos >= 8 && $ibdmar_digitos <= 15;
 }
 
 /**
@@ -668,9 +724,23 @@ function ibdmar_minha_area_telefone_handler() {
  * equipe o conclui — e aí rodam os apagadores da seção 2 deste arquivo. É o
  * mesmo caminho de quem pede por e-mail, então existe um lugar só para olhar.
  *
- * O pedido já nasce confirmado porque quem clicou está logado naquela conta:
- * é exatamente o que o e-mail de confirmação do WordPress serviria para
- * provar. A mudança de status dispara o aviso do WordPress para a equipe.
+ * O pedido não passa pelo e-mail de confirmação do WordPress porque quem
+ * clicou está logado naquela conta, e é isso que o e-mail serviria para
+ * provar. Ele é criado como pendente, como o WordPress cria qualquer pedido,
+ * e confirmado na hora pelo mesmo gancho que o link do e-mail dispara
+ * ('user_request_action_confirmed', em wp-login.php?action=confirmaction).
+ * O WordPress tem dois callbacks nesse gancho (wp-includes/default-filters.php,
+ * funções em wp-includes/user.php):
+ *
+ *   - _wp_privacy_account_request_confirmed(): grava a data da confirmação
+ *     (_wp_user_request_confirmed_timestamp, a coluna "Confirmado" da lista)
+ *     e muda o status para request-confirmed. Só age em pedido pendente;
+ *   - _wp_privacy_send_request_confirmation_notification(): manda o aviso
+ *     "Action Confirmed" para o e-mail filtrado por
+ *     'user_request_confirmed_email_to' (abaixo: IBDMAR_EMAIL_CONTATO).
+ *
+ * Até 2026-10-03 o status era trocado com wp_update_post(), que não dispara o
+ * gancho: o pedido aparecia sem data de confirmação e ninguém era avisado.
  */
 add_action( 'admin_post_ibdmar_minha_area_exclusao', 'ibdmar_minha_area_exclusao_handler' );
 function ibdmar_minha_area_exclusao_handler() {
@@ -701,15 +771,26 @@ function ibdmar_minha_area_exclusao_handler() {
 		exit;
 	}
 
-	wp_update_post(
-		array(
-			'ID'          => $ibdmar_pedido_id,
-			'post_status' => 'request-confirmed',
-		)
-	);
+	// Mesmo gancho do link de confirmação (wp-login.php?action=confirmaction).
+	do_action( 'user_request_action_confirmed', $ibdmar_pedido_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- gancho do próprio WordPress.
 
 	wp_safe_redirect( add_query_arg( 'ibdmar_dados', 'exclusao-pedida', $ibdmar_destino ) );
 	exit;
+}
+
+/**
+ * Aviso de pedido confirmado vai para a caixa da equipe, não para o e-mail do
+ * administrador do WordPress (Configurações > Geral), que é de quem mantém o
+ * site. Vale para todo pedido confirmado: o da Minha Área e o de quem
+ * confirma pelo link do e-mail do WordPress.
+ */
+add_filter( 'user_request_confirmed_email_to', 'ibdmar_pedido_privacidade_email_equipe' );
+function ibdmar_pedido_privacidade_email_equipe( $email ) {
+	if ( defined( 'IBDMAR_EMAIL_CONTATO' ) && is_email( IBDMAR_EMAIL_CONTATO ) ) {
+		return IBDMAR_EMAIL_CONTATO;
+	}
+
+	return $email;
 }
 
 /**
@@ -721,7 +802,7 @@ function ibdmar_minha_area_exclusao_handler() {
 function ibdmar_minha_area_aviso( $status ) {
 	$ibdmar_avisos = array(
 		'telefone-salvo'    => array( __( 'Telefone atualizado.', 'ibdmar' ), false ),
-		'telefone-invalido' => array( __( 'Telefone inválido. Use DDD + número (10 ou 11 dígitos).', 'ibdmar' ), true ),
+		'telefone-invalido' => array( __( 'Telefone inválido. Informe de 8 a 15 dígitos, com DDD ou com o código do país (ex.: +55 21 99999-9999).', 'ibdmar' ), true ),
 		'exclusao-pedida'   => array( __( 'Pedido de exclusão registrado. A equipe do IBDMAR vai analisá-lo e responder para o seu e-mail.', 'ibdmar' ), false ),
 		'exclusao-repetida' => array( __( 'Já existe um pedido de exclusão em andamento para a sua conta.', 'ibdmar' ), false ),
 		'expirado'          => array( __( 'Sessão expirada, tente novamente.', 'ibdmar' ), true ),

@@ -20,6 +20,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Mensagens aceitas por IP dentro de uma hora. */
 const IBDMAR_CONTATO_MAX_POR_HORA = 5;
 
+/**
+ * E-mail do Instituto mostrado no site (rodapé e card de contato da página
+ * Instituto): a mesma IBDMAR_EMAIL_CONTATO que recebe os avisos do Fale
+ * Conosco, definida no mu-plugin. A reserva cobre o tema rodando sem o
+ * mu-plugin. Até 2026-10-03 os dois lugares tinham contato@ibdmar.org.br
+ * escrito à mão, um domínio que não existe.
+ *
+ * @return string
+ */
+function ibdmar_email_instituto() {
+	if ( defined( 'IBDMAR_EMAIL_CONTATO' ) && is_email( IBDMAR_EMAIL_CONTATO ) ) {
+		return IBDMAR_EMAIL_CONTATO;
+	}
+
+	return 'contato@ibdmar.org';
+}
+
 function ibdmar_handle_contato_submit() {
 	$redirect = wp_get_referer() ? wp_get_referer() : home_url( '/' );
 
@@ -154,7 +171,7 @@ function ibdmar_avisar_mensagem_contato( $post_id, $nome, $email, $assunto, $men
 			'',
 			'--',
 			'Para responder, é só responder este e-mail: a resposta vai para o e-mail de quem escreveu.',
-			'Depois, marque a mensagem como respondida no painel (com login da equipe):',
+			'Depois, marque a mensagem como respondida no painel. O link abaixo pede o login da equipe, se precisar, e abre esta mensagem:',
 			esc_url_raw( $link ),
 		)
 	);

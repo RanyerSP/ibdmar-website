@@ -67,6 +67,120 @@ function ibdmar_usa_wp_admin( $user_id = null ) {
 	return $user_id && user_can( $user_id, 'edit_posts' );
 }
 
+/**
+ * Tela do painel aberta sem login (ou com uma conta sem acesso): manda para
+ * o login do painel guardando o endereço pedido em redirect_to, e o login
+ * volta para ele (page-admin-login.php).
+ *
+ * Até 2026-10-03 cada tela mandava para /administrativo/ sem o destino, e o
+ * login sempre abria o Dashboard. O link do aviso de mensagem nova do Fale
+ * Conosco (/administrativo/mensagens/formulario/?post_id=N) perdia a
+ * mensagem no caminho.
+ *
+ * Vale para toda página com modelo page-admin-*.php, menos o próprio login.
+ * Roda antes do modelo; a checagem que cada modelo faz no topo continua lá.
+ */
+add_action( 'template_redirect', 'ibdmar_painel_exigir_login', 1 );
+function ibdmar_painel_exigir_login() {
+	if ( ! is_page() ) {
+		return;
+	}
+
+	$modelo = (string) get_page_template_slug( get_queried_object_id() );
+
+	if ( 0 !== strpos( $modelo, 'page-admin-' ) || 'page-admin-login.php' === $modelo || ibdmar_pode_usar_painel() ) {
+		return;
+	}
+
+	$pedido = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validado em ibdmar_painel_destino().
+
+	wp_safe_redirect( ibdmar_painel_login_url( $pedido ) );
+	exit;
+}
+
+/**
+ * Endereço do login do painel; com $destino válido, leva
+ * ?redirect_to=/administrativo/...
+ *
+ * @param string $destino Endereço para depois do login.
+ * @return string
+ */
+function ibdmar_painel_login_url( $destino = '' ) {
+	$url     = home_url( '/administrativo/' );
+	$destino = ibdmar_painel_destino( $destino );
+
+	if ( '' === $destino ) {
+		return $url;
+	}
+
+	// Na URL vai só o caminho, mais curto e legível que o endereço inteiro.
+	$partes  = wp_parse_url( $destino );
+	$caminho = $partes['path'] . ( isset( $partes['query'] ) ? '?' . $partes['query'] : '' );
+
+	return add_query_arg( 'redirect_to', rawurlencode( $caminho ), $url );
+}
+
+/**
+ * Valida o destino depois do login do painel. Devolve o endereço completo,
+ * ou '' se ele não servir.
+ *
+ * Só serve endereço deste site cujo caminho começa com /administrativo/.
+ * wp_validate_redirect() barra outro domínio (inclusive //outro.com e
+ * esquemas como javascript:); a regra do caminho impede que o login do
+ * painel vire um redirecionador para qualquer página do site, e um ".."
+ * no caminho é recusado porque o navegador o resolveria para fora de
+ * /administrativo/.
+ *
+ * O próprio /administrativo/ (a tela de login) não serve: depois de entrar,
+ * o destino padrão é o Dashboard.
+ *
+ * @param string $destino Caminho (/administrativo/...) ou endereço completo.
+ * @return string
+ */
+function ibdmar_painel_destino( $destino ) {
+	if ( ! is_string( $destino ) ) {
+		return '';
+	}
+
+	$destino = trim( $destino );
+
+	if ( '' === $destino ) {
+		return '';
+	}
+
+	$site = wp_parse_url( home_url( '/' ) );
+
+	// Caminho relativo à raiz vira endereço completo neste site. "//" no
+	// começo não é caminho: é outro domínio sem o esquema.
+	if ( '/' === $destino[0] && 0 !== strpos( $destino, '//' ) ) {
+		$destino = $site['scheme'] . '://' . $site['host'] . ( isset( $site['port'] ) ? ':' . $site['port'] : '' ) . $destino;
+	}
+
+	$destino = wp_validate_redirect( $destino, '' );
+	$partes  = '' === $destino ? false : wp_parse_url( $destino );
+
+	if ( ! $partes || empty( $partes['host'] ) || strtolower( $partes['host'] ) !== strtolower( $site['host'] ) ) {
+		return '';
+	}
+
+	if ( ( isset( $partes['port'] ) ? (int) $partes['port'] : 0 ) !== ( isset( $site['port'] ) ? (int) $site['port'] : 0 ) ) {
+		return '';
+	}
+
+	$base    = (string) wp_parse_url( home_url( '/administrativo/' ), PHP_URL_PATH );
+	$caminho = isset( $partes['path'] ) ? $partes['path'] : '';
+
+	if ( 0 !== strpos( $caminho, $base ) || $caminho === $base ) {
+		return '';
+	}
+
+	if ( preg_match( '#(^|/)\.\.?(/|$)#', rawurldecode( $caminho ) ) ) {
+		return '';
+	}
+
+	return $destino;
+}
+
 /* =========================================================================
  * 1. VALIDAÇÃO DE CPF
  * ========================================================================= */

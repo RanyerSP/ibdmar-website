@@ -194,8 +194,11 @@ get_template_part(
 					printf(
 						/* translators: 1: link to privacy policy, 2: link to terms of use */
 						esc_html__( 'Li e aceito a %1$s e os %2$s.', 'ibdmar' ),
-						'<a href="' . esc_url( home_url( '/politica-de-privacidade/' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Política de Privacidade', 'ibdmar' ) . '</a>',
-						'<a href="' . esc_url( home_url( '/termos-de-uso/' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Termos de Uso', 'ibdmar' ) . '</a>'
+						// Mesma página cuja versão vai para o registro do aceite
+						// (inc/consentimento.php): a do idioma do cadastro, ou a
+						// portuguesa se não houver tradução.
+						'<a href="' . esc_url( ibdmar_aceite_url( 'politica-de-privacidade' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Política de Privacidade', 'ibdmar' ) . '</a>',
+						'<a href="' . esc_url( ibdmar_aceite_url( 'termos-de-uso' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Termos de Uso', 'ibdmar' ) . '</a>'
 					);
 					?>
 				</label>
