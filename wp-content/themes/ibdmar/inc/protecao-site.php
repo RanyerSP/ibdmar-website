@@ -38,7 +38,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Até 2026-10-02 bastava estar logado, e qualquer associado enxergava na
  * lista o identificador de quem publica (dois deles derivados do e-mail). O
- * /users/me, com os dados da própria conta, continua para todo mundo logado.
+ * /users/me, com os dados da própria conta, continua para todo mundo logado —
+ * mas só para LER (2026-10-04). Com o POST liberado, o associado trocava pela
+ * API o próprio e-mail sem confirmar o endereço novo (a marca de e-mail
+ * verificado continuava valendo), a senha sem passar pela regra de força
+ * (ibdmar_validar_forca_senha()) e o nome, que o site diz que só a equipe
+ * muda. Era a mesma porta que o PR #24 fechou no Perfil do wp-admin. Nada do
+ * tema grava pelo /users/me; e-mail e senha mudam pelas telas do site.
  */
 add_filter( 'rest_endpoints', 'ibdmar_esconder_usuarios_da_api' );
 function ibdmar_esconder_usuarios_da_api( $rotas ) {
@@ -50,11 +56,53 @@ function ibdmar_esconder_usuarios_da_api( $rotas ) {
 			continue;
 		}
 		if ( '/wp/v2/users/me' === $rota && is_user_logged_in() ) {
+			$rotas[ $rota ] = ibdmar_rota_so_leitura( $rotas[ $rota ] );
 			continue;
 		}
 		unset( $rotas[ $rota ] );
 	}
 	return $rotas;
+}
+
+/**
+ * Tira de uma rota da REST os métodos que gravam (POST, PUT, PATCH, DELETE),
+ * deixando só GET e HEAD. No filtro rest_endpoints os métodos ainda vêm crus:
+ * string ("POST, PUT, PATCH") ou array, com os nomes como valores ou como
+ * chaves.
+ */
+function ibdmar_rota_so_leitura( $manipuladores ) {
+	if ( ! is_array( $manipuladores ) ) {
+		return $manipuladores;
+	}
+	foreach ( $manipuladores as $chave => $manipulador ) {
+		if ( ! is_int( $chave ) || ! is_array( $manipulador ) ) {
+			continue; // 'schema' e afins.
+		}
+		$metodos = isset( $manipulador['methods'] ) ? $manipulador['methods'] : 'GET';
+		if ( is_string( $metodos ) ) {
+			$metodos = explode( ',', $metodos );
+		} elseif ( is_array( $metodos ) && ! wp_is_numeric_array( $metodos ) ) {
+			$metodos = array_keys( array_filter( $metodos ) );
+		}
+		$metodos = array_map( 'strtoupper', array_map( 'trim', (array) $metodos ) );
+		if ( array_diff( $metodos, array( 'GET', 'HEAD' ) ) ) {
+			unset( $manipuladores[ $chave ] );
+		}
+	}
+	return $manipuladores;
+}
+
+/**
+ * Servidor MCP do WordPress (/wp-json/mcp/mcp-adapter-default-server, do
+ * plugin MCP Adapter, que vem com o assistente de IA da Hostinger): por
+ * padrão aceita qualquer usuário logado com 'read' — associado incluído. O
+ * que ele executa depende de cada "ability", e as do núcleo pedem
+ * administrador, mas é uma porta que associado nenhum usa. Fica só para a
+ * equipe que usa o painel (mesma regra de ibdmar_pode_usar_painel()).
+ */
+add_filter( 'mcp_adapter_default_transport_permission_user_capability', 'ibdmar_mcp_so_equipe' );
+function ibdmar_mcp_so_equipe() {
+	return 'edit_others_posts';
 }
 
 /**
