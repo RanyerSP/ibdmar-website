@@ -495,16 +495,23 @@ function ibdmar_comprovante_associados_com_anexo( $anexo_id, $exceto = 0 ) {
  * confirmar que ali há um arquivo. Vale para todo mundo, equipe inclusive:
  * a equipe baixa o comprovante pelo painel. Os endereços que chegariam aqui
  * por redirect (/?p=N, /?page_id=N) são tratados logo abaixo.
+ *
+ * A checagem é "página de um post só, e esse post é um anexo", e não
+ * is_attachment(): com ?post_type=attachment&name=<slug> (ou &p=N) o
+ * WordPress acha o anexo como um post comum e só marca is_attachment()
+ * quando o anexo não tem pai. Com &preview=true, que tira o
+ * redirect_canonical() do caminho, o tema mostrava a mesma página com o link
+ * do arquivo.
  */
 add_action( 'template_redirect', 'ibdmar_comprovante_sem_pagina_de_anexo', 1 );
 function ibdmar_comprovante_sem_pagina_de_anexo() {
-	if ( ! is_attachment() ) {
+	if ( ! is_singular() ) {
 		return;
 	}
 
-	$ibdmar_anexo_id = (int) get_queried_object_id();
+	$ibdmar_anexo = get_queried_object();
 
-	if ( ! $ibdmar_anexo_id || ! ibdmar_comprovante_eh_comprovante( $ibdmar_anexo_id ) ) {
+	if ( ! $ibdmar_anexo instanceof WP_Post || 'attachment' !== $ibdmar_anexo->post_type || ! ibdmar_comprovante_eh_comprovante( $ibdmar_anexo->ID ) ) {
 		return;
 	}
 
