@@ -565,6 +565,27 @@ function ibdmar_comprovante_sem_redirect_para_anexo( $redirect_url ) {
 	return $redirect_url;
 }
 
+/**
+ * oEmbed (a "prévia de link" em /wp-json/oembed/1.0/embed?url=...) de um
+ * comprovante: 404, como a página. Sem isto, a API devolvia 200 com o título
+ * do anexo — o prefixo aleatório mais o nome original do arquivo, que costuma
+ * trazer o nome de quem pagou — para qualquer visitante que testasse
+ * ?attachment_id=N, e um ID vazio dá 404: varrendo os números, dava para
+ * listar os comprovantes. O WordPress só confere se o anexo é "publicamente
+ * visível", e o de um cadastro aprovado é (herda o status do associado).
+ *
+ * @param int $post_id ID que o WordPress achou para a URL pedida.
+ * @return int
+ */
+add_filter( 'oembed_request_post_id', 'ibdmar_comprovante_sem_oembed' );
+function ibdmar_comprovante_sem_oembed( $post_id ) {
+	if ( $post_id && ibdmar_comprovante_eh_comprovante( $post_id ) ) {
+		return 0;
+	}
+
+	return $post_id;
+}
+
 /* =========================================================================
  * 5. COMPROVANTE QUE SAI DE USO — o arquivo sai junto
  * ========================================================================= */
