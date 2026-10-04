@@ -493,7 +493,8 @@ function ibdmar_comprovante_associados_com_anexo( $anexo_id, $exceto = 0 ) {
  *
  * A resposta é a mesma de um ID que não existe (o 404 do tema), para não
  * confirmar que ali há um arquivo. Vale para todo mundo, equipe inclusive:
- * a equipe baixa o comprovante pelo painel.
+ * a equipe baixa o comprovante pelo painel. Os endereços que chegariam aqui
+ * por redirect (/?p=N, /?page_id=N) são tratados logo abaixo.
  */
 add_action( 'template_redirect', 'ibdmar_comprovante_sem_pagina_de_anexo', 1 );
 function ibdmar_comprovante_sem_pagina_de_anexo() {
@@ -525,6 +526,36 @@ function ibdmar_comprovante_sem_pagina_de_anexo() {
 	status_header( 404 );
 	nocache_headers();
 	remove_action( 'template_redirect', 'redirect_canonical' );
+}
+
+/**
+ * /?p=N e /?page_id=N com o ID de um comprovante: 404 direto, sem redirect.
+ *
+ * Esses endereços procuram post e página, não anexo, então não acham nada e
+ * dão 404. Só que, no 404, redirect_canonical() procura o ID em qualquer
+ * tipo de post e, achando o anexo, manda (301) para a página dele,
+ * /?attachment_id=N, que cai no 404 acima. O arquivo não aparecia, mas o 301
+ * no meio do caminho confirmava que existe um anexo naquele ID, e um ID
+ * vazio dá 404 direto. Aqui o redirect é cancelado e os dois casos ficam
+ * iguais.
+ *
+ * @param string|false $redirect_url Endereço para onde o WordPress mandaria.
+ * @return string|false
+ */
+add_filter( 'redirect_canonical', 'ibdmar_comprovante_sem_redirect_para_anexo' );
+function ibdmar_comprovante_sem_redirect_para_anexo( $redirect_url ) {
+	if ( ! $redirect_url || ! is_404() ) {
+		return $redirect_url;
+	}
+
+	// Os mesmos três parâmetros que redirect_canonical() olha no 404.
+	$ibdmar_id = max( (int) get_query_var( 'p' ), (int) get_query_var( 'page_id' ), (int) get_query_var( 'attachment_id' ) );
+
+	if ( $ibdmar_id && ibdmar_comprovante_eh_comprovante( $ibdmar_id ) ) {
+		return false;
+	}
+
+	return $redirect_url;
 }
 
 /* =========================================================================
