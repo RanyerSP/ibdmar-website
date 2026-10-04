@@ -574,7 +574,7 @@ function ibdmar_comprovante_descartar( $anexo_id, $associado_id ) {
  * no wp-admin. Nesse ponto o banco ainda tem o valor anterior.
  *
  * Esvaziar o campo não apaga o arquivo; ele sai quando o cadastro for
- * excluído de vez (abaixo).
+ * apagado de vez (abaixo), o que inclui a limpeza automática da lixeira.
  *
  * @param mixed      $valor   Valor novo (ID do anexo).
  * @param int|string $post_id Post do campo.
@@ -598,10 +598,32 @@ function ibdmar_comprovante_ao_trocar( $valor, $post_id, $campo ) {
 }
 
 /**
- * Associado excluído de vez (não na lixeira, que ainda pode ser desfeita):
- * apaga o comprovante atual e qualquer outro arquivo dele que esteja na
- * pasta privada (um comprovante enviado no wp-admin e não usado, por
- * exemplo). Os outros anexos do associado ficam, como o WordPress faz.
+ * Associado apagado de vez: apaga o comprovante atual e qualquer outro
+ * arquivo dele que esteja na pasta privada (um comprovante enviado no
+ * wp-admin e não usado, por exemplo). Os outros anexos do associado ficam,
+ * como o WordPress faz.
+ *
+ * ATENÇÃO, LIXEIRA: "apagado de vez" não depende de alguém esvaziar a
+ * lixeira. O "Excluir" do painel só manda o associado para a lixeira
+ * (wp_trash_post() em inc/admin-associados.php), e nessa hora o comprovante
+ * fica. Mas o WordPress esvazia a lixeira sozinho: o cron diário
+ * 'wp_scheduled_delete' passa wp_delete_post() em tudo o que está lá há mais
+ * de EMPTY_TRASH_DAYS dias (30, se o wp-config.php não definir outro valor),
+ * e é aí que esta função roda. Na prática, o associado excluído pelo painel
+ * perde o comprovante, no banco e no disco, uns 30 dias depois. O cadastro
+ * em si (número, categoria, datas, status de pagamento) já sumia nessa mesma
+ * limpeza antes desta função existir; o que mudou é que o arquivo não fica
+ * mais solto na Mídia, sem cadastro.
+ *
+ * Guardar o comprovante depois de excluído o cadastro (retenção contábil,
+ * LGPD Art. 16, I) é decisão do jurídico. Se for preciso, dá para: baixar o
+ * arquivo antes de excluir; sair desta função quando quem apaga é a limpeza
+ * automática (doing_action( 'wp_scheduled_delete' )), e aí o arquivo volta a
+ * ficar solto na Mídia como antes; ou aumentar EMPTY_TRASH_DAYS no
+ * wp-config.php, que vale para o site inteiro (0 desliga a lixeira e faz o
+ * "Excluir" apagar na hora). O pedido de exclusão da Minha Área não passa
+ * por aqui: ele mantém o cadastro e o comprovante (ibdmar_apagar_associado()
+ * em inc/privacidade.php).
  *
  * Roda antes de o WordPress soltar os anexos do post e apagar os campos.
  */
