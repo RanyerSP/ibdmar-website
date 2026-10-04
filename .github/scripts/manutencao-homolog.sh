@@ -68,6 +68,9 @@ achar_wp_cli() {
 # do repo, que é a origem.
 candidatas() {
     echo "$HOME/domains/$HOST_HOMOLOG/public_html"
+    # Onde o homolog está de fato (diagnóstico de 04/10): subpasta do
+    # public_html da conta, ao lado da produção.
+    echo "$HOME/public_html/homolog"
     if [ -r "$HOME/deploy-homolog.sh" ]; then
         grep -oE "[^[:space:]\"'=]+/wp-content/(mu-plugins|themes)" "$HOME/deploy-homolog.sh" 2>/dev/null \
             | grep -v 'repo-ibdmar-website' \
@@ -94,6 +97,12 @@ travar_no_homolog() {
     local pasta siteurl home
     WP_PATH=''
     ERROS_WP=$(mktemp)
+    # Lista num arquivo temporário, não em "< <(...)": a hospedagem não tem
+    # /dev/fd, e a substituição de processo falha ("/dev/fd/62: No such file
+    # or directory", primeiro run de 04/10).
+    local lista_pastas
+    lista_pastas=$(mktemp)
+    candidatas | awk '!visto[$0]++' >"$lista_pastas"
     while IFS= read -r pasta; do
         [ -n "$pasta" ] || continue
         if [ ! -f "$pasta/wp-includes/version.php" ]; then
@@ -106,7 +115,7 @@ travar_no_homolog() {
         if url_do_homolog "$siteurl" && url_do_homolog "$home"; then
             WP_PATH="$pasta"
             WP_URL="${home%/}"
-            rm -f "$ERROS_WP"
+            rm -f "$ERROS_WP" "$lista_pastas"
             return 0
         fi
         echo "  $pasta: WordPress de siteurl='$siteurl' home='$home' — não é o homolog, ignorada."
@@ -114,8 +123,8 @@ travar_no_homolog() {
             echo "    erro do wp:"
             head -n 20 "$ERROS_WP" | sed 's/^/      /'
         fi
-    done < <(candidatas | awk '!visto[$0]++')
-    rm -f "$ERROS_WP"
+    done <"$lista_pastas"
+    rm -f "$ERROS_WP" "$lista_pastas"
 
     echo
     echo "Pastas public_html desta conta (pra achar a do homolog):"
