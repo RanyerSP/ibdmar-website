@@ -52,6 +52,14 @@ function ibdmar_esconder_usuarios_da_api( $rotas ) {
 		return $rotas;
 	}
 	foreach ( array_keys( $rotas ) as $rota ) {
+		// API de abilities do núcleo (/wp-abilities/v1): lista e executa
+		// "abilities" para qualquer usuário com 'read'. É o mesmo caminho que
+		// o servidor MCP oferece (ver ibdmar_mcp_so_equipe() abaixo) e nada do
+		// tema a usa: some para quem não usa o wp-admin (2026-10-04).
+		if ( 0 === strpos( $rota, '/wp-abilities/' ) ) {
+			unset( $rotas[ $rota ] );
+			continue;
+		}
 		if ( 0 !== strpos( $rota, '/wp/v2/users' ) ) {
 			continue;
 		}
