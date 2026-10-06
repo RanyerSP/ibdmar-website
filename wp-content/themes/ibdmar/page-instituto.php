@@ -18,7 +18,6 @@ $ibdmar_quem_somos = function_exists( 'get_field' ) ? get_field( 'quem_somos_tex
 $ibdmar_historia    = function_exists( 'get_field' ) ? get_field( 'historia_texto' ) : '';
 $ibdmar_missao      = function_exists( 'get_field' ) ? get_field( 'missao_texto' ) : '';
 $ibdmar_endereco    = function_exists( 'get_field' ) ? get_field( 'contato_endereco' ) : '';
-$ibdmar_email       = function_exists( 'get_field' ) ? get_field( 'contato_email' ) : '';
 
 // "Pilares" (Áreas de Atuação) e Diretoria vêm de CPTs reais do backend
 // (mu-plugin do Marcelo); Conselho Fiscal e Apoios Permanentes são CPTs do
@@ -215,7 +214,12 @@ get_template_part(
 					<?php echo ibdmar_icon( 'email', array( 'size' => 20 ) ); ?>
 					<div>
 						<strong><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></strong>
-						<p><?php echo esc_html( $ibdmar_email ? $ibdmar_email : ibdmar_email_instituto() ); ?></p>
+						<?php
+						// Sempre o e-mail que recebe o Fale Conosco, como no rodapé. Até
+						// 2026-10-06 um campo do ACF da página tinha prioridade, e nas 4
+						// páginas Instituto ele guardava contato@ibdmar.org.br.
+						?>
+						<p><?php echo esc_html( ibdmar_email_instituto() ); ?></p>
 					</div>
 				</div>
 				<?php echo ibdmar_mapa_html( 'ibdmar-contact-info__map' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ver inc/endereco.php ?>

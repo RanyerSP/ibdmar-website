@@ -57,12 +57,11 @@ function ibdmar_acf_instituto_fields() {
 					'name'  => 'contato_endereco',
 					'type'  => 'text',
 				),
-				array(
-					'key'   => 'field_ibdmar_contato_email',
-					'label' => __( 'E-mail (Fale Conosco)', 'ibdmar' ),
-					'name'  => 'contato_email',
-					'type'  => 'email',
-				),
+				// O "E-mail (Fale Conosco)" saiu em 2026-10-06: o card de contato
+				// mostra ibdmar_email_instituto() (inc/contact-form.php), o mesmo
+				// endereço que recebe os avisos do formulário. Com o campo, a
+				// página podia mostrar um e-mail diferente do que recebe as
+				// mensagens, e mostrava (contato@ibdmar.org.br, que não existe).
 			),
 			'location' => array(
 				array(
