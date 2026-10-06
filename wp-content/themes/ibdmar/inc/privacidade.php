@@ -212,9 +212,11 @@ function ibdmar_privacidade_grupo_aceite( $user_id ) {
 
 	// Os campos de data_gmt, idioma, md5 e revisão só existem nos registros
 	// a partir de 2026-10-03 (ver inc/consentimento.php); nos anteriores
-	// ficam vazios e saem da exportação.
+	// ficam vazios e saem da exportação. "Aceite em" é a hora no fuso atual
+	// do site, calculada da data_gmt quando ela existe (ver
+	// ibdmar_aceite_quando()).
 	$ibdmar_campos = array(
-		__( 'Aceite em', 'ibdmar' )         => $ibdmar_registro['data'],
+		__( 'Aceite em', 'ibdmar' )         => ibdmar_aceite_quando( $ibdmar_registro, 'Y-m-d H:i:s' ),
 		__( 'Aceite em (UTC)', 'ibdmar' )   => isset( $ibdmar_registro['data_gmt'] ) ? $ibdmar_registro['data_gmt'] : '',
 		__( 'Idioma do site', 'ibdmar' )    => isset( $ibdmar_registro['idioma'] ) ? $ibdmar_registro['idioma'] : '',
 		__( 'Onde', 'ibdmar' )              => isset( $ibdmar_registro['origem'] ) ? $ibdmar_registro['origem'] : '',

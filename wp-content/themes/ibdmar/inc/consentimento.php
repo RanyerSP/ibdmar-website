@@ -215,6 +215,30 @@ function ibdmar_aceite_registro( $user_id ) {
 }
 
 /**
+ * Hora do aceite no fuso que o site tem agora, no formato pedido.
+ *
+ * Usa a 'data_gmt' quando o registro tem (desde 2026-10-03). A 'data' sai no
+ * fuso que o site tinha na hora do aceite, e até 2026-10-06 o homolog estava
+ * em UTC: a hora aparecia 3 horas à frente da de Brasília, e continuaria
+ * assim nos registros antigos depois de o fuso mudar. Registro sem
+ * 'data_gmt' sai com a 'data' como foi gravada.
+ *
+ * @param array  $registro Registro de ibdmar_aceite_registro().
+ * @param string $formato  Formato de data do PHP, ex.: 'd/m/Y H:i'.
+ * @return string '' quando o registro não tem data.
+ */
+function ibdmar_aceite_quando( $registro, $formato ) {
+	if ( ! empty( $registro['data_gmt'] ) ) {
+		$ibdmar_momento = date_create_immutable( (string) $registro['data_gmt'], new DateTimeZone( 'UTC' ) );
+		if ( $ibdmar_momento ) {
+			return wp_date( $formato, $ibdmar_momento->getTimestamp() );
+		}
+	}
+
+	return empty( $registro['data'] ) ? '' : date_i18n( $formato, strtotime( (string) $registro['data'] ) );
+}
+
+/**
  * Frase pronta para a tela do painel, do tipo:
  * "Aceitou em 02/10/2026 às 14:35 (IP 203.0.113.9), site em PT — Política
  *  de Privacidade (versão de 01/09/2026, texto 1a2b3c4d), Termos de Uso
@@ -233,7 +257,7 @@ function ibdmar_aceite_resumo( $user_id ) {
 		return '';
 	}
 
-	$ibdmar_quando = date_i18n( 'd/m/Y H:i', strtotime( $ibdmar_registro['data'] ) );
+	$ibdmar_quando = ibdmar_aceite_quando( $ibdmar_registro, 'd/m/Y H:i' );
 
 	$ibdmar_frase = empty( $ibdmar_registro['ip'] )
 		? sprintf( /* translators: %s: data e hora do aceite. */ __( 'Aceitou em %s', 'ibdmar' ), $ibdmar_quando )
