@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila) ;;
+        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -223,6 +223,34 @@ rodar_fila() {
     echo "Detalhe por idioma: Ferramentas → Log de Tradução IBDMar."
 }
 
+# Fuso do site. Em 06/10 o homolog estava em UTC (timezone_string vazio,
+# gmt_offset 0), e toda hora gravada ou mostrada pelo WordPress saía 3 horas
+# à frente da de Brasília. Com a cidade escolhida, como em Configurações →
+# Geral, o WordPress calcula o gmt_offset sozinho.
+FUSO_SITE='America/Sao_Paulo'
+
+config_fuso() {
+    secao "Fuso antes"
+    printf 'timezone_string: '
+    tentar wpc option get timezone_string
+    printf 'gmt_offset: '
+    tentar wpc option get gmt_offset
+    if [ "$EXECUTAR" != true ]; then
+        echo
+        echo "SIMULAÇÃO: nada foi gravado. Com 'executar' marcado, grava timezone_string = $FUSO_SITE."
+        return 0
+    fi
+    secao "Gravando o fuso"
+    wpc option update timezone_string "$FUSO_SITE"
+    secao "Fuso depois"
+    printf 'timezone_string: '
+    wpc option get timezone_string
+    printf 'gmt_offset calculado pelo WordPress: '
+    wpc eval 'echo get_option("gmt_offset"), PHP_EOL;'
+    printf 'hora do site agora: '
+    wpc eval 'echo wp_date("d/m/Y H:i T"), PHP_EOL;'
+}
+
 conferir_redirects() {
     command -v curl >/dev/null 2>&1 || return 0
     local nid nids
@@ -256,6 +284,10 @@ principal() {
             ;;
         traducao-rodar-fila)
             rodar_fila
+            return 0
+            ;;
+        config-fuso-sao-paulo)
+            config_fuso
             return 0
             ;;
         traducao-corrigir-datas)

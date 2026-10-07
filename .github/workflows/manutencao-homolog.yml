@@ -32,6 +32,7 @@ on:
           - migracao-links-drupal
           - migracao-importar-no
           - traducao-rodar-fila
+          - config-fuso-sao-paulo
       executar:
         description: 'Gravar de verdade (desmarcado = só simulação)'
         type: boolean
@@ -80,7 +81,7 @@ jobs:
           NID="${NID//[[:space:]]/}"
 
           case "$COMANDO" in
-            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila) ;;
+            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo) ;;
             *) echo "::error::Comando inválido."; exit 1 ;;
           esac
           case "$EXECUTAR" in

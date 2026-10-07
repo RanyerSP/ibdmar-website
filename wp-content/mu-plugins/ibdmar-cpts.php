@@ -787,8 +787,9 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
  *      (homolog.ibdmar.org/site/node/29).
  *   2. 'wp ibdmar migracao links-drupal': traz pra Mídia os arquivos do Drupal
  *      linkados no conteúdo e troca os links das notícias pelos endereços
- *      daqui. Tem que rodar ANTES da virada, enquanto o Drupal ainda serve os
- *      arquivos.
+ *      daqui, e também o texto do link quando o texto é o próprio endereço
+ *      antigo. Tem que rodar ANTES da virada, enquanto o Drupal ainda serve
+ *      os arquivos.
  * E, no fim da seção, 'wp ibdmar migracao importar-no <nid>': traz uma
  * notícia publicada no Drupal depois da migração (o nó 34, de 01/10), com os
  * links de dentro dela já trocados. Também antes da virada.
@@ -807,6 +808,12 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
  */
 
 define('IBDMAR_DRUPAL_ARQUIVOS_URL', 'https://ibdmar.org/site/sites/default/files/');
+
+/**
+ * Domínio do site depois da virada. Só aparece em texto (ver
+ * ibdmar_drupal_trocar_textos()); os links continuam relativos.
+ */
+define('IBDMAR_DOMINIO_DEFINITIVO', 'https://ibdmar.org');
 
 /**
  * Índice do que veio do Drupal, montado com duas consultas e guardado num
@@ -1141,6 +1148,49 @@ function ibdmar_drupal_trocar_links($html, callable $resolver)
     return [null === $novo_html ? $html : $novo_html, $trocas];
 }
 
+/**
+ * Troca o texto dos links cujo texto é o próprio endereço do Drupal. As
+ * notícias migradas mostram o endereço como texto ("Ver o REGULAMENTO em:
+ * https://ibdmar.org/site/sites/default/files/..."), e
+ * ibdmar_drupal_trocar_links() só troca o href: o clique já levava pro
+ * arquivo daqui, mas a tela continuava mostrando o endereço antigo (15
+ * notícias em 06/10, contando as traduções).
+ *
+ * O texto novo é o endereço do href no domínio definitivo, então a frase em
+ * volta continua fazendo sentido e o texto vale depois da virada. Só entra
+ * link com href relativo, isto é, já trocado, e com texto que começa pelo
+ * endereço do Drupal, com ou sem <strong>, <b>, <em>, <i> ou <span> em
+ * volta. O texto pode ter espaço: a MyMemory traduziu palavras do endereço
+ * em duas notícias em francês ("IX%20Congrès%20of%20IBDMAR%20- %20...").
+ * Devolve [html, ["antigo\0novo" => vezes]].
+ */
+function ibdmar_drupal_trocar_textos($html)
+{
+    $trocas = [];
+    $novo_html = preg_replace_callback(
+        '~(<a\b[^>]*?\bhref\s*=\s*(["\'])(/(?!/)[^"\']*)\2[^>]*>)((?:\s*<(?:strong|b|em|i|span)\b[^>]*>)*)\s*((?:https?:)?//(?:www\.)?ibdmar\.org/site(?:[/?#][^<]*?)?)\s*((?:</(?:strong|b|em|i|span)>\s*)*</a>)~i',
+        function ($m) use (&$trocas) {
+            $novo = IBDMAR_DOMINIO_DEFINITIVO . html_entity_decode($m[3], ENT_QUOTES, 'UTF-8');
+            $chave = $m[5] . "\0" . $novo;
+            $trocas[$chave] = ($trocas[$chave] ?? 0) + 1;
+
+            return $m[1] . $m[4] . esc_html($novo) . $m[6];
+        },
+        $html
+    );
+
+    return [null === $novo_html ? $html : $novo_html, $trocas];
+}
+
+/**
+ * Quantas vezes um endereço do Drupal aparece fora de atributo (texto que
+ * ibdmar_drupal_trocar_textos() não pegou, por exemplo no meio de uma frase).
+ */
+function ibdmar_drupal_textos_restantes($html)
+{
+    return (int) preg_match_all('~(?:https?:)?//(?:www\.)?ibdmar\.org/site\b~i', wp_strip_all_tags($html));
+}
+
 if (defined('WP_CLI') && WP_CLI) {
     WP_CLI::add_command('ibdmar migracao links-drupal', 'ibdmar_cli_links_drupal');
 }
@@ -1157,7 +1207,9 @@ if (defined('WP_CLI') && WP_CLI) {
  * vez só, ou reaproveitado se já houver anexo com essa origem, e o anexo
  * guarda a origem na meta _ibdmar_drupal_arquivo. /site/node/{nid} vira o
  * post com aquele nid, no idioma do post onde o link está. Os links novos são
- * relativos, como o resto do conteúdo. Rodar de novo não duplica nada.
+ * relativos, como o resto do conteúdo. Link cujo texto é o próprio endereço
+ * do Drupal ganha como texto o endereço novo no domínio definitivo (ver
+ * ibdmar_drupal_trocar_textos()). Rodar de novo não duplica nada.
  *
  * Tem que rodar ANTES de ibdmar.org apontar pro WordPress: os arquivos são
  * baixados do Drupal.
@@ -1207,6 +1259,8 @@ function ibdmar_cli_links_drupal($args, $assoc_args)
     $posts_alterados = 0;
     $links_trocados = 0;
     $links_mantidos = 0;
+    $textos_trocados = 0;
+    $textos_restantes = 0;
 
     foreach ($ids as $post_id) {
         $post = get_post($post_id);
@@ -1218,8 +1272,10 @@ function ibdmar_cli_links_drupal($args, $assoc_args)
                 return ibdmar_drupal_novo_link($url, $idioma, $executar, $arquivos, $motivos);
             }
         );
+        [$novo_conteudo, $textos] = ibdmar_drupal_trocar_textos($novo_conteudo);
+        $restantes = ibdmar_drupal_textos_restantes($novo_conteudo);
 
-        if (!$trocas) {
+        if (!$trocas && !$textos && !$restantes) {
             continue;
         }
 
@@ -1235,6 +1291,17 @@ function ibdmar_cli_links_drupal($args, $assoc_args)
                 $links_trocados += $troca[1];
                 WP_CLI::line("  {$antigo}{$vezes}\n      → {$troca[0]}");
             }
+        }
+
+        foreach ($textos as $chave => $vezes) {
+            [$antigo, $novo] = explode("\0", $chave, 2);
+            $textos_trocados += $vezes;
+            WP_CLI::line(sprintf("  texto: %s%s\n      → %s", $antigo, $vezes > 1 ? " ({$vezes}x)" : '', $novo));
+        }
+
+        if ($restantes) {
+            $textos_restantes += $restantes;
+            WP_CLI::line("  ! {$restantes} endereço(s) do Drupal ainda no texto, fora de um link só com o endereço: ver à mão");
         }
 
         if ($novo_conteudo === $post->post_content) {
@@ -1275,6 +1342,8 @@ function ibdmar_cli_links_drupal($args, $assoc_args)
     WP_CLI::line(($executar ? 'Posts alterados: ' : 'Posts a alterar: ') . $posts_alterados);
     WP_CLI::line(($executar ? 'Links trocados: ' : 'Links a trocar: ') . $links_trocados);
     WP_CLI::line("Links que ficam como estão: {$links_mantidos}");
+    WP_CLI::line(($executar ? 'Textos de link trocados: ' : 'Textos de link a trocar: ') . $textos_trocados);
+    WP_CLI::line("Endereços do Drupal que ficam no texto: {$textos_restantes}");
     WP_CLI::line(sprintf(
         'Arquivos do Drupal: %d distintos — %d já estavam na Mídia, %d %s, %d com falha',
         count($arquivos),
@@ -1530,6 +1599,7 @@ function ibdmar_cli_importar_no($args, $assoc_args)
         [$corpo, $trocas] = ibdmar_drupal_trocar_links($no['corpo'], function ($url) use ($executar, &$arquivos, &$motivos) {
             return ibdmar_drupal_novo_link($url, 'pt', $executar, $arquivos, $motivos);
         });
+        [$corpo, $textos] = ibdmar_drupal_trocar_textos($corpo);
 
         $imagem = null;
         if ($no['imagem']) {
@@ -1554,6 +1624,10 @@ function ibdmar_cli_importar_no($args, $assoc_args)
             WP_CLI::line(null === $troca[0]
                 ? "  link no corpo: {$antigo}{$vezes}\n      fica como está: {$motivos[$antigo]}"
                 : "  link no corpo: {$antigo}{$vezes}\n      → {$troca[0]}");
+        }
+        foreach ($textos as $chave => $vezes) {
+            [$antigo, $novo] = explode("\0", $chave, 2);
+            WP_CLI::line(sprintf("  texto de link: %s%s\n      → %s", $antigo, $vezes > 1 ? " ({$vezes}x)" : '', $novo));
         }
 
         if (!$executar) {
