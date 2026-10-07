@@ -191,6 +191,12 @@ get_template_part(
 				<label class="ibdmar-cadastro-terms">
 					<input type="checkbox" name="aceite_termos" value="1" required>
 					<?php
+					// A frase vai num <span> só: o <label> é flex, e sem ele cada
+					// trecho de texto e cada link viravam uma coluna estreita no
+					// celular (2026-10-02).
+					?>
+					<span>
+					<?php
 					printf(
 						/* translators: 1: link to privacy policy, 2: link to terms of use */
 						esc_html__( 'Li e aceito a %1$s e os %2$s.', 'ibdmar' ),
@@ -201,6 +207,7 @@ get_template_part(
 						'<a href="' . esc_url( ibdmar_aceite_url( 'termos-de-uso' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Termos de Uso', 'ibdmar' ) . '</a>'
 					);
 					?>
+					</span>
 				</label>
 				<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Criar conta', 'ibdmar' ); ?></button>
 			</form>
