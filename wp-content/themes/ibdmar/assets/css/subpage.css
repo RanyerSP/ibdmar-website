@@ -658,14 +658,44 @@
 	color: var(--color-text-primary);
 }
 
-.ibdmar-login-card__forgot {
-	display: block;
-	/* Área de toque: ~42px de altura sem mudar o espaçamento (ver
-	   .ibdmar-breadcrumb a). Os 12px de padding de baixo + margem de
-	   24px - 12px mantêm os mesmos 24px de antes até o botão Entrar. */
-	padding-block: 12px;
+/* "Lembrar de mim" à esquerda e "Esqueci minha senha" à direita, na mesma
+   linha (2026-10-08). Cada um tem 12px de padding em cima e embaixo (área de
+   toque de ~42px, ver .ibdmar-breadcrumb a); as margens negativas da linha
+   mantêm os mesmos 24px de antes entre a senha e o botão Entrar. Em tela
+   estreita os dois quebram em duas linhas. */
+.ibdmar-login-card__options {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	column-gap: var(--sp-16);
 	margin-top: -12px;
 	margin-bottom: calc(var(--sp-24) - 12px);
+}
+
+.ibdmar-login-card__remember {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-8);
+	padding-block: 12px;
+	font: var(--text-caption);
+	color: var(--color-text-secondary);
+	cursor: pointer;
+}
+
+/* Mesmo tamanho da caixa do aceite no cadastro (.ibdmar-cadastro-terms). */
+.ibdmar-login-card__remember input {
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--color-secondary);
+	cursor: pointer;
+}
+
+.ibdmar-login-card__forgot {
+	display: block;
+	padding-block: 12px;
 	font: var(--text-caption);
 	color: var(--color-interactive-link);
 	text-decoration: none;

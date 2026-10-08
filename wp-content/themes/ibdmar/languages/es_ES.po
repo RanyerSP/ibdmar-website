@@ -423,6 +423,9 @@ msgstr "Contraseña"
 msgid "Esqueci minha senha"
 msgstr "Olvidé mi contraseña"
 
+msgid "Lembrar de mim"
+msgstr "Recordarme"
+
 msgid "Entrar"
 msgstr "Entrar"
 

@@ -38,10 +38,11 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_admin_login_
 	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_login_nonce'] ) ), 'ibdmar_admin_login' ) ) {
 		$ibdmar_login_erro = __( 'Sessão expirada, tente novamente.', 'ibdmar' );
 	} else {
+		// "Lembrar de mim": mesma regra do login público (page-login.php).
 		$creds = array(
 			'user_login'    => isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '',
 			'user_password' => isset( $_POST['senha'] ) ? wp_unslash( $_POST['senha'] ) : '',
-			'remember'      => true,
+			'remember'      => ! empty( $_POST['lembrar'] ),
 		);
 		$user  = wp_signon( $creds, is_ssl() );
 
@@ -91,7 +92,13 @@ get_header( 'blank' );
 				<label for="ibdmar-admin-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
 				<input type="password" id="ibdmar-admin-senha" name="senha" autocomplete="current-password" placeholder="********" required>
 			</div>
-			<a class="ibdmar-admin-login__forgot" href="<?php echo esc_url( home_url( '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
+			<div class="ibdmar-admin-login__options">
+				<label class="ibdmar-admin-login__remember">
+					<input type="checkbox" name="lembrar" value="1">
+					<?php esc_html_e( 'Lembrar de mim', 'ibdmar' ); ?>
+				</label>
+				<a class="ibdmar-admin-login__forgot" href="<?php echo esc_url( home_url( '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
+			</div>
 			<button type="submit" class="ibdmar-admin-login__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>
 		</form>
 

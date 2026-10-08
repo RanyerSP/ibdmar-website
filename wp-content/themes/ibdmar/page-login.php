@@ -51,10 +51,14 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_login_nonce'
 	if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_login_nonce'] ) ), 'ibdmar_login' ) ) {
 		$ibdmar_login_erro = __( 'Sessão expirada, tente novamente.', 'ibdmar' );
 	} else {
+		// "Lembrar de mim" (2026-10-08): marcado, a sessão vale 14 dias;
+		// desmarcado, que é o padrão, acaba quando o navegador fecha (no máximo
+		// 2 dias). Até então era sempre lembrar, sem a pessoa escolher, inclusive
+		// em computador compartilhado.
 		$creds = array(
 			'user_login'    => isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '',
 			'user_password' => isset( $_POST['senha'] ) ? wp_unslash( $_POST['senha'] ) : '',
-			'remember'      => true,
+			'remember'      => ! empty( $_POST['lembrar'] ),
 		);
 		$user = wp_signon( $creds, is_ssl() );
 
@@ -143,7 +147,13 @@ get_template_part(
 						</button>
 					</div>
 				</div>
-				<a class="ibdmar-login-card__forgot" href="<?php echo esc_url( home_url( '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
+				<div class="ibdmar-login-card__options">
+					<label class="ibdmar-login-card__remember">
+						<input type="checkbox" name="lembrar" value="1">
+						<?php esc_html_e( 'Lembrar de mim', 'ibdmar' ); ?>
+					</label>
+					<a class="ibdmar-login-card__forgot" href="<?php echo esc_url( home_url( '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
+				</div>
 				<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>
 			</form>
 
