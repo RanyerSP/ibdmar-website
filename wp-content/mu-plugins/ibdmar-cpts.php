@@ -44,6 +44,22 @@ if (!defined('IBDMAR_MYMEMORY_EMAIL')) {
 }
 
 // ============================================================
+// CONFIGURAÇÃO — editor de arquivos do wp-admin
+// ============================================================
+
+/**
+ * Desliga o editor de arquivos de tema e de plugin do wp-admin (2026-10-08).
+ * Com ele ligado, quem descobrisse a senha de um Administrador podia trocar o
+ * PHP do site pelo navegador. Ninguém da equipe usa: o código entra pelo
+ * GitHub, e o deploy sobrescreve o tema a cada merge. Instalar e atualizar
+ * plugins continua valendo (isso seria o DISALLOW_FILE_MODS). Mesma regra das
+ * constantes acima: um define() no wp-config.php continua mandando.
+ */
+if (!defined('DISALLOW_FILE_EDIT')) {
+    define('DISALLOW_FILE_EDIT', true);
+}
+
+// ============================================================
 // CORS — libera a REST API pra um frontend em outra origem
 // ============================================================
 
