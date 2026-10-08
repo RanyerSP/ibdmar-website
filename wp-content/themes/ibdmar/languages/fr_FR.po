@@ -424,6 +424,9 @@ msgstr "Mot de passe"
 msgid "Esqueci minha senha"
 msgstr "Mot de passe oublié"
 
+msgid "Lembrar de mim"
+msgstr "Se souvenir de moi"
+
 msgid "Entrar"
 msgstr "Se connecter"
 

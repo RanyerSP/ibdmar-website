@@ -78,9 +78,37 @@ body {
 	font: var(--text-body-default);
 }
 
+/* "Lembrar de mim" e "Esqueci minha senha" na mesma linha (2026-10-08); a
+   margem que era do link passa para a linha. */
+.ibdmar-admin-login__options {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-8) var(--sp-16);
+	margin-bottom: var(--sp-24);
+}
+
+.ibdmar-admin-login__remember {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-8);
+	font: var(--text-caption);
+	color: var(--color-text-secondary);
+	cursor: pointer;
+}
+
+.ibdmar-admin-login__remember input {
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--color-brand-primary);
+	cursor: pointer;
+}
+
 .ibdmar-admin-login__forgot {
 	display: block;
-	margin-bottom: var(--sp-24);
 	font: var(--text-caption);
 	color: var(--color-interactive-link);
 	text-decoration: none;
