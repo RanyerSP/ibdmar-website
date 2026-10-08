@@ -35,12 +35,19 @@ defined('ABSPATH') || exit;
  * e sobe a cota da tradução automática de 5.000 para 50.000 caracteres por
  * dia. Só é lida dentro de ibdmar_mymemory_traduzir_pedaco(), na hora de
  * traduzir, então basta estar definida aqui.
+ *
+ * IBDMAR_SMTP_USUARIO: caixa da Hostinger que envia os e-mails do site.
+ * A senha dela, IBDMAR_SMTP_SENHA, fica só no wp-config.php do servidor,
+ * nunca no repositório. Ver a seção "E-MAIL — envio autenticado" abaixo.
  */
 if (!defined('IBDMAR_EMAIL_CONTATO')) {
     define('IBDMAR_EMAIL_CONTATO', 'contato@ibdmar.org');
 }
 if (!defined('IBDMAR_MYMEMORY_EMAIL')) {
     define('IBDMAR_MYMEMORY_EMAIL', IBDMAR_EMAIL_CONTATO);
+}
+if (!defined('IBDMAR_SMTP_USUARIO')) {
+    define('IBDMAR_SMTP_USUARIO', IBDMAR_EMAIL_CONTATO);
 }
 
 // ============================================================
@@ -58,6 +65,67 @@ if (!defined('IBDMAR_MYMEMORY_EMAIL')) {
 if (!defined('DISALLOW_FILE_EDIT')) {
     define('DISALLOW_FILE_EDIT', true);
 }
+
+// ============================================================
+// E-MAIL — envio autenticado pela caixa do Instituto
+// ============================================================
+
+/**
+ * Até 2026-10-08 o site enviava pela função de e-mail do servidor, com o
+ * remetente padrão do WordPress (wordpress@ + endereço do site). A mensagem
+ * saía pela retransmissão da Hostinger sem a assinatura (DKIM) do ibdmar.org,
+ * e o DMARC do domínio reprovava: no teste de 08/10 (redefinição de senha,
+ * Gmail), o SPF passou só para srv1198.main-hosting.eu, não havia DKIM e o
+ * DMARC deu fail. Só chegava porque o DMARC do ibdmar.org está em p=none.
+ *
+ * Com IBDMAR_SMTP_SENHA definida no wp-config.php, todo e-mail do site
+ * (confirmação de cadastro, esqueci a senha, aviso do Fale Conosco) sai
+ * autenticado na caixa IBDMAR_SMTP_USUARIO pelo servidor de envio da
+ * Hostinger, que assina com o DKIM do domínio, e o remetente passa a ser essa
+ * caixa, com o nome do site. Sem a senha, nada muda.
+ *
+ * O servidor de envio só aceita remetente igual à caixa autenticada, por isso
+ * o From é sempre ela (mesmo que algum envio peça outro). Quem escreveu pelo
+ * Fale Conosco continua no Reply-To; nos outros e-mails, se a caixa não for a
+ * IBDMAR_EMAIL_CONTATO, a resposta vai para IBDMAR_EMAIL_CONTATO.
+ *
+ * Se um dia instalarem um plugin de SMTP, esta seção sai.
+ */
+function ibdmar_smtp_ativo()
+{
+    return defined('IBDMAR_SMTP_SENHA') && '' !== (string) IBDMAR_SMTP_SENHA && is_email(IBDMAR_SMTP_USUARIO);
+}
+
+add_action('phpmailer_init', function ($phpmailer) {
+    if (!ibdmar_smtp_ativo()) {
+        return;
+    }
+
+    $phpmailer->isSMTP();
+    $phpmailer->Host = 'smtp.hostinger.com';
+    $phpmailer->Port = 465;
+    $phpmailer->SMTPSecure = 'ssl';
+    $phpmailer->SMTPAuth = true;
+    $phpmailer->Username = IBDMAR_SMTP_USUARIO;
+    $phpmailer->Password = IBDMAR_SMTP_SENHA;
+    // Sem resposta do servidor em 15 s, o envio falha (wp_mail_failed) em vez
+    // de segurar quem mandou o formulário pelos 5 minutos padrão.
+    $phpmailer->Timeout = 15;
+    // Envelope (Return-Path) na mesma caixa: o SPF passa a ser o do ibdmar.org.
+    $phpmailer->Sender = IBDMAR_SMTP_USUARIO;
+
+    if (!$phpmailer->getReplyToAddresses() && strtolower(IBDMAR_SMTP_USUARIO) !== strtolower(IBDMAR_EMAIL_CONTATO)) {
+        $phpmailer->addReplyTo(IBDMAR_EMAIL_CONTATO);
+    }
+}, 99);
+
+add_filter('wp_mail_from', function ($email) {
+    return ibdmar_smtp_ativo() ? IBDMAR_SMTP_USUARIO : $email;
+}, 99);
+
+add_filter('wp_mail_from_name', function ($nome) {
+    return ibdmar_smtp_ativo() ? wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES) : $nome;
+}, 99);
 
 // ============================================================
 // CORS — libera a REST API pra um frontend em outra origem
