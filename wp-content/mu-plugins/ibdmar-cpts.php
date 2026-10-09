@@ -82,7 +82,10 @@ if (!defined('DISALLOW_FILE_EDIT')) {
  * (confirmação de cadastro, esqueci a senha, aviso do Fale Conosco) sai
  * autenticado na caixa IBDMAR_SMTP_USUARIO pelo servidor de envio da
  * Hostinger, que assina com o DKIM do domínio, e o remetente passa a ser essa
- * caixa, com o nome do site. Sem a senha, nada muda.
+ * caixa. Sem a senha, o envio continua como antes.
+ *
+ * O nome do remetente é sempre "IBDMAR" (2026-10-09), com ou sem a senha:
+ * antes aparecia "WordPress" na caixa de entrada de quem recebia.
  *
  * O servidor de envio só aceita remetente igual à caixa autenticada, por isso
  * o From é sempre ela (mesmo que algum envio peça outro). Quem escreveu pelo
@@ -123,8 +126,8 @@ add_filter('wp_mail_from', function ($email) {
     return ibdmar_smtp_ativo() ? IBDMAR_SMTP_USUARIO : $email;
 }, 99);
 
-add_filter('wp_mail_from_name', function ($nome) {
-    return ibdmar_smtp_ativo() ? wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES) : $nome;
+add_filter('wp_mail_from_name', function () {
+    return 'IBDMAR';
 }, 99);
 
 // ============================================================
