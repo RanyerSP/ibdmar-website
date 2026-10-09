@@ -1134,3 +1134,22 @@ msgstr "Impossible de terminer l'opération. Veuillez réessayer."
 #: inc/setup.php:73
 msgid "Instituto Brasileiro de Direito do Mar"
 msgstr "Institut brésilien du droit de la mer"
+
+# Nacionalidade no cadastro: CPF obrigatório só para brasileiros (2026-10-09).
+
+#: page-cadastro.php
+msgid "Nacionalidade"
+msgstr "Nationalité"
+
+#: inc/associado.php
+msgid "Brasileira"
+msgstr "Brésilienne"
+
+#: inc/associado.php
+msgid "Outra"
+msgstr "Autre"
+
+
+#: page-cadastro.php
+msgid "Informe o CPF. Ele é obrigatório para brasileiros."
+msgstr "Veuillez indiquer votre CPF. Il est obligatoire pour les citoyens brésiliens."

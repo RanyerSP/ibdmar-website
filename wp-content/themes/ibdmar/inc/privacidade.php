@@ -182,6 +182,7 @@ function ibdmar_privacidade_grupo_associado( $user_id ) {
 			'campos'  => array(
 				__( 'Nome no cadastro', 'ibdmar' )  => $ibdmar_post->post_title,
 				__( 'CPF', 'ibdmar' )               => $ibdmar_cpf ? ibdmar_formatar_cpf( $ibdmar_cpf ) : '',
+				__( 'Nacionalidade', 'ibdmar' )     => ibdmar_nacionalidades()[ ibdmar_nacionalidade_do_associado( $ibdmar_post->ID ) ],
 				__( 'Telefone', 'ibdmar' )          => (string) get_field( 'telefone', $ibdmar_post->ID ),
 				__( 'Categoria', 'ibdmar' )         => (string) get_field( 'categoria_associado', $ibdmar_post->ID ),
 				__( 'Número do associado', 'ibdmar' ) => (string) get_field( 'numero_associado', $ibdmar_post->ID ),

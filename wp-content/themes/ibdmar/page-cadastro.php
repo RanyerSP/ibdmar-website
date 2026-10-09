@@ -3,7 +3,8 @@
  * Template Name: Cadastro
  *
  * Cadastro real de associado — Figma node 461:420 (grupo Associados). Campos
- * reais do node: Nome completo, E-mail, Telefone, CPF, Senha, Confirmar
+ * reais do node: Nome completo, E-mail, Telefone, CPF (obrigatório só para
+ * brasileiros desde 2026-10-09, com a pergunta de nacionalidade), Senha, Confirmar
  * senha, checkbox de aceite, botão "Criar conta", link "Já é associado?
  * Entrar". Pedido do Ranyer 2026-08-22 (antes fora de escopo).
  *
@@ -62,6 +63,11 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 		$senha      = isset( $_POST['senha'] ) ? wp_unslash( $_POST['senha'] ) : '';
 		$confirmar  = isset( $_POST['confirmar_senha'] ) ? wp_unslash( $_POST['confirmar_senha'] ) : '';
 		$aceite     = ! empty( $_POST['aceite_termos'] );
+		// CPF obrigatório só para brasileiros (2026-10-09). Sem o campo
+		// (formulário aberto antes da mudança), vale "brasileira", que é a
+		// regra de antes: CPF obrigatório.
+		$nacionalidade = isset( $_POST['nacionalidade'] ) && 'estrangeira' === $_POST['nacionalidade'] ? 'estrangeira' : 'brasileira';
+		$cpf_vazio     = '' === trim( $cpf );
 
 		$ibdmar_erro_senha = ibdmar_validar_forca_senha( $senha );
 
@@ -71,14 +77,17 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 			$ibdmar_cadastro_erro = __( 'As senhas não coincidem.', 'ibdmar' );
 		} elseif ( $ibdmar_erro_senha ) {
 			$ibdmar_cadastro_erro = $ibdmar_erro_senha;
-		} elseif ( ! ibdmar_validar_cpf( $cpf ) ) {
+		} elseif ( 'brasileira' === $nacionalidade && $cpf_vazio ) {
+			$ibdmar_cadastro_erro = __( 'Informe o CPF. Ele é obrigatório para brasileiros.', 'ibdmar' );
+		} elseif ( ! $cpf_vazio && ! ibdmar_validar_cpf( $cpf ) ) {
+			// Quem preenche é conferido, brasileiro ou não.
 			$ibdmar_cadastro_erro = __( 'CPF inválido. Confira os números digitados.', 'ibdmar' );
 		} elseif ( ! $aceite ) {
 			$ibdmar_cadastro_erro = __( 'É preciso aceitar os termos para continuar.', 'ibdmar' );
 		} elseif ( email_exists( $email ) ) {
 			$ibdmar_cadastro_erro = __( 'Já existe uma conta com este e-mail.', 'ibdmar' );
 		} else {
-			$cpf = ibdmar_normalizar_cpf( $cpf );
+			$cpf = $cpf_vazio ? '' : ibdmar_normalizar_cpf( $cpf );
 			$user_id = wp_insert_user(
 				array(
 					'user_login'   => $email,
@@ -110,6 +119,7 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 				if ( $associado_id && ! is_wp_error( $associado_id ) && function_exists( 'update_field' ) ) {
 					update_field( 'usuario_vinculado', $user_id, $associado_id );
 					update_field( 'cpf', $cpf, $associado_id );
+					update_field( 'nacionalidade', $nacionalidade, $associado_id );
 					update_field( 'telefone', $telefone, $associado_id );
 				}
 
@@ -125,6 +135,15 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 			}
 		}
 	}
+}
+
+// Nacionalidade marcada no formulário: a que a pessoa escolheu, se o envio
+// voltou com erro; senão, "Brasileira" no site em português e "Outra" nos
+// outros idiomas.
+if ( isset( $nacionalidade ) ) {
+	$ibdmar_nacionalidade_marcada = $nacionalidade;
+} else {
+	$ibdmar_nacionalidade_marcada = ( function_exists( 'pll_current_language' ) && 'pt' !== pll_current_language() ) ? 'estrangeira' : 'brasileira';
 }
 
 get_header();
@@ -176,7 +195,18 @@ get_template_part(
 					<label for="ibdmar-cadastro-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
 					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone" autocomplete="tel">
 				</div>
-				<div class="ibdmar-footer__field">
+				<fieldset class="ibdmar-cadastro-nacionalidade">
+					<legend><?php esc_html_e( 'Nacionalidade', 'ibdmar' ); ?></legend>
+					<div class="ibdmar-cadastro-nacionalidade__opcoes">
+						<?php foreach ( ibdmar_nacionalidades() as $ibdmar_valor => $ibdmar_rotulo ) : ?>
+							<label class="ibdmar-cadastro-nacionalidade__opcao">
+								<input type="radio" name="nacionalidade" value="<?php echo esc_attr( $ibdmar_valor ); ?>" <?php checked( $ibdmar_nacionalidade_marcada, $ibdmar_valor ); ?>>
+								<span><?php echo esc_html( $ibdmar_rotulo ); ?></span>
+							</label>
+						<?php endforeach; ?>
+					</div>
+				</fieldset>
+				<div class="ibdmar-footer__field ibdmar-cadastro-cpf-campo" id="ibdmar-cadastro-cpf-campo">
 					<label for="ibdmar-cadastro-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
 					<input type="text" id="ibdmar-cadastro-cpf" name="cpf" inputmode="numeric" autocomplete="off">
 				</div>
@@ -220,5 +250,31 @@ get_template_part(
 	</div>
 </section>
 
+<script>
+( function () {
+	// CPF só para brasileiros (2026-10-09): o campo aparece com "Brasileira"
+	// marcada e vira obrigatório; com "Outra", some e fica desativado, então
+	// não é enviado (um CPF digitado antes da troca não vira erro escondido).
+	// Sem JavaScript o campo fica visível, e o servidor aplica a mesma regra
+	// (topo deste arquivo).
+	var campo = document.getElementById( 'ibdmar-cadastro-cpf-campo' );
+	var cpf = document.getElementById( 'ibdmar-cadastro-cpf' );
+	var opcoes = document.querySelectorAll( 'input[name="nacionalidade"]' );
+	if ( ! campo || ! cpf || ! opcoes.length ) {
+		return;
+	}
+	function atualizar() {
+		var marcada = document.querySelector( 'input[name="nacionalidade"]:checked' );
+		var brasileira = ! marcada || 'brasileira' === marcada.value;
+		campo.hidden = ! brasileira;
+		cpf.disabled = ! brasileira;
+		cpf.required = brasileira;
+	}
+	for ( var i = 0; i < opcoes.length; i++ ) {
+		opcoes[ i ].addEventListener( 'change', atualizar );
+	}
+	atualizar();
+} )();
+</script>
 <?php
 get_footer();

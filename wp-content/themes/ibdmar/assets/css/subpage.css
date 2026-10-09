@@ -739,6 +739,49 @@
 	color: var(--color-interactive-link);
 }
 
+/* Nacionalidade no cadastro (2026-10-09): o CPF é obrigatório só para
+   brasileiros. Fora de .ibdmar-footer__field de propósito: a regra de lá
+   estica todo input a 100%. A legenda imita o rótulo dos outros campos; cada
+   opção tem 44px de altura tocável, como o aceite. */
+.ibdmar-cadastro-nacionalidade {
+	min-width: 0;
+	margin: 0 0 var(--sp-16);
+	padding: 0;
+	border: 0;
+}
+.ibdmar-cadastro-nacionalidade legend {
+	margin-bottom: var(--sp-8);
+	padding: 0;
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+.ibdmar-cadastro-nacionalidade__opcoes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--sp-24);
+}
+.ibdmar-cadastro-nacionalidade__opcao {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--sp-8);
+	min-height: 44px;
+	font: var(--text-body-default);
+	color: var(--color-text-primary);
+	cursor: pointer;
+}
+.ibdmar-cadastro-nacionalidade__opcao input {
+	flex-shrink: 0;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--color-secondary);
+	cursor: pointer;
+}
+/* O script do cadastro esconde o CPF com "Outra" marcada. */
+.ibdmar-cadastro-cpf-campo[hidden] {
+	display: none;
+}
+
 /* Minha Área — dashboard real do associado logado. */
 
 .ibdmar-minha-area {

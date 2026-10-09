@@ -704,6 +704,18 @@ add_action('acf/init', function () {
                 'instructions' => 'Conta WP que este associado usa pra logar e ver o próprio status.',
             ],
             ['key' => 'field_associado_cpf', 'label' => 'CPF', 'name' => 'cpf', 'type' => 'text'],
+            // 2026-10-09: o CPF é obrigatório só para brasileiros (ver
+            // ibdmar_nacionalidades() no tema). Vazio = cadastro anterior,
+            // conta como brasileira.
+            [
+                'key' => 'field_associado_nacionalidade',
+                'label' => 'Nacionalidade',
+                'name' => 'nacionalidade',
+                'type' => 'select',
+                'choices' => ['brasileira' => 'Brasileira', 'estrangeira' => 'Outra (CPF não obrigatório)'],
+                'default_value' => 'brasileira',
+                'instructions' => 'O CPF é obrigatório só para brasileiros.',
+            ],
             ['key' => 'field_associado_telefone', 'label' => 'Telefone', 'name' => 'telefone', 'type' => 'text'],
             ['key' => 'field_associado_numero', 'label' => 'Número do associado', 'name' => 'numero_associado', 'type' => 'text', 'instructions' => 'Preenchido pela equipe na aprovação.'],
             ['key' => 'field_associado_desde', 'label' => 'Associado desde', 'name' => 'associado_desde', 'type' => 'date_picker', 'return_format' => 'Ymd'],

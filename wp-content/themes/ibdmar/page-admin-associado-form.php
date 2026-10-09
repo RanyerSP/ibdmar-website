@@ -108,6 +108,15 @@ get_header( 'blank' );
 					</div>
 
 					<div class="ibdmar-admin__field">
+						<label for="ibdmar-nacionalidade"><?php esc_html_e( 'Nacionalidade', 'ibdmar' ); ?></label>
+						<select id="ibdmar-nacionalidade" name="nacionalidade">
+							<?php foreach ( ibdmar_nacionalidades() as $ibdmar_valor => $ibdmar_rotulo ) : ?>
+								<option value="<?php echo esc_attr( $ibdmar_valor ); ?>" <?php selected( ibdmar_nacionalidade_do_associado( $ibdmar_post_id ), $ibdmar_valor ); ?>><?php echo esc_html( $ibdmar_rotulo ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+
+					<div class="ibdmar-admin__field">
 						<label for="ibdmar-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
 						<input type="text" id="ibdmar-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone ); ?>">
 					</div>
