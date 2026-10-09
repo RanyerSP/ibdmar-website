@@ -2747,6 +2747,17 @@ function ibdmar_sincronizar_traducoes($post_id)
                 : '' !== trim(wp_strip_all_tags($valor_atual));
 
             if ($editado) {
+                if (!$tem_ref && !isset($ref['avisado'])) {
+                    // Campo sem referência (o título das traduções anteriores
+                    // a 2026-10-09, que o registrar-base deixa de fora): não dá
+                    // para saber se o original mudou desde a tradução. A versão
+                    // atual vira o ponto de partida, sem aviso; a próxima
+                    // mudança deste campo no original é que gera "Desatualizada".
+                    // Antes, todo primeiro salvamento avisava sobre o título,
+                    // mesmo sem ele ter mudado.
+                    $base[$campo] = array_merge($ref, ['avisado' => $hash_origem]);
+                    continue;
+                }
                 $preservados[] = $campo;
                 $base[$campo] = array_merge($ref, ['avisado' => $hash_origem]);
                 continue;
@@ -3457,6 +3468,21 @@ function ibdmar_traduzir_texto_plano($texto, $idioma_destino, $idioma_origem)
  */
 function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $idioma_origem)
 {
+    // Descrição de imagem (alt) e dica (title) também são texto que o
+    // visitante lê ou ouve no leitor de tela. Até 2026-10-09 eram copiadas
+    // como estavam: com as traduções acompanhando o original, uma notícia
+    // editada em português levaria a descrição em português para as versões
+    // em inglês, espanhol e francês.
+    foreach (['alt', 'title'] as $atributo) {
+        if ($el->hasAttribute($atributo) && '' !== trim($el->getAttribute($atributo))) {
+            $traduzido_atributo = ibdmar_traduzir_texto_plano($el->getAttribute($atributo), $idioma_destino, $idioma_origem);
+            if ($traduzido_atributo === null) {
+                return false;
+            }
+            $el->setAttribute($atributo, $traduzido_atributo);
+        }
+    }
+
     $tem_filho_bloco = false;
     foreach ($el->childNodes as $filho) {
         if ($filho->nodeType === XML_ELEMENT_NODE && !in_array(strtolower($filho->nodeName), IBDMAR_MYMEMORY_TAGS_INLINE, true)) {
