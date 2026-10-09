@@ -1129,3 +1129,8 @@ msgstr "Une demande de suppression est déjà en cours pour votre compte."
 #: inc/privacidade.php:811
 msgid "Não foi possível concluir. Tente novamente."
 msgstr "Impossible de terminer l'opération. Veuillez réessayer."
+
+# Descrição do site no título da aba (inc/setup.php), 2026-10-09.
+#: inc/setup.php:73
+msgid "Instituto Brasileiro de Direito do Mar"
+msgstr "Institut brésilien du droit de la mer"

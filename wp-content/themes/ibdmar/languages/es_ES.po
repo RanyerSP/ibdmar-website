@@ -1128,3 +1128,8 @@ msgstr "Ya existe una solicitud de eliminación en curso para su cuenta."
 #: inc/privacidade.php:811
 msgid "Não foi possível concluir. Tente novamente."
 msgstr "No fue posible completar la acción. Inténtelo de nuevo."
+
+# Descrição do site no título da aba (inc/setup.php), 2026-10-09.
+#: inc/setup.php:73
+msgid "Instituto Brasileiro de Direito do Mar"
+msgstr "Instituto Brasileño de Derecho del Mar"

@@ -225,6 +225,41 @@ function ibdmar_sem_x_powered_by() {
 remove_action( 'wp_head', 'wp_generator' );
 add_filter( 'the_generator', '__return_empty_string' );
 
+/**
+ * Páginas com formulário fora de qualquer cache de página (2026-10-09).
+ * Login, cadastro, esqueci a senha, nova senha, Minha Área, painel e a página
+ * Instituto (Fale Conosco) levam um token (nonce) que vale no máximo 24 horas.
+ * Guardada num cache, uma cópia velha entregaria um token vencido, e o
+ * formulário falharia para quem a recebesse. Estas páginas pedem para não
+ * ser guardadas (nocache_headers); as outras podem ser, e é o cache que
+ * segura os picos de acesso (no teste de 09/10, sem cache, 13% das respostas
+ * a 20 pedidos por segundo foram "Erro de banco de dados").
+ * O modelo vem de get_page_template(), que segue a mesma escolha que o
+ * WordPress faz para mostrar a página (modelo escolhido ou page-{slug}.php),
+ * e vale para as versões nos outros idiomas, que usam o mesmo modelo.
+ *
+ * Três avisos, para qualquer cache: os cabeçalhos no-cache/no-store
+ * (nocache_headers, para CDN e navegador), a constante DONOTCACHEPAGE (que
+ * os plugins de cache de página respeitam, inclusive o LiteSpeed Cache que a
+ * Hostinger oferece) e a ação própria do LiteSpeed Cache, se ele estiver
+ * instalado. Sem o plugin, a ação não faz nada.
+ */
+add_action( 'template_redirect', 'ibdmar_formularios_fora_do_cache', 0 );
+function ibdmar_formularios_fora_do_cache() {
+	if ( ! is_page() || headers_sent() ) {
+		return;
+	}
+	$modelo         = basename( (string) get_page_template() );
+	$com_formulario = array( 'page-login.php', 'page-cadastro.php', 'page-esqueci-senha.php', 'page-nova-senha.php', 'page-minha-area.php', 'page-instituto.php' );
+	if ( in_array( $modelo, $com_formulario, true ) || 0 === strpos( $modelo, 'page-admin-' ) ) {
+		nocache_headers();
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		do_action( 'litespeed_control_set_nocache', 'ibdmar: página com formulário' );
+	}
+}
+
 /* =========================================================================
  * 4. PÁGINAS PRIVADAS FORA DO SITEMAP E DOS BUSCADORES
  * ========================================================================= */

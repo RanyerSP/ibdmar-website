@@ -1126,3 +1126,8 @@ msgstr "There is already a deletion request in progress for your account."
 #: inc/privacidade.php:811
 msgid "Não foi possível concluir. Tente novamente."
 msgstr "We couldn't complete this. Please try again."
+
+# Descrição do site no título da aba (inc/setup.php), 2026-10-09.
+#: inc/setup.php:73
+msgid "Instituto Brasileiro de Direito do Mar"
+msgstr "Brazilian Institute for the Law of the Sea"

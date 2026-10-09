@@ -63,10 +63,14 @@ add_filter(
 		return 'IBDMAR | BILOS';
 	}
 );
+// Desde 2026-10-09 passa pela tradução do tema: o título da aba na página
+// inicial ("IBDMAR | BILOS – <descrição>") saía em português nos quatro
+// idiomas. O texto do tema só é carregado no gancho 'wp' (ver
+// ibdmar_load_textdomain(), abaixo); antes dele, e na API, sai em português.
 add_filter(
 	'pre_option_blogdescription',
 	function () {
-		return 'Instituto Brasileiro de Direito do Mar';
+		return __( 'Instituto Brasileiro de Direito do Mar', 'ibdmar' );
 	}
 );
 

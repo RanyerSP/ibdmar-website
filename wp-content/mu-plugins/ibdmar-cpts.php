@@ -67,6 +67,59 @@ if (!defined('DISALLOW_FILE_EDIT')) {
 }
 
 // ============================================================
+// CONFIGURAÇÃO — cookie de idioma do Polylang
+// ============================================================
+
+/**
+ * Sem o cookie pll_language (2026-10-09). O Polylang gravava esse cookie em
+ * toda página, e resposta que grava cookie não entra em cache de página: no
+ * teste de 09/10 todas as páginas saíam sem cache (x-hcdn-cache-status:
+ * DYNAMIC), e a 20 pedidos por segundo 13% das respostas foram "Erro de banco
+ * de dados". O idioma vem do endereço (/en/, /es/, /fr/), e o site não
+ * redireciona a página inicial pelo idioma do navegador (conferido em 09/10),
+ * então o cookie não muda nada para o visitante. Os mu-plugins carregam antes
+ * do Polylang, que lê esta constante ao iniciar. Um define() no wp-config.php
+ * continua mandando.
+ */
+if (!defined('PLL_COOKIE')) {
+    define('PLL_COOKIE', false);
+}
+
+// ============================================================
+// REGRAS DE ENDEREÇO — refeitas uma vez por versão
+// ============================================================
+
+/**
+ * O WordPress guarda as regras que traduzem um endereço (/en/video/...) em
+ * consulta e só as refaz quando alguém salva Configurações → Links
+ * permanentes, o que pede Administrador. Em 09/10 o homolog não tinha as
+ * regras dos vídeos em inglês, espanhol e francês: /en/video/ e as 12 páginas
+ * de vídeo traduzidas davam 404, mas o mesmo vídeo abria por
+ * /?video=...&lang=en, e na cópia de teste, com o mesmo código, /en/video/
+ * abria.
+ *
+ * Esta rotina refaz as regras uma vez por valor de IBDMAR_REGRAS_VERSAO, na
+ * primeira vez que alguém da equipe (Editor ou Administrador) abre o wp-admin
+ * depois do deploy: no wp-admin, como na tela Links permanentes, o Polylang
+ * monta as regras com os prefixos de idioma. Para pedir de novo (por exemplo,
+ * depois da virada para ibdmar.org), basta trocar a data.
+ *
+ * Não refazer as regras fora do wp-admin: na cópia de teste, em 09/10,
+ * flush_rewrite_rules() chamado numa página do site gerou 464 regras e
+ * nenhuma com prefixo de idioma (todo /en/, /es/ e /fr/ deixaria de abrir);
+ * pelo wp-admin, 861, com todos os tipos nos três idiomas.
+ */
+define('IBDMAR_REGRAS_VERSAO', '2026-10-09');
+
+add_action('admin_init', function () {
+    if (wp_doing_ajax() || IBDMAR_REGRAS_VERSAO === get_option('ibdmar_regras_versao') || !current_user_can('edit_others_posts')) {
+        return;
+    }
+    flush_rewrite_rules(false);
+    update_option('ibdmar_regras_versao', IBDMAR_REGRAS_VERSAO, false);
+}, 99);
+
+// ============================================================
 // E-MAIL — envio autenticado pela caixa do Instituto
 // ============================================================
 
