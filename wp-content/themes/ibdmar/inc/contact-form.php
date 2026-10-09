@@ -112,9 +112,10 @@ add_action( 'admin_post_nopriv_ibdmar_contato', 'ibdmar_handle_contato_submit' )
 /**
  * Manda para IBDMAR_EMAIL_CONTATO o aviso de uma mensagem nova, com o texto
  * inteiro e o link para ela no painel. Responder o e-mail responde direto a
- * quem escreveu (Reply-To). O remetente fica o padrão do WordPress, um
- * endereço do próprio domínio do site: usar o e-mail do visitante no From
- * faria o aviso cair no spam ou ser recusado (SPF).
+ * quem escreveu (Reply-To). O remetente não é definido aqui: com o envio
+ * autenticado ligado (mu-plugin, seção "E-MAIL — envio autenticado"), é a
+ * caixa do Instituto; sem ele, o padrão do WordPress. Usar o e-mail do
+ * visitante no From faria o aviso cair no spam ou ser recusado.
  *
  * Os dados já chegam limpos do handler acima (sanitize_*, is_email). Mesmo
  * assim, o que vai para cabeçalho (assunto e Reply-To) perde quebras de
