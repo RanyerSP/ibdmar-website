@@ -564,3 +564,567 @@ msgstr "Ver mapa"
 
 msgid "Carrega o Google Maps"
 msgstr "Carga Google Maps"
+
+# Textos públicos (cadastro, conta, Minha Área, rodapé, podcast, vídeos, LGPD)
+# traduzidos em 2026-10-09.
+
+#: page-cadastro.php:54
+#: page-cadastro.php:93
+msgid "Não foi possível criar a conta. Tente novamente."
+msgstr "No fue posible crear la cuenta. Inténtelo de nuevo."
+
+#: page-cadastro.php:69
+msgid "Preencha nome, e-mail e senha."
+msgstr "Complete su nombre, correo electrónico y contraseña."
+
+#: page-cadastro.php:71
+#: page-nova-senha.php:42
+msgid "As senhas não coincidem."
+msgstr "Las contraseñas no coinciden."
+
+#: page-cadastro.php:75
+msgid "CPF inválido. Confira os números digitados."
+msgstr "CPF no válido. Revise los números ingresados."
+
+#: page-cadastro.php:77
+msgid "É preciso aceitar os termos para continuar."
+msgstr "Debe aceptar los términos para continuar."
+
+#: page-cadastro.php:79
+msgid "Já existe uma conta com este e-mail."
+msgstr "Ya existe una cuenta con este correo electrónico."
+
+#: page-cadastro.php:148
+msgid "Criar conta de associado"
+msgstr "Crear cuenta de asociado"
+
+#: page-cadastro.php:149
+msgid "Seu cadastro fica em análise até a equipe do IBDMAR confirmar."
+msgstr "Su registro quedará en análisis hasta que el equipo del IBDMAR lo confirme."
+
+#: page-cadastro.php:176
+#: page-minha-area.php:104
+#: inc/privacidade.php:185
+msgid "Telefone"
+msgstr "Teléfono"
+
+#: page-cadastro.php:180
+#: page-minha-area.php:100
+#: inc/privacidade.php:184
+msgid "CPF"
+msgstr "CPF (registro fiscal brasileño)"
+
+#: page-cadastro.php:188
+msgid "Confirmar senha"
+msgstr "Confirmar contraseña"
+
+#: page-cadastro.php:202
+msgid "Li e aceito a %1$s e os %2$s."
+msgstr "He leído y acepto la %1$s y los %2$s."
+
+#: page-cadastro.php:212
+msgid "Criar conta"
+msgstr "Crear cuenta"
+
+#: page-cadastro.php:216
+msgid "Já é associado?"
+msgstr "¿Ya es asociado?"
+
+#: page-minha-area.php:73
+msgid "Associado desde %s"
+msgstr "Asociado desde %s"
+
+#: page-minha-area.php:76
+msgid "Nº %s"
+msgstr "N.º %s"
+
+#: page-minha-area.php:81
+msgid "Anuidade válida até %s"
+msgstr "Cuota anual válida hasta %s"
+
+#: page-minha-area.php:90
+msgid "Baixar comprovante"
+msgstr "Descargar comprobante"
+
+#: page-minha-area.php:108
+#: inc/privacidade.php:186
+msgid "Categoria"
+msgstr "Categoría"
+
+#: page-minha-area.php:109
+msgid "A definir pela equipe"
+msgstr "A definir por el equipo"
+
+#: page-minha-area.php:121
+msgid "Meus dados e privacidade"
+msgstr "Mis datos y privacidad"
+
+#: page-minha-area.php:122
+msgid "A LGPD garante a você o direito de ver, corrigir, levar e apagar os dados que o IBDMAR guarda sobre você."
+msgstr "La LGPD (ley brasileña de protección de datos) le garantiza el derecho a ver, corregir, llevarse y borrar los datos que el IBDMAR guarda sobre usted."
+
+#: page-minha-area.php:128
+msgid "Corrigir meu telefone"
+msgstr "Corregir mi teléfono"
+
+#: page-minha-area.php:131
+msgid "Salvar telefone"
+msgstr "Guardar teléfono"
+
+#: page-minha-area.php:134
+msgid "Nome, CPF e e-mail não são editáveis aqui: o e-mail é o seu login e os outros dois identificam você perante o Instituto. Para corrigi-los, fale com a equipe pelo Fale Conosco."
+msgstr "El nombre, el CPF y el correo electrónico no se pueden editar aquí: el correo es su usuario de acceso y los otros dos lo identifican ante el Instituto. Para corregirlos, escriba al equipo en Contáctenos."
+
+#: page-minha-area.php:137
+msgid "Baixar meus dados"
+msgstr "Descargar mis datos"
+
+#: page-minha-area.php:142
+msgid "Enviar um pedido de exclusão dos seus dados para a equipe do IBDMAR?"
+msgstr "¿Enviar al equipo del IBDMAR una solicitud de eliminación de sus datos?"
+
+#: page-minha-area.php:142
+msgid "Solicitar exclusão dos meus dados"
+msgstr "Solicitar la eliminación de mis datos"
+
+#: page-minha-area.php:147
+msgid "Sair da conta"
+msgstr "Cerrar sesión"
+
+#: page-nova-senha.php:32
+#: page-nova-senha.php:50
+msgid "Este link é inválido ou já expirou. Solicite um novo."
+msgstr "Este enlace no es válido o ya caducó. Solicite uno nuevo."
+
+#: page-nova-senha.php:66
+msgid "Nova Senha"
+msgstr "Nueva Contraseña"
+
+#: page-nova-senha.php:78
+msgid "Definir nova senha"
+msgstr "Definir nueva contraseña"
+
+#: page-nova-senha.php:81
+msgid "Senha alterada com sucesso! Já pode entrar com a nova senha."
+msgstr "¡Contraseña cambiada con éxito! Ya puede entrar con la nueva contraseña."
+
+#: page-nova-senha.php:83
+msgid "Ir para o login"
+msgstr "Ir al inicio de sesión"
+
+#: page-nova-senha.php:93
+msgid "Solicitar novo link"
+msgstr "Solicitar un nuevo enlace"
+
+#: page-nova-senha.php:96
+msgid "Escolha uma senha nova (mínimo 8 caracteres, com letras e números)."
+msgstr "Elija una nueva contraseña (mínimo 8 caracteres, con letras y números)."
+
+#: page-nova-senha.php:102
+msgid "Nova senha"
+msgstr "Nueva contraseña"
+
+#: page-nova-senha.php:106
+msgid "Confirmar nova senha"
+msgstr "Confirmar nueva contraseña"
+
+#: page-nova-senha.php:109
+msgid "Salvar nova senha"
+msgstr "Guardar nueva contraseña"
+
+#: page-esqueci-senha.php:43
+msgid "Informe seu e-mail."
+msgstr "Ingrese su correo electrónico."
+
+#: page-esqueci-senha.php:70
+msgid "Esqueci a Senha"
+msgstr "Olvidé mi Contraseña"
+
+#: page-esqueci-senha.php:82
+msgid "Redefinir senha"
+msgstr "Restablecer contraseña"
+
+#: page-esqueci-senha.php:83
+msgid "Informe o e-mail cadastrado — enviaremos um link para você criar uma nova senha."
+msgstr "Ingrese el correo electrónico registrado y le enviaremos un enlace para crear una nueva contraseña."
+
+#: page-esqueci-senha.php:86
+msgid "Se esse e-mail estiver cadastrado, enviamos um link de redefinição para ele. Confira sua caixa de entrada."
+msgstr "Si ese correo electrónico está registrado, le enviamos un enlace para restablecer la contraseña. Revise su bandeja de entrada."
+
+#: page-esqueci-senha.php:100
+msgid "Enviar link"
+msgstr "Enviar enlace"
+
+#: page-esqueci-senha.php:105
+msgid "Voltar para o login"
+msgstr "Volver al inicio de sesión"
+
+#: page-login.php:107
+msgid "Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme para poder entrar."
+msgstr "¡Cuenta creada! Enviamos un enlace de confirmación a su correo electrónico. Confírmelo para poder entrar."
+
+#: page-login.php:109
+msgid "E-mail confirmado com sucesso! Agora é só entrar."
+msgstr "¡Correo electrónico confirmado! Ya puede entrar."
+
+#: page-login.php:119
+msgid "Link de confirmação inválido ou expirado. Tente entrar para reenviar."
+msgstr "Enlace de confirmación no válido o caducado. Intente entrar para recibir uno nuevo."
+
+#: page-login.php:145
+msgid "Mostrar senha"
+msgstr "Mostrar contraseña"
+
+#: page-login.php:162
+msgid "Cadastre-se"
+msgstr "Regístrese"
+
+#: template-parts/sections/podcast-home.php:96
+msgid "Podcast oficial do IBDMAR · %d episódio no Spotify"
+msgstr "Podcast oficial del IBDMAR · %d episodio en Spotify"
+
+#: template-parts/sections/podcast-home.php:97
+msgid "Podcast oficial do IBDMAR · %d episódios no Spotify"
+msgstr "Podcast oficial del IBDMAR · %d episodios en Spotify"
+
+#: template-parts/sections/podcast-home.php:106
+msgid "Ouvir no Spotify"
+msgstr "Escuchar en Spotify"
+
+#: template-parts/sections/podcast-home.php:135
+#: page-podcast.php:93
+msgid "EP %s"
+msgstr "EP %s"
+
+#: template-parts/sections/podcast-home.php:149
+msgid "Nenhum episódio cadastrado ainda."
+msgstr "Aún no hay episodios."
+
+#: footer.php:99
+msgid "Instituto Brasileiro de Direito do Mar — associação técnico-científica fundada em 2015."
+msgstr "Instituto Brasileño de Derecho del Mar — asociación técnico-científica fundada en 2015."
+
+#: footer.php:166
+msgid "Usamos cookies para melhorar sua experiência. Ao continuar, você concorda com nossa Política de Privacidade (LGPD)."
+msgstr "Usamos cookies para mejorar su experiencia. Al continuar, acepta nuestra Política de Privacidad (LGPD)."
+
+#: footer.php:169
+msgid "Preferências"
+msgstr "Preferencias"
+
+#: footer.php:170
+msgid "Aceitar"
+msgstr "Aceptar"
+
+#: page-instituto.php:119
+msgid "Diretoria Executiva"
+msgstr "Junta Directiva"
+
+#: page-instituto.php:181
+msgid "Não foi possível enviar sua mensagem. Confira os campos e tente novamente."
+msgstr "No fue posible enviar su mensaje. Revise los campos e inténtelo de nuevo."
+
+#: page-instituto.php:256
+msgid "Veja as instituições, empresas e organizações que colaboram com o IBDMAR na produção e difusão do Direito do Mar."
+msgstr "Conozca las instituciones, empresas y organizaciones que colaboran con el IBDMAR en la producción y difusión del Derecho del Mar."
+
+#: page-instituto.php:268
+msgid "Acesse o estatuto do IBDMAR e todas as portarias e comunicados oficiais em uma página dedicada."
+msgstr "Consulte el estatuto del IBDMAR y todas las resoluciones y comunicados oficiales en una página dedicada."
+
+#: inc/consentimento.php:263
+msgid "Aceitou em %s"
+msgstr "Aceptó el %s"
+
+#: inc/consentimento.php:266
+msgid "Aceitou em %1$s (IP %2$s)"
+msgstr "Aceptó el %1$s (IP %2$s)"
+
+#: inc/consentimento.php:273
+msgid ", site em %s"
+msgstr ", sitio en %s"
+
+#: inc/consentimento.php:285
+msgid "versão de %s"
+msgstr "versión del %s"
+
+#: inc/consentimento.php:289
+msgid "texto %s"
+msgstr "texto %s"
+
+#: inc/auth-security.php:256
+msgid "A senha precisa ter pelo menos 8 caracteres."
+msgstr "La contraseña debe tener al menos 8 caracteres."
+
+#: inc/auth-security.php:259
+msgid "A senha precisa conter letras e números."
+msgstr "La contraseña debe contener letras y números."
+
+#: inc/auth-security.php:375
+msgid "Muitas tentativas de login. Aguarde alguns minutos e tente novamente."
+msgstr "Demasiados intentos de inicio de sesión. Espere unos minutos e inténtelo de nuevo."
+
+#: inc/auth-security.php:451
+msgid "Confirme seu e-mail — IBDMAR"
+msgstr "Confirme su correo electrónico — IBDMAR"
+
+#: inc/auth-security.php:509
+msgid "Confirme seu e-mail antes de entrar. Reenviamos o link para sua caixa de entrada."
+msgstr "Confirme su correo electrónico antes de entrar. Le reenviamos el enlace a su bandeja de entrada."
+
+#: inc/associado.php:69
+msgid "Em análise"
+msgstr "En análisis"
+
+#: inc/associado.php:75
+msgid "Ativa"
+msgstr "Activa"
+
+#: inc/associado.php:77
+msgid "Pendente"
+msgstr "Pendiente"
+
+#: inc/associado.php:80
+msgid "Inativa"
+msgstr "Inactiva"
+
+#: template-parts/sections/videos-home.php:65
+msgid "@ibdmar_bilos · %d vídeo · Canal oficial do IBDMAR"
+msgstr "@ibdmar_bilos · %d video · Canal oficial del IBDMAR"
+
+#: template-parts/sections/videos-home.php:66
+msgid "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
+msgstr "@ibdmar_bilos · %d videos · Canal oficial del IBDMAR"
+
+#: template-parts/sections/videos-home.php:106
+msgid "Nenhum vídeo cadastrado ainda."
+msgstr "Aún no hay videos."
+
+#: page-estatuto.php:96
+msgid "Banco de documentos oficiais do IBDMAR. Clique para visualizar ou baixar."
+msgstr "Banco de documentos oficiales del IBDMAR. Haga clic para ver o descargar."
+
+#: page-estatuto.php:131
+#: page-parceiros.php:85
+#: single-memorial.php:99
+msgid "Volte para a página do Instituto: quem somos, história, missão, diretoria e membros."
+msgstr "Vuelva a la página del Instituto: quiénes somos, historia, misión, junta directiva y miembros."
+
+#: page-podcast.php:71
+msgid "Conversas sobre o Direito do Mar, os oceanos e a Amazônia Azul com pesquisadores e convidados especiais."
+msgstr "Conversaciones sobre el Derecho del Mar, los océanos y la Amazonía Azul con investigadores e invitados especiales."
+
+#: inc/nav-fallback.php:98
+msgid "Marotta Rangel Memorial"
+msgstr "Memorial Marotta Rangel"
+
+#: inc/nav-fallback.php:99
+msgid "Fábio Hazin Memorial"
+msgstr "Memorial Fábio Hazin"
+
+#: page-parceiros.php:46
+msgid "Instituições, empresas e organizações que colaboram com o IBDMAR na produção e difusão do Direito do Mar."
+msgstr "Instituciones, empresas y organizaciones que colaboran con el IBDMAR en la producción y difusión del Derecho del Mar."
+
+#: inc/setup.php:20
+msgid "Menu Principal"
+msgstr "Menú Principal"
+
+#: inc/setup.php:21
+msgid "Menu do Rodapé"
+msgstr "Menú del Pie de Página"
+
+#: inc/comprovante.php:388
+msgid "Arquivo não encontrado."
+msgstr "Archivo no encontrado."
+
+#: inc/comprovante.php:389
+msgid "Arquivo não encontrado"
+msgstr "Archivo no encontrado"
+
+#: single-publicacao.php:58
+msgid "EP %s — "
+msgstr "EP %s — "
+
+#: template-parts/sections/hero-home.php:52
+msgid "Há mais de duas décadas, o IBDMAR produz e divulga pesquisas, congrega especialistas e promove o diálogo institucional sobre o Direito do Mar — pilar da soberania, da sustentabilidade e da cooperação internacional."
+msgstr "Desde hace más de dos décadas, el IBDMAR produce y difunde investigaciones, reúne a especialistas y promueve el diálogo institucional sobre el Derecho del Mar, pilar de la soberanía, la sostenibilidad y la cooperación internacional."
+
+#: header.php:31
+msgid "O IBDMAR (BILOS) produz pesquisa e promove diálogo institucional sobre o Direito do Mar, unindo soberania, sustentabilidade e cooperação internacional."
+msgstr "El IBDMAR (BILOS) produce investigación y promueve el diálogo institucional sobre el Derecho del Mar, uniendo soberanía, sostenibilidad y cooperación internacional."
+
+#: page-livros.php:75
+msgid "Obras publicadas e apoiadas pelo IBDMAR sobre o Direito do Mar e temas correlatos."
+msgstr "Obras publicadas y apoyadas por el IBDMAR sobre el Derecho del Mar y temas afines."
+
+#: archive-evento.php:118
+msgid "Ver galeria"
+msgstr "Ver galería"
+
+#: inc/privacidade.php:107
+msgid "Conta de acesso"
+msgstr "Cuenta de acceso"
+
+#: inc/privacidade.php:117
+#: inc/privacidade.php:340
+#: inc/privacidade.php:360
+msgid "Nome"
+msgstr "Nombre"
+
+#: inc/privacidade.php:119
+msgid "Conta criada em"
+msgstr "Cuenta creada el"
+
+#: inc/privacidade.php:170
+msgid "Cadastro de associado"
+msgstr "Registro de asociado"
+
+#: inc/privacidade.php:183
+msgid "Nome no cadastro"
+msgstr "Nombre en el registro"
+
+#: inc/privacidade.php:187
+msgid "Número do associado"
+msgstr "Número de asociado"
+
+#: inc/privacidade.php:188
+msgid "Associado desde"
+msgstr "Asociado desde"
+
+#: inc/privacidade.php:189
+msgid "Anuidade válida até"
+msgstr "Cuota anual válida hasta"
+
+#: inc/privacidade.php:190
+msgid "Status de pagamento"
+msgstr "Estado del pago"
+
+#: inc/privacidade.php:194
+msgid "Comprovante anexado"
+msgstr "Comprobante adjunto"
+
+#: inc/privacidade.php:194
+msgid "Sim"
+msgstr "Sí"
+
+#: inc/privacidade.php:194
+msgid "Não"
+msgstr "No"
+
+#: inc/privacidade.php:195
+msgid "Situação do cadastro"
+msgstr "Situación del registro"
+
+#: inc/privacidade.php:196
+msgid "Cadastro criado em"
+msgstr "Registro creado el"
+
+#: inc/privacidade.php:206
+msgid "Consentimento registrado"
+msgstr "Consentimiento registrado"
+
+#: inc/privacidade.php:219
+msgid "Aceite em"
+msgstr "Aceptado el"
+
+#: inc/privacidade.php:220
+msgid "Aceite em (UTC)"
+msgstr "Aceptado el (UTC)"
+
+#: inc/privacidade.php:221
+msgid "Idioma do site"
+msgstr "Idioma del sitio"
+
+#: inc/privacidade.php:222
+msgid "Onde"
+msgstr "Dónde"
+
+#: inc/privacidade.php:223
+msgid "IP registrado"
+msgstr "IP registrada"
+
+#: inc/privacidade.php:231
+msgid "Versão aceita — %s"
+msgstr "Versión aceptada — %s"
+
+#: inc/privacidade.php:237
+msgid "idioma %s"
+msgstr "idioma %s"
+
+#: inc/privacidade.php:244
+msgid "revisão %d"
+msgstr "revisión %d"
+
+#: inc/privacidade.php:247
+msgid "Texto aceito — %s"
+msgstr "Texto aceptado — %s"
+
+#: inc/privacidade.php:333
+msgid "Mensagens pelo Fale Conosco"
+msgstr "Mensajes enviados por Contáctenos"
+
+#: inc/privacidade.php:339
+msgid "Enviada em"
+msgstr "Enviado el"
+
+#: inc/privacidade.php:353
+msgid "Inscrição na newsletter"
+msgstr "Suscripción al boletín"
+
+#: inc/privacidade.php:361
+msgid "Idioma"
+msgstr "Idioma"
+
+#: inc/privacidade.php:362
+msgid "Inscrito em"
+msgstr "Suscrito el"
+
+#: inc/privacidade.php:384
+msgid "Dados do site do IBDMAR"
+msgstr "Datos del sitio web del IBDMAR"
+
+#: inc/privacidade.php:440
+msgid "Cadastro de associado (IBDMAR)"
+msgstr "Registro de asociado (IBDMAR)"
+
+#: inc/privacidade.php:444
+msgid "Mensagens pelo Fale Conosco (IBDMAR)"
+msgstr "Mensajes enviados por Contáctenos (IBDMAR)"
+
+#: inc/privacidade.php:448
+msgid "Inscrição na newsletter (IBDMAR)"
+msgstr "Suscripción al boletín (IBDMAR)"
+
+#: inc/privacidade.php:507
+msgid "Cadastro de associado #%d: CPF e telefone apagados. O histórico de associação (número, categoria, datas, status de pagamento) e o comprovante foram mantidos por obrigação contábil/fiscal (LGPD Art. 16, I) — avalie caso a caso se devem ser excluídos."
+msgstr "Registro de asociado #%d: CPF y teléfono borrados. El historial de asociación (número, categoría, fechas, estado del pago) y el comprobante se conservaron por obligación contable y fiscal (LGPD art. 16, I). Evalúe caso por caso si deben eliminarse."
+
+#: inc/privacidade.php:519
+msgid "IP do registro de consentimento apagado; a data e a versão aceita foram mantidas como prova do consentimento (LGPD Art. 8º §2º)."
+msgstr "IP del registro de consentimiento borrada; la fecha y la versión aceptada se conservaron como prueba del consentimiento (LGPD art. 8, §2)."
+
+#: inc/privacidade.php:609
+msgid "Exportação dos dados pessoais mantidos pelo IBDMAR sobre o titular identificado acima (LGPD Art. 18, II e V)."
+msgstr "Exportación de los datos personales que el IBDMAR conserva sobre el titular identificado arriba (LGPD art. 18, II y V)."
+
+#: inc/privacidade.php:806
+msgid "Telefone atualizado."
+msgstr "Teléfono actualizado."
+
+#: inc/privacidade.php:807
+msgid "Telefone inválido. Informe de 8 a 15 dígitos, com DDD ou com o código do país (ex.: +55 21 99999-9999)."
+msgstr "Teléfono no válido. Ingrese de 8 a 15 dígitos, con el código de área o el código del país (ej.: +55 21 99999-9999)."
+
+#: inc/privacidade.php:808
+msgid "Pedido de exclusão registrado. A equipe do IBDMAR vai analisá-lo e responder para o seu e-mail."
+msgstr "Solicitud de eliminación registrada. El equipo del IBDMAR la analizará y responderá a su correo electrónico."
+
+#: inc/privacidade.php:809
+msgid "Já existe um pedido de exclusão em andamento para a sua conta."
+msgstr "Ya existe una solicitud de eliminación en curso para su cuenta."
+
+#: inc/privacidade.php:811
+msgid "Não foi possível concluir. Tente novamente."
+msgstr "No fue posible completar la acción. Inténtelo de nuevo."
