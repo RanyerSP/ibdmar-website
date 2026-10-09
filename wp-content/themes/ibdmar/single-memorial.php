@@ -44,7 +44,8 @@ while ( have_posts() ) :
 				<span class="ibdmar-memorial-portrait" aria-hidden="true"></span>
 			<?php endif; ?>
 
-			<h1 class="ibdmar-memorial-name"><?php the_title(); ?></h1>
+			<?php // h2: o título principal (h1) já é o do topo da página (subpage-hero), com o mesmo nome. A classe define a fonte. ?>
+			<h2 class="ibdmar-memorial-name"><?php the_title(); ?></h2>
 
 			<?php if ( $ibdmar_subtitulo ) : ?>
 				<p class="ibdmar-memorial-subtitle"><?php echo esc_html( $ibdmar_subtitulo ); ?></p>

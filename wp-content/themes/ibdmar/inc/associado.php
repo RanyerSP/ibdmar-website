@@ -79,3 +79,22 @@ function ibdmar_associado_status_badge( $associado_post ) {
 
 	return array( 'label' => __( 'Inativa', 'ibdmar' ), 'class' => 'inativa' );
 }
+
+/**
+ * Nacionalidade do associado (2026-10-09, decisão do IBDMar): o CPF é
+ * obrigatório só para brasileiros. Quem marca "Outra" no cadastro pode deixar
+ * o CPF em branco; se preencher, ele é conferido como o de qualquer pessoa.
+ * Fica no campo ACF 'nacionalidade' do associado (mu-plugin). Quem se
+ * cadastrou antes, quando todo mundo precisava de CPF, conta como brasileiro.
+ */
+function ibdmar_nacionalidades() {
+	return array(
+		'brasileira'  => __( 'Brasileira', 'ibdmar' ),
+		'estrangeira' => __( 'Outra', 'ibdmar' ),
+	);
+}
+
+function ibdmar_nacionalidade_do_associado( $associado_id ) {
+	$valor = function_exists( 'get_field' ) ? get_field( 'nacionalidade', $associado_id ) : '';
+	return 'estrangeira' === $valor ? 'estrangeira' : 'brasileira';
+}

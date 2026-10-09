@@ -66,6 +66,11 @@ function ibdmar_admin_associado_save_handler() {
 		update_field( 'categoria_associado', $ibdmar_categoria, $ibdmar_post_id );
 		update_field( 'status_pagamento', $ibdmar_pagamento, $ibdmar_post_id );
 		update_field( 'cpf', $ibdmar_cpf, $ibdmar_post_id );
+		// Só quando o campo veio: um formulário aberto antes da mudança de
+		// 2026-10-09 não tem o seletor e não deve apagar o que está gravado.
+		if ( isset( $_POST['nacionalidade'] ) && array_key_exists( $_POST['nacionalidade'], ibdmar_nacionalidades() ) ) {
+			update_field( 'nacionalidade', sanitize_key( $_POST['nacionalidade'] ), $ibdmar_post_id );
+		}
 		update_field( 'telefone', $ibdmar_telefone, $ibdmar_post_id );
 		update_field( 'numero_associado', $ibdmar_numero, $ibdmar_post_id );
 		update_field( 'associado_desde', str_replace( '-', '', $ibdmar_desde ), $ibdmar_post_id );

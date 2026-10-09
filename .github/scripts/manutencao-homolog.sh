@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo) ;;
+        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -295,6 +295,12 @@ principal() {
             ;;
         traducao-enfileirar)
             args=(ibdmar traducao enfileirar)
+            if [ -n "$EXCLUIR" ]; then
+                args+=("--excluir=$EXCLUIR")
+            fi
+            ;;
+        traducao-registrar-base)
+            args=(ibdmar traducao registrar-base)
             if [ -n "$EXCLUIR" ]; then
                 args+=("--excluir=$EXCLUIR")
             fi

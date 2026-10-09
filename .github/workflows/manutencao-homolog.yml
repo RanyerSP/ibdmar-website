@@ -33,12 +33,13 @@ on:
           - migracao-importar-no
           - traducao-rodar-fila
           - config-fuso-sao-paulo
+          - traducao-registrar-base
       executar:
         description: 'Gravar de verdade (desmarcado = só simulação)'
         type: boolean
         default: false
       excluir:
-        description: 'Só traducao-enfileirar: IDs pra deixar fora da fila, separados por vírgula (ex.: 201,345)'
+        description: 'Só traducao-enfileirar e traducao-registrar-base: IDs pra deixar de fora, separados por vírgula (ex.: 201,345)'
         type: string
         required: false
         default: ''
@@ -81,7 +82,7 @@ jobs:
           NID="${NID//[[:space:]]/}"
 
           case "$COMANDO" in
-            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo) ;;
+            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base) ;;
             *) echo "::error::Comando inválido."; exit 1 ;;
           esac
           case "$EXECUTAR" in
@@ -102,8 +103,8 @@ jobs:
             echo "::error::migracao-importar-no precisa do 'nid' (ex.: 34)."
             exit 1
           fi
-          if [[ -n "$EXCLUIR" && "$COMANDO" != traducao-enfileirar ]]; then
-            echo "::warning::'excluir' só vale pro traducao-enfileirar; ignorado."
+          if [[ -n "$EXCLUIR" && "$COMANDO" != traducao-enfileirar && "$COMANDO" != traducao-registrar-base ]]; then
+            echo "::warning::'excluir' só vale pro traducao-enfileirar e pro traducao-registrar-base; ignorado."
             EXCLUIR=''
           fi
           if [[ -n "$NID" && "$COMANDO" != migracao-importar-no ]]; then
