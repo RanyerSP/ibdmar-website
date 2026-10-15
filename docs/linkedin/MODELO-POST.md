@@ -13,6 +13,12 @@ compartilhar..."). Aqui o processo tem três passos fixos.
 
 O rascunho mais recente, já preenchido, está em `rascunho.md`.
 
+Se preferir delegar a execução inteira (texto, carrossel em PDF e textos
+alternativos), `BRIEFING-COWORK.md` é esse mesmo conteúdo reescrito como
+briefing autossuficiente para entregar ao Cowork: anexe o arquivo e peça
+para executar. Rode `gerar-dados.sh` antes e atualize a tabela de números
+do briefing, que está datada.
+
 ---
 
 ## Passo 1 — Os números

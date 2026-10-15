@@ -120,6 +120,7 @@ por uma pela UI.
 `docs/linkedin/` tem o material para mostrar o projeto publicamente:
 `gerar-dados.sh` imprime os números reais do repositório (commits, PRs,
 CPTs, linhas, tokens) no dia em que você rodar, `MODELO-POST.md` traz a
-estrutura de texto e o roteiro de carrossel, e `rascunho.md` o rascunho
-mais recente já preenchido. Rode o script antes de publicar — os números
+estrutura de texto e o roteiro de carrossel, `rascunho.md` o rascunho
+mais recente já preenchido, e `BRIEFING-COWORK.md` um briefing
+autossuficiente para delegar a execução ao Cowork. Rode o script antes de publicar — os números
 do rascunho envelhecem a cada merge.
