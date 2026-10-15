@@ -114,3 +114,12 @@ Páginas novas do WordPress (quando um novo template de admin precisa de rota)
 podem ser criadas em lote via REST API (`wp/v2/pages`) usando o nonce
 disponível em qualquer tela `wp-admin/post-new.php`, mais rápido que criar uma
 por uma pela UI.
+
+## Divulgação do projeto
+
+`docs/linkedin/` tem o material para mostrar o projeto publicamente:
+`gerar-dados.sh` imprime os números reais do repositório (commits, PRs,
+CPTs, linhas, tokens) no dia em que você rodar, `MODELO-POST.md` traz a
+estrutura de texto e o roteiro de carrossel, e `rascunho.md` o rascunho
+mais recente já preenchido. Rode o script antes de publicar — os números
+do rascunho envelhecem a cada merge.
