@@ -257,8 +257,17 @@
    do Ranyer/equipe do Instituto (2026-08-28). Classes renomeadas junto pra
    não deixar um nome "videos" mostrando conteúdo de podcast. */
 
+/* 2026-10-21 (contraste WCAG AA): o fundo #48808c (--color-background-
+   accent) dava 4,43:1 com o branco do nome do canal e só 3,07:1 com as
+   legendas dentro dos cartões (branco 80% sobre o cartão rgba .08) — abaixo
+   dos 4,5:1. Escurecido só aqui, numa variável local, pra não mexer no
+   token global (que também é o fundo do login do painel, administrativo.css).
+   #3b6973 é o mesmo tom ~18% mais escuro: branco = 6,08:1 no fundo da seção,
+   5,07:1 no cartão e 4,63:1 no cartão em hover/foco (ver
+   .ibdmar-podcast-card:hover). */
 .ibdmar-section-podcast {
-	background: var(--color-background-accent);
+	--ibdmar-podcast-bg: #3b6973;
+	background: var(--ibdmar-podcast-bg);
 	padding-block: var(--sp-48);
 }
 
@@ -298,7 +307,7 @@
 .ibdmar-section-podcast__channel-meta {
 	margin: 0;
 	font: var(--text-caption);
-	color: rgba(255, 255, 255, 0.8);
+	color: var(--color-text-inverse); /* era branco 80% (2026-10-21, contraste) */
 }
 
 /* Episódios em faixa horizontal, como a lista de um app de podcast
@@ -326,7 +335,9 @@
 
 .ibdmar-podcast-card:hover,
 .ibdmar-podcast-card:focus-visible {
-	background: rgba(255, 255, 255, 0.16);
+	/* .16 → .12 (2026-10-21): com .16 o texto branco do cartão em hover
+	   caía pra 4,25:1; com .12 fica em 4,63:1. */
+	background: rgba(255, 255, 255, 0.12);
 }
 
 /* Capa quadrada pequena (as capas do Spotify são 640x640), com o play no
@@ -392,7 +403,7 @@
 .ibdmar-podcast-card__source {
 	display: block;
 	font: var(--text-caption);
-	color: rgba(255, 255, 255, 0.8);
+	color: var(--color-text-inverse); /* era branco 80%, 3,07:1 (2026-10-21) */
 }
 
 .ibdmar-section-podcast__empty {
@@ -515,6 +526,16 @@
 
 .ibdmar-section-videos__empty {
 	color: var(--color-text-inverse);
+}
+
+/* 2026-10-21 (acessibilidade): o anel de foco padrão (--color-interactive-
+   focus, #3d8a8a, base.css) quase some nos fundos escuros destas duas
+   seções — 1,35:1 no Podcast (#3b6973) e 1,63:1 nos Vídeos (#4c5f74),
+   abaixo dos 3:1 pedidos pra indicador de foco. Aqui ele vira branco:
+   6,08:1 e 6,57:1. Mesma troca no rodapé (footer.css). */
+.ibdmar-section-podcast :focus-visible,
+.ibdmar-section-videos :focus-visible {
+	outline-color: var(--color-text-inverse);
 }
 
 /* Tablet (768–1279px): Podcast e Vídeos viram carrossel de rolagem

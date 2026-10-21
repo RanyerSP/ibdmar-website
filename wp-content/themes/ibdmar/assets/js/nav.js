@@ -117,6 +117,52 @@
 
 				item.classList.toggle( 'is-open', willOpen );
 				link.setAttribute( 'aria-expanded', willOpen ? 'true' : 'false' );
+
+				// No desktop o submenu também abre por :focus-within (ver
+				// header.css, 2026-10-21) — o link pai continua focado depois
+				// do clique, então fechar só tirando o .is-open não bastaria.
+				item.classList.toggle( 'is-fechado', ! willOpen && window.innerWidth >= 1280 );
+			} );
+
+			/*
+			 * Desktop, teclado (2026-10-21): o submenu passou a abrir também
+			 * quando o foco entra no item (:focus-within em header.css), pra
+			 * quem navega com Tab conseguir chegar nos sublinks — antes eles
+			 * ficavam em visibility:hidden e o Tab simplesmente pulava.
+			 * O Enter no link pai continua levando à página dele.
+			 * Aqui só se mantém o aria-expanded em dia com o que está na tela
+			 * e se limpa o .is-fechado (Esc, ver keydown abaixo):
+			 *  - foco entrou num sublink: o submenu volta a abrir;
+			 *  - foco saiu do item inteiro: zera o estado pra próxima vez.
+			 * Abaixo de 1280px nada disso roda — o acordeão do mobile segue
+			 * só pelo clique.
+			 */
+			item.addEventListener( 'focusin', function ( event ) {
+				if ( window.innerWidth < 1280 ) {
+					return;
+				}
+				if ( event.target !== link ) {
+					item.classList.remove( 'is-fechado' );
+				}
+				if ( ! item.classList.contains( 'is-fechado' ) ) {
+					link.setAttribute( 'aria-expanded', 'true' );
+				}
+			} );
+
+			item.addEventListener( 'focusout', function ( event ) {
+				if ( window.innerWidth < 1280 || item.contains( event.relatedTarget ) ) {
+					return;
+				}
+				item.classList.remove( 'is-fechado' );
+				if ( ! item.classList.contains( 'is-open' ) ) {
+					link.setAttribute( 'aria-expanded', 'false' );
+				}
+			} );
+
+			item.addEventListener( 'mouseleave', function () {
+				if ( ! item.contains( document.activeElement ) ) {
+					item.classList.remove( 'is-fechado' );
+				}
 			} );
 		} );
 
@@ -138,11 +184,26 @@
 
 		document.addEventListener( 'keydown', function ( event ) {
 			if ( event.key === 'Escape' ) {
+				var desktop = window.innerWidth >= 1280;
+
 				parents.forEach( function ( item ) {
 					item.classList.remove( 'is-open' );
 					var link = item.querySelector( ':scope > .ibdmar-nav__link' );
 					if ( link ) {
 						link.setAttribute( 'aria-expanded', 'false' );
+					}
+
+					// Desktop (2026-10-21): o submenu aberto por :hover ou
+					// :focus-within não fecha só tirando o .is-open — o
+					// .is-fechado força o fechamento (header.css) até o foco
+					// ou o mouse saírem do item. Se o foco estava num
+					// sublink, volta pro link pai, pra não ficar preso num
+					// link que acabou de sumir.
+					if ( desktop && ( item.matches( ':hover' ) || item.contains( document.activeElement ) ) ) {
+						item.classList.add( 'is-fechado' );
+						if ( link && item.contains( document.activeElement ) && document.activeElement !== link ) {
+							link.focus();
+						}
 					}
 				} );
 				closeMobileMenu( true );

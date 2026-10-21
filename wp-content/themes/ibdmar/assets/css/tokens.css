@@ -69,7 +69,16 @@
 
 	/* Feedback */
 	--color-feedback-success: #1e7a3f;
-	--color-feedback-warning: #b26a00;
+	/* 2026-10-21: era #b26a00. Branco sobre ele (badge de rascunhos do
+	   painel, .ibdmar-admin__badge) dava 4,24:1, e ele como texto no badge
+	   "Pendente" da Minha Área (.ibdmar-status-badge--pendente, fundo
+	   rgba(178,106,0,.12)) dava 3,65:1 — os dois abaixo dos 4,5:1 do WCAG AA
+	   em texto de 13px. #8f5600 é o mesmo âmbar (matiz 36°) mais escuro:
+	   branco sobre ele = 6,00:1; como texto do "Pendente" = 5,18:1 sobre
+	   branco, 4,83:1 sobre #f4f7f9 e 4,65:1 sobre #f5f1ea. Os outros usos
+	   (bolinha de mídia nova, bordas/fundos via color-mix no painel) só
+	   ficam um pouco mais escuros. */
+	--color-feedback-warning: #8f5600;
 	--color-feedback-error: #b3261e;
 	--color-feedback-information: #145e6e;
 
