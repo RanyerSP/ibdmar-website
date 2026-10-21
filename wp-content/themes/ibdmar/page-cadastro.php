@@ -84,6 +84,11 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 			$ibdmar_cadastro_erro = __( 'CPF inválido. Confira os números digitados.', 'ibdmar' );
 		} elseif ( ! $aceite ) {
 			$ibdmar_cadastro_erro = __( 'É preciso aceitar os termos para continuar.', 'ibdmar' );
+		} elseif ( is_user_logged_in() && ( email_exists( $email ) || username_exists( $email ) ) ) {
+			// Quem já está logado não está testando endereços de ninguém: segue
+			// a mensagem de sempre. Pelo desvio abaixo ele iria para /entrar/,
+			// que manda o logado de volta pra cá, sem aviso nenhum (2026-10-21).
+			$ibdmar_cadastro_erro = __( 'Já existe uma conta com este e-mail.', 'ibdmar' );
 		} elseif ( email_exists( $email ) || username_exists( $email ) ) {
 			// E-mail que já tem conta (2026-10-21): mesma resposta de um cadastro
 			// que deu certo, sem criar nada. Até aqui a tela dizia "Já existe uma
