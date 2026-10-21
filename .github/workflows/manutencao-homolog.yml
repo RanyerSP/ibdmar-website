@@ -120,7 +120,7 @@ jobs:
             echo "nid=$NID"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
@@ -130,11 +130,18 @@ jobs:
         shell: bash
         env:
           HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
           printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
+          # Com o secret, só a chave conferida vale (ver deploy-homolog.yml).
+          if [ -n "$HOSTINGER_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            exit 0
+          fi
+          echo "::warning::Sem o secret HOSTINGER_KNOWN_HOSTS: a chave do servidor não é conferida."
           for tentativa in 1 2 3 4 5; do
             if ssh-keyscan -T 15 -p 65002 185.245.180.192 > /tmp/chaves-do-host 2>/dev/null && [ -s /tmp/chaves-do-host ]; then
               cat /tmp/chaves-do-host >> ~/.ssh/known_hosts
@@ -162,7 +169,7 @@ jobs:
             printf 'export COMANDO=%q EXECUTAR=%q EXCLUIR=%q NID=%q\n' "$COMANDO" "$EXECUTAR" "$EXCLUIR" "$NID"
             cat .github/scripts/manutencao-homolog.sh
           } | ssh -p 65002 -i ~/.ssh/id_ed25519 \
-                -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+                -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
                 u779460663@185.245.180.192 'bash -s' 2>&1 | tee saida.log
 
       - name: Resumo

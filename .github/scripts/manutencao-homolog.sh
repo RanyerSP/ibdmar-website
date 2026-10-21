@@ -198,8 +198,11 @@ diagnostico() {
     secao "~/deploy-homolog.sh (linha com key/token/senha ocultada)"
     if [ -r "$HOME/deploy-homolog.sh" ]; then
         # Também esconde credencial embutida em URL (https://usuario:token@...)
-        # e tokens do GitHub soltos na linha.
-        awk '{ l = tolower($0); if (l ~ /key|token|senha|password|passwd|secret/ || $0 ~ /:\/\/[^\/@ ]+@/ || $0 ~ /ghp_|github_pat_|gho_/) print "# [linha " NR " ocultada]"; else print }' "$HOME/deploy-homolog.sh"
+        # e tokens do GitHub soltos na linha. Desde 2026-10-21 só aparecem
+        # as linhas de comandos conhecidos (git, rsync, cd, set, echo,
+        # comentário e controle do shell): uma senha num nome que a lista
+        # acima não pega (PASS=, PWD=, mysql -p...) não vai mais pro log.
+        awk '{ l = tolower($0); if (l ~ /key|token|senha|password|passwd|secret/ || $0 ~ /:\/\/[^\/@ ]+@/ || $0 ~ /ghp_|github_pat_|gho_/) print "# [linha " NR " ocultada]"; else if ($0 ~ /^[[:space:]]*(#|$|(git|rsync|cd|set|echo|exit|if|then|else|elif|fi|for|do|done)([[:space:]]|$))/) print; else print "# [linha " NR " omitida]" }' "$HOME/deploy-homolog.sh"
     else
         echo "  (não existe ou não dá pra ler)"
     fi
