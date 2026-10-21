@@ -49,13 +49,17 @@ on:
         required: false
         default: ''
 
+# actions: write só para o passo "Republicar a main" (gh workflow run) no fim
+# (2026-10-21).
 permissions:
   contents: read
+  actions: write
 
 # Mesmo grupo do deploy: manutenção e deploy nunca rodam juntos, um espera o
 # outro. Atenção: o GitHub guarda só UM pendente por grupo — se chegar um
-# terceiro enquanto um roda e outro espera, o que esperava é cancelado. Se um
-# deploy aparecer como cancelado por causa disto, é só rodar de novo.
+# terceiro enquanto um roda e outro espera, o que esperava é cancelado. Um
+# deploy cancelado assim é refeito pelo passo "Republicar a main", no fim
+# deste workflow (2026-10-21).
 concurrency:
   group: deploy-homolog
   cancel-in-progress: false
@@ -171,6 +175,28 @@ jobs:
           } | ssh -p 65002 -i ~/.ssh/id_ed25519 \
                 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
                 u779460663@185.245.180.192 'bash -s' 2>&1 | tee saida.log
+
+      # Um deploy que esperava na fila pode ter sido cancelado por esta
+      # manutenção (ver concurrency acima). Se o servidor não está no topo
+      # da main, dispara o deploy de novo; ele passa pelo lint antes de
+      # publicar (2026-10-21).
+      - name: Republicar a main se o deploy ficou para trás
+        if: always() && steps.entradas.outcome == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          topo=$(git ls-remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)
+          servidor=$(ssh -p 65002 -i ~/.ssh/id_ed25519 \
+                -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+                u779460663@185.245.180.192 'git -C ~/repo-ibdmar-website rev-parse HEAD' || true)
+          if [ -n "$topo" ] && [ "$servidor" != "$topo" ]; then
+            echo "::notice::Servidor em ${servidor:0:7}, main em ${topo:0:7}: disparando o deploy."
+            gh workflow run deploy-homolog.yml --ref main --repo "$GITHUB_REPOSITORY"
+          else
+            echo "Servidor já está no topo da main (${topo:0:7})."
+          fi
 
       - name: Resumo
         if: always() && steps.entradas.outcome == 'success'
