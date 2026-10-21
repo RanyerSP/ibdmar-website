@@ -21,6 +21,51 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Fotos da galeria de um evento (anexos com post_parent = evento).
+ *
+ * (2026-10-21) A capa também é anexada ao evento (media_handle_upload com
+ * post_parent), então aparecia na galeria pública e na do painel — e
+ * "Excluir" na galeria apagava a capa. Agora a galeria deixa de fora a capa
+ * atual de cada evento (cobre as capas antigas, enviadas antes desta
+ * mudança) e todo anexo marcado com '_ibdmar_capa_evento' (as capas
+ * enviadas daqui em diante e as que foram substituídas).
+ *
+ * Usada em single-evento.php, page-admin-evento-form.php e
+ * page-admin-eventos.php (contagem), para as três verem a mesma lista.
+ *
+ * @param int|int[] $evento_ids Evento(s) a que as fotos estão anexadas.
+ * @return WP_Post[]
+ */
+function ibdmar_evento_galeria_fotos( $evento_ids ) {
+	$evento_ids = array_values( array_filter( array_map( 'absint', (array) $evento_ids ) ) );
+	if ( ! $evento_ids ) {
+		return array();
+	}
+
+	$capas = array_values( array_filter( array_map( 'get_post_thumbnail_id', $evento_ids ) ) );
+
+	return get_posts(
+		array(
+			'post_type'       => 'attachment',
+			'post_status'     => 'inherit',
+			'post_mime_type'  => 'image',
+			'post_parent__in' => $evento_ids,
+			'post__not_in'    => $capas,
+			'posts_per_page'  => -1,
+			'orderby'         => 'menu_order',
+			'order'           => 'ASC',
+			'lang'            => '',
+			'meta_query'      => array(
+				array(
+					'key'     => '_ibdmar_capa_evento',
+					'compare' => 'NOT EXISTS',
+				),
+			),
+		)
+	);
+}
+
 function ibdmar_admin_evento_save_handler() {
 	if ( ! ibdmar_pode_usar_painel() ) {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
@@ -68,7 +113,13 @@ function ibdmar_admin_evento_save_handler() {
 		$ibdmar_post_id                = wp_insert_post( $ibdmar_postarr, true );
 	} else {
 		$ibdmar_postarr['ID'] = $ibdmar_post_id;
-		wp_update_post( $ibdmar_postarr );
+		// (2026-10-21) Com erro (ex.: falha no banco), antes seguia como se
+		// tivesse salvo e mostrava "salvo com sucesso". Agora volta ao
+		// formulário com o aviso de erro; o rascunho local guarda o texto.
+		if ( is_wp_error( wp_update_post( $ibdmar_postarr, true ) ) ) {
+			wp_safe_redirect( home_url( '/administrativo/eventos/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
+			exit;
+		}
 	}
 
 	if ( is_wp_error( $ibdmar_post_id ) || ! $ibdmar_post_id ) {
@@ -94,8 +145,18 @@ function ibdmar_admin_evento_save_handler() {
 	}
 
 	if ( ! empty( $_FILES['capa']['name'] ) ) {
+		$ibdmar_capa_antiga    = (int) get_post_thumbnail_id( $ibdmar_post_id );
 		$ibdmar_capa_attach_id = ibdmar_admin_enviar_arquivo( 'capa', $ibdmar_post_id, __( 'a capa', 'ibdmar' ) );
 		if ( $ibdmar_capa_attach_id ) {
+			// (2026-10-21) Marca a capa para ela não entrar na galeria (ver
+			// ibdmar_evento_galeria_fotos()). A capa substituída também é
+			// marcada, senão ela "caía" na galeria ao deixar de ser a capa
+			// atual. Não é apagada: as traduções do evento podem apontar
+			// para ela como capa.
+			update_post_meta( $ibdmar_capa_attach_id, '_ibdmar_capa_evento', 1 );
+			if ( $ibdmar_capa_antiga && $ibdmar_capa_antiga !== $ibdmar_capa_attach_id && (int) get_post_field( 'post_parent', $ibdmar_capa_antiga ) === $ibdmar_post_id ) {
+				update_post_meta( $ibdmar_capa_antiga, '_ibdmar_capa_evento', 1 );
+			}
 			set_post_thumbnail( $ibdmar_post_id, $ibdmar_capa_attach_id );
 		}
 	}
@@ -138,6 +199,13 @@ function ibdmar_admin_evento_foto_upload_handler() {
 		ibdmar_admin_sessao_expirada( home_url( '/administrativo/eventos/formulario/?post_id=' . ibdmar_admin_post_id_bruto( 'evento_id' ) ) );
 	}
 
+	// (2026-10-21) Sem nenhuma foto escolhida, a tela dizia "Fotos enviadas
+	// com sucesso". Agora avisa que nada foi selecionado.
+	if ( empty( $_FILES['fotos']['name'][0] ) ) {
+		wp_safe_redirect( home_url( '/administrativo/eventos/formulario/?post_id=' . $ibdmar_evento_id . '&ibdmar_status=sem_fotos' ) );
+		exit;
+	}
+
 	if ( ! empty( $_FILES['fotos']['name'][0] ) ) {
 		$ibdmar_file_count = count( $_FILES['fotos']['name'] );
 		for ( $ibdmar_i = 0; $ibdmar_i < $ibdmar_file_count; $ibdmar_i++ ) {
@@ -178,12 +246,22 @@ function ibdmar_admin_evento_foto_delete_handler() {
 	$ibdmar_attach_id = isset( $_GET['attachment_id'] ) ? absint( $_GET['attachment_id'] ) : 0;
 	$ibdmar_evento_id = isset( $_GET['evento_id'] ) ? absint( $_GET['evento_id'] ) : 0;
 
-	if ( ! $ibdmar_attach_id || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), 'ibdmar_admin_evento_foto_delete_' . $ibdmar_attach_id ) ) {
+	// (2026-10-21) O nonce agora inclui o evento: antes era só o anexo, e o
+	// evento_id vinha solto na URL — o handler conferia o anexo contra um
+	// evento_id que o próprio cliente escolhia. Além disso o pai do anexo
+	// precisa ser de fato um evento, e a capa atual nunca é apagada por aqui.
+	if ( ! $ibdmar_attach_id || ! $ibdmar_evento_id || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), 'ibdmar_admin_evento_foto_delete_' . $ibdmar_evento_id . '_' . $ibdmar_attach_id ) ) {
 		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );
 	}
 
 	$ibdmar_attachment = get_post( $ibdmar_attach_id );
-	if ( $ibdmar_attachment && 'attachment' === $ibdmar_attachment->post_type && (int) $ibdmar_attachment->post_parent === $ibdmar_evento_id ) {
+	if (
+		$ibdmar_attachment
+		&& 'attachment' === $ibdmar_attachment->post_type
+		&& (int) $ibdmar_attachment->post_parent === $ibdmar_evento_id
+		&& 'evento' === get_post_type( $ibdmar_attachment->post_parent )
+		&& (int) get_post_thumbnail_id( $ibdmar_evento_id ) !== $ibdmar_attach_id
+	) {
 		wp_delete_attachment( $ibdmar_attach_id, true );
 	}
 

@@ -29,6 +29,11 @@ $ibdmar_titulo       = $ibdmar_editing ? $ibdmar_post->post_title : '';
 $ibdmar_convidado    = $ibdmar_editing ? $ibdmar_post->post_excerpt : '';
 $ibdmar_duracao      = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'duracao', $ibdmar_post_id ) : '';
 $ibdmar_numero_ep    = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'numero_episodio', $ibdmar_post_id ) : '';
+// (2026-10-21) Episódios salvos antes da correção têm 0 gravado; mostrar
+// vazio, senão o min="1" do campo impede salvar o formulário.
+if ( ! $ibdmar_numero_ep || (int) $ibdmar_numero_ep <= 0 ) {
+	$ibdmar_numero_ep = '';
+}
 $ibdmar_link_youtube = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'link_youtube', $ibdmar_post_id ) : '';
 $ibdmar_link_spotify = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'link_spotify', $ibdmar_post_id ) : '';
 $ibdmar_status       = $ibdmar_editing ? $ibdmar_post->post_status : 'draft';

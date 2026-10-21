@@ -27,7 +27,11 @@ function ibdmar_admin_podcast_save_handler() {
 	$ibdmar_status       = isset( $_POST['status'] ) && 'publish' === $_POST['status'] ? 'publish' : 'draft';
 	$ibdmar_convidado    = isset( $_POST['convidado'] ) ? sanitize_textarea_field( wp_unslash( $_POST['convidado'] ) ) : '';
 	$ibdmar_duracao      = isset( $_POST['duracao'] ) ? sanitize_text_field( wp_unslash( $_POST['duracao'] ) ) : '';
-	$ibdmar_numero_ep    = isset( $_POST['numero_episodio'] ) ? absint( $_POST['numero_episodio'] ) : '';
+	// (2026-10-21) absint( '' ) dá 0, e o 0 gravado voltava no formulário
+	// como value="0" num campo min="1" — o navegador bloqueava o próximo
+	// Salvar. Sem número (vazio ou <= 0) grava vazio.
+	$ibdmar_numero_ep    = isset( $_POST['numero_episodio'] ) ? absint( $_POST['numero_episodio'] ) : 0;
+	$ibdmar_numero_ep    = $ibdmar_numero_ep > 0 ? $ibdmar_numero_ep : '';
 	$ibdmar_link_youtube = isset( $_POST['link_youtube'] ) ? esc_url_raw( wp_unslash( $_POST['link_youtube'] ) ) : '';
 	$ibdmar_link_spotify = isset( $_POST['link_spotify'] ) ? esc_url_raw( wp_unslash( $_POST['link_spotify'] ) ) : '';
 
@@ -56,7 +60,13 @@ function ibdmar_admin_podcast_save_handler() {
 		$ibdmar_post_id                = wp_insert_post( $ibdmar_postarr, true );
 	} else {
 		$ibdmar_postarr['ID'] = $ibdmar_post_id;
-		wp_update_post( $ibdmar_postarr );
+		// (2026-10-21) Com erro (ex.: falha no banco), antes seguia como se
+		// tivesse salvo e mostrava "salvo com sucesso". Agora volta ao
+		// formulário com o aviso de erro; o rascunho local guarda o texto.
+		if ( is_wp_error( wp_update_post( $ibdmar_postarr, true ) ) ) {
+			wp_safe_redirect( home_url( '/administrativo/podcast/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
+			exit;
+		}
 	}
 
 	if ( is_wp_error( $ibdmar_post_id ) || ! $ibdmar_post_id ) {

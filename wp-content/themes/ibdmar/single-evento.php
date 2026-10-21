@@ -89,19 +89,10 @@ while ( have_posts() ) :
 
 	// As fotos são anexadas (post_parent) ao evento em que foram enviadas — o
 	// original, pelo painel. Mesma consulta de get_attached_media(), mas com
-	// os dois IDs e sem filtro de idioma.
-	$ibdmar_galeria = get_posts(
-		array(
-			'post_type'       => 'attachment',
-			'post_status'     => 'inherit',
-			'post_mime_type'  => 'image',
-			'post_parent__in' => $ibdmar_evento_ids,
-			'posts_per_page'  => -1,
-			'orderby'         => 'menu_order',
-			'order'           => 'ASC',
-			'lang'            => '',
-		)
-	);
+	// os dois IDs e sem filtro de idioma. (2026-10-21) Sem a capa, que também
+	// é anexada ao evento e aparecia repetida na galeria — ver
+	// ibdmar_evento_galeria_fotos() em inc/admin-eventos.php.
+	$ibdmar_galeria = ibdmar_evento_galeria_fotos( $ibdmar_evento_ids );
 
 	$ibdmar_docs  = ibdmar_evento_itens( 'evento_documento', $ibdmar_evento_ids );
 	$ibdmar_colab = ibdmar_evento_itens( 'evento_colaboracao', $ibdmar_evento_ids );

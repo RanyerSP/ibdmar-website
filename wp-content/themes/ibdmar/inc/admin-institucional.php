@@ -72,10 +72,22 @@ function ibdmar_institucional_config() {
 			'thumbnail'      => true,
 			// Retrato quadrado de 200px (assets/css/memorial.css).
 			'preview'        => array( 'ratio' => '1/1', 'shape' => 'circle', 'min_w' => 400, 'min_h' => 400, 'destino' => __( 'Retrato na página do Memorial — padrão quadrado 1:1, ideal 800 × 800 px, rosto centralizado (o círculo corta os cantos)', 'ibdmar' ) ),
-			'editor'         => true,
+			// (2026-10-21) Até aqui o painel gravava 'subtitulo_memorial' (campo
+			// do mu-plugin) e o post_content — e single-memorial.php não mostra
+			// nenhum dos dois: lê os campos do tema (inc/acf-fields.php,
+			// grupo do Memorial). O painel agora edita exatamente o que a
+			// página mostra. 'fallback' preenche o formulário com o valor
+			// antigo enquanto o novo campo estiver vazio, para não sumir o
+			// subtítulo que já tinha sido digitado.
+			'editor'         => false,
 			'has_ordem'      => false,
 			'fields'         => array(
-				array( 'name' => 'subtitulo_memorial', 'label' => __( 'Subtítulo do memorial', 'ibdmar' ), 'type' => 'text' ),
+				array( 'name' => 'subtitulo', 'label' => __( 'Cargo / Título · Instituição (período)', 'ibdmar' ), 'type' => 'text', 'fallback' => 'subtitulo_memorial' ),
+				array( 'name' => 'texto_homenagem', 'label' => __( 'Texto de homenagem (saudação breve)', 'ibdmar' ), 'type' => 'textarea' ),
+				array( 'name' => 'trajetoria_texto', 'label' => __( 'Trajetória', 'ibdmar' ), 'type' => 'wysiwyg' ),
+				array( 'name' => 'legado_texto', 'label' => __( 'Contribuições e Legado', 'ibdmar' ), 'type' => 'wysiwyg' ),
+				array( 'name' => 'citacao_texto', 'label' => __( 'Citação de homenagem', 'ibdmar' ), 'type' => 'textarea' ),
+				array( 'name' => 'citacao_atribuicao', 'label' => __( 'Atribuição da citação', 'ibdmar' ), 'type' => 'text' ),
 			),
 		),
 		'area_atuacao'        => array(
@@ -142,7 +154,11 @@ function ibdmar_admin_institucional_save_handler() {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
-	$ibdmar_tipo   = isset( $_POST['tipo'] ) ? sanitize_key( wp_unslash( $_POST['tipo'] ) ) : '';
+	// (2026-10-21) O tipo do CPT vem em 'ibdmar_tipo', não em 'tipo': o
+	// Conselho Fiscal tem um campo ACF chamado 'tipo' (titular/suplente) e
+	// os dois disputavam o mesmo nome no POST — o select sobrescrevia o
+	// hidden, o handler recebia "titular" como CPT e nada era salvo.
+	$ibdmar_tipo   = isset( $_POST['ibdmar_tipo'] ) ? sanitize_key( wp_unslash( $_POST['ibdmar_tipo'] ) ) : '';
 	$ibdmar_config = ibdmar_institucional_config();
 
 	if ( ! isset( $ibdmar_config[ $ibdmar_tipo ] ) || ! isset( $_POST['ibdmar_admin_institucional_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ibdmar_admin_institucional_nonce'] ) ), 'ibdmar_admin_institucional_save_' . $ibdmar_tipo ) ) {
@@ -183,7 +199,13 @@ function ibdmar_admin_institucional_save_handler() {
 		$ibdmar_post_id                = wp_insert_post( $ibdmar_postarr, true );
 	} else {
 		$ibdmar_postarr['ID'] = $ibdmar_post_id;
-		wp_update_post( $ibdmar_postarr );
+		// (2026-10-21) Com erro (ex.: falha no banco), antes seguia como se
+		// tivesse salvo e mostrava "salvo com sucesso". Agora volta ao
+		// formulário com o aviso de erro; o rascunho local guarda o texto.
+		if ( is_wp_error( wp_update_post( $ibdmar_postarr, true ) ) ) {
+			wp_safe_redirect( home_url( '/administrativo/institucional/formulario/?tipo=' . $ibdmar_tipo . '&post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
+			exit;
+		}
 	}
 
 	if ( is_wp_error( $ibdmar_post_id ) || ! $ibdmar_post_id ) {
@@ -222,6 +244,11 @@ function ibdmar_admin_institucional_save_handler() {
 			$ibdmar_raw = isset( $_POST[ $ibdmar_field['name'] ] ) ? wp_unslash( $_POST[ $ibdmar_field['name'] ] ) : '';
 			if ( 'url' === $ibdmar_field['type'] ) {
 				$ibdmar_value = esc_url_raw( $ibdmar_raw );
+			} elseif ( 'textarea' === $ibdmar_field['type'] ) {
+				// Quebras de linha preservadas (sanitize_text_field as apagaria).
+				$ibdmar_value = sanitize_textarea_field( $ibdmar_raw );
+			} elseif ( 'wysiwyg' === $ibdmar_field['type'] ) {
+				$ibdmar_value = wp_kses_post( $ibdmar_raw );
 			} elseif ( 'date' === $ibdmar_field['type'] ) {
 				$ibdmar_value = str_replace( '-', '', sanitize_text_field( $ibdmar_raw ) );
 			} else {
@@ -252,9 +279,13 @@ function ibdmar_admin_institucional_delete_handler() {
 		wp_die( esc_html__( 'Sem permissão.', 'ibdmar' ) );
 	}
 
-	$ibdmar_tipo    = isset( $_GET['tipo'] ) ? sanitize_key( wp_unslash( $_GET['tipo'] ) ) : '';
-	$ibdmar_post_id = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
-	$ibdmar_config  = ibdmar_institucional_config();
+	// (2026-10-21) 'ibdmar_tipo', mesmo nome do formulário de salvar (ver
+	// acima). 'tipo' continua aceito para links gerados antes da mudança
+	// que ainda estejam abertos em alguma aba.
+	$ibdmar_tipo_bruto = isset( $_GET['ibdmar_tipo'] ) ? $_GET['ibdmar_tipo'] : ( $_GET['tipo'] ?? '' );
+	$ibdmar_tipo       = is_string( $ibdmar_tipo_bruto ) ? sanitize_key( wp_unslash( $ibdmar_tipo_bruto ) ) : '';
+	$ibdmar_post_id    = isset( $_GET['post_id'] ) ? absint( $_GET['post_id'] ) : 0;
+	$ibdmar_config     = ibdmar_institucional_config();
 
 	if ( ! isset( $ibdmar_config[ $ibdmar_tipo ] ) || ! $ibdmar_post_id || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), 'ibdmar_admin_institucional_delete_' . $ibdmar_post_id ) ) {
 		wp_die( esc_html__( 'Sessão expirada, tente novamente.', 'ibdmar' ) );

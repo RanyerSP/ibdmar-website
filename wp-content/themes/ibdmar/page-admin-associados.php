@@ -21,12 +21,17 @@ if ( ! ibdmar_pode_usar_painel() ) {
 
 $ibdmar_current_user = wp_get_current_user();
 
-$ibdmar_search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+// (2026-10-21) 'busca', não 's': 's' é query var pública do WordPress —
+// com ela na URL a consulta principal da página vira uma busca e a tela
+// do painel pode cair em 404.
+$ibdmar_search = isset( $_GET['busca'] ) ? sanitize_text_field( wp_unslash( $_GET['busca'] ) ) : '';
 $ibdmar_filtro = isset( $_GET['situacao'] ) ? sanitize_text_field( wp_unslash( $_GET['situacao'] ) ) : '';
 
 $ibdmar_query_args = array(
 	'post_type'      => 'associado',
-	'post_status'    => array( 'publish', 'pending' ),
+	// (2026-10-21) 'draft' incluído: é o "Inativa" de inc/associado.php — sem
+	// ele o filtro "Inativa" saía sempre vazio.
+	'post_status'    => array( 'publish', 'pending', 'draft' ),
 	'posts_per_page' => -1,
 	'orderby'        => 'date',
 	'order'          => 'DESC',
@@ -75,7 +80,7 @@ get_header( 'blank' );
 		<?php endif; ?>
 
 		<form class="ibdmar-admin__toolbar" method="get" action="<?php echo esc_url( home_url( '/administrativo/associados/' ) ); ?>">
-			<input type="search" name="s" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar associado…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
+			<input type="search" name="busca" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar associado…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
 			<select name="situacao" class="ibdmar-admin__select" onchange="this.form.submit()">
 				<option value=""><?php esc_html_e( 'Todas as situações', 'ibdmar' ); ?></option>
 				<option value="em-analise" <?php selected( $ibdmar_filtro, 'em-analise' ); ?>><?php esc_html_e( 'Em análise', 'ibdmar' ); ?></option>
