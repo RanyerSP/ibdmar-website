@@ -2111,33 +2111,93 @@ function ibdmar_sem_kses($callback)
  * atualização e o "Traduzir agora" podem coincidir — o WP-Cron dispara a
  * cada visita, e cada rodada leva minutos com dezenas de chamadas à API).
  * Sem ela, as duas viam "EN não existe" e criavam duas traduções em inglês.
- * add_option() é atômico (o option_name é chave única no banco): só uma
- * rodada consegue criar a opção. A trava expira em 10 minutos, caso a rodada
- * que a pegou tenha morrido sem soltar (timeout do PHP, por exemplo).
+ * A trava expira em 10 minutos sem renovação, caso a rodada que a pegou
+ * tenha morrido sem soltar (timeout do PHP, por exemplo); quem a tem
+ * renova a cada chamada à API (ver ibdmar_traducao_renovar_travas()).
+ *
+ * (2026-10-21, revisão) A trava guarda "<token>|<hora>", e só quem tem o
+ * token renova ou solta: antes, uma rodada que passasse dos 10 minutos e
+ * tivesse a trava tomada por outra soltava, no fim, a trava da outra. A
+ * disputa é um INSERT IGNORE direto na wp_options (o option_name é chave
+ * única), que o banco garante atômico — add_option() lê antes de gravar e
+ * pode deixar duas rodadas passarem juntas. Lida e gravada sem o cache de
+ * opções do WordPress de propósito, pelo mesmo motivo. Devolve o token, ou
+ * false se outra rodada tem a trava.
  */
 function ibdmar_traducao_travar($post_id)
 {
+    global $wpdb;
+
     $nome = 'ibdmar_trad_trava_' . (int) $post_id;
+    $token = wp_generate_password(20, false);
+    $inserir = function () use ($wpdb, $nome, $token) {
+        return 1 === (int) $wpdb->query($wpdb->prepare(
+            "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+            $nome,
+            $token . '|' . time()
+        ));
+    };
 
-    if (add_option($nome, time(), '', 'no')) {
-        return true;
+    if (!$inserir()) {
+        $valor = (string) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $nome));
+        $desde = (int) substr(strrchr($valor, '|') ?: '', 1);
+        if ('' !== $valor && time() - $desde < 10 * MINUTE_IN_SECONDS) {
+            return false;
+        }
+
+        // Trava velha: apaga só se ainda for a mesma que foi lida (outra
+        // rodada pode ter tomado nesse meio tempo) e disputa de novo.
+        $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $nome, $valor));
+        if (!$inserir()) {
+            return false;
+        }
     }
 
-    $desde = (int) get_option($nome, 0);
-    if ($desde && time() - $desde < 10 * MINUTE_IN_SECONDS) {
-        return false;
-    }
+    $GLOBALS['ibdmar_traducao_travas'][(int) $post_id] = $token;
 
-    // Trava velha: apaga e disputa de novo (de novo com add_option(), então
-    // se duas rodadas chegarem aqui juntas, só uma leva).
-    delete_option($nome);
-
-    return add_option($nome, time(), '', 'no');
+    return $token;
 }
 
-function ibdmar_traducao_destravar($post_id)
+function ibdmar_traducao_destravar($post_id, $token)
 {
-    delete_option('ibdmar_trad_trava_' . (int) $post_id);
+    global $wpdb;
+
+    if (!$token) {
+        return;
+    }
+
+    $wpdb->query($wpdb->prepare(
+        "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value LIKE %s",
+        'ibdmar_trad_trava_' . (int) $post_id,
+        $wpdb->esc_like($token . '|') . '%'
+    ));
+    unset($GLOBALS['ibdmar_traducao_travas'][(int) $post_id]);
+}
+
+/**
+ * (2026-10-21, revisão) Renova as travas que esta rodada tem (só as dela,
+ * pelo token), no máximo uma vez por minuto, ou sempre com $agora. Chamada
+ * antes de cada pedaço mandado à MyMemory: um post longo vira dezenas de
+ * chamadas, e renovar só a cada idioma deixava a trava vencer no meio.
+ */
+function ibdmar_traducao_renovar_travas($agora = false)
+{
+    global $wpdb;
+    static $ultima = 0;
+
+    if (empty($GLOBALS['ibdmar_traducao_travas']) || (!$agora && time() - $ultima < MINUTE_IN_SECONDS)) {
+        return;
+    }
+    $ultima = time();
+
+    foreach ($GLOBALS['ibdmar_traducao_travas'] as $post_id => $token) {
+        $wpdb->query($wpdb->prepare(
+            "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value LIKE %s",
+            $token . '|' . time(),
+            'ibdmar_trad_trava_' . (int) $post_id,
+            $wpdb->esc_like($token . '|') . '%'
+        ));
+    }
 }
 
 /**
@@ -2353,7 +2413,17 @@ function ibdmar_executar_traducao_agendada($post_id)
 {
     $post = get_post($post_id);
 
-    if (!$post || !function_exists('pll_get_post_language') || pll_get_post_language($post_id) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+    if (!$post || !function_exists('pll_get_post_language')) {
+        return null;
+    }
+
+    // (2026-10-21, revisão) Fora do idioma de origem (ou sem idioma), ou de
+    // um tipo que o Polylang não traduz: não há o que traduzir, e a marca
+    // de pendência sai. Antes ela ficava, e com o lote de 5 do retry diário
+    // esses posts ocupavam a fila para sempre sem nunca rodar.
+    if (pll_get_post_language($post_id) !== IBDMAR_TRANSLATE_SOURCE_LANG || !pll_is_translated_post_type($post->post_type)) {
+        delete_post_meta($post_id, '_ibdmar_traducao_pendente');
+        delete_post_meta($post_id, '_ibdmar_traducao_tentativas');
         return null;
     }
 
@@ -2362,8 +2432,15 @@ function ibdmar_executar_traducao_agendada($post_id)
     // rodada em andamento já cuida da marca de pendência, e o que ela não
     // conseguir fica para o retry diário. Devolve false para o "Traduzir
     // agora" avisar quem clicou.
-    if (!ibdmar_traducao_travar($post_id)) {
-        error_log("IBDMar: tradução do post {$post_id} já em andamento em outra rodada; esta saiu sem fazer nada.");
+    // (2026-10-21, revisão) E reagenda para daqui a 10 minutos, como a
+    // atualização faz: se a outra rodada for de um caminho diferente (a
+    // atualização, por exemplo), ela não cria os idiomas que faltam.
+    $trava = ibdmar_traducao_travar($post_id);
+    if (!$trava) {
+        error_log("IBDMar: tradução do post {$post_id} já em andamento em outra rodada; reagendada para daqui a 10 minutos.");
+        if (!wp_next_scheduled('ibdmar_evento_traduzir_post', [$post_id])) {
+            wp_schedule_single_event(time() + 10 * MINUTE_IN_SECONDS, 'ibdmar_evento_traduzir_post', [$post_id]);
+        }
         return false;
     }
 
@@ -2375,26 +2452,61 @@ function ibdmar_executar_traducao_agendada($post_id)
         // (rascunho já ligado ao grupo, ainda com a marca
         // _ibdmar_traducao_em_criacao, ver ibdmar_criar_traducao_post()): sai
         // e é criada de novo. Sem isso, o idioma contaria como existente e o
-        // rascunho ficaria assim para sempre. Ninguém mais está mexendo nele:
-        // a trava acima é deste original.
+        // rascunho ficaria assim para sempre.
+        // (2026-10-21, revisão) Só se ninguém mexeu nele desde a criação: a
+        // marca guarda o post_modified_gmt de quando nasceu, e o post tem de
+        // continuar rascunho e sem _edit_last (quem edita pelo wp-admin
+        // grava essa meta). Vai para a lixeira, não é apagado de vez. Se
+        // alguém mexeu, a pessoa assumiu: a marca sai e o post fica.
         foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
-            if (!empty($grupo[$idioma_destino]) && get_post_meta($grupo[$idioma_destino], '_ibdmar_traducao_em_criacao', true)) {
-                error_log("IBDMar: apagando a tradução incompleta {$grupo[$idioma_destino]} ('{$idioma_destino}') do post {$post_id}, de uma rodada que não terminou; vai ser criada de novo.");
-                wp_delete_post($grupo[$idioma_destino], true);
-                unset($grupo[$idioma_destino]);
-            } elseif (
-                !empty($grupo[$idioma_destino])
-                && 'publish' === $post->post_status
-                && 'draft' === get_post_status($grupo[$idioma_destino])
-                && get_post_meta($grupo[$idioma_destino], '_ibdmar_auto_traduzido', true)
+            $existente = (int) ($grupo[$idioma_destino] ?? 0);
+            if (!$existente) {
+                continue;
+            }
+
+            $criado_em = get_post_meta($existente, '_ibdmar_traducao_em_criacao', true);
+            if ('' !== (string) $criado_em) {
+                if (
+                    'draft' === get_post_status($existente)
+                    && get_post_field('post_modified_gmt', $existente) === $criado_em
+                    && !get_post_meta($existente, '_edit_last', true)
+                ) {
+                    error_log("IBDMar: tradução incompleta {$existente} ('{$idioma_destino}') do post {$post_id}, de uma rodada que não terminou, foi para a lixeira; vai ser criada de novo.");
+                    wp_trash_post($existente);
+                    // Na lixeira o post continua no grupo do Polylang; sai
+                    // dele para o idioma voltar a contar como faltando.
+                    unset($grupo[$idioma_destino]);
+                    pll_save_post_translations($grupo);
+                } else {
+                    error_log("IBDMar: tradução incompleta {$existente} ('{$idioma_destino}') do post {$post_id} foi editada por uma pessoa; fica como está.");
+                    delete_post_meta($existente, '_ibdmar_traducao_em_criacao');
+                }
+                continue;
+            }
+
+            // (2026-10-21, revisão) Só a tradução que nasceu rascunho porque o
+            // original era rascunho (marca _ibdmar_publicar_com_original) é
+            // publicada junto com ele — não uma que alguém voltou para
+            // rascunho de propósito. E com a data do original agora
+            // publicado: a do rascunho podia estar zerada, e o WordPress
+            // usaria a data de hoje.
+            if (
+                'publish' === $post->post_status
+                && 'draft' === get_post_status($existente)
+                && get_post_meta($existente, '_ibdmar_publicar_com_original', true)
             ) {
-                // Tradução automática criada em rascunho porque o original
-                // ainda não estava publicado ("Traduzir agora" num rascunho):
-                // o original foi publicado agora, ela acompanha.
-                $traducao_id = (int) $grupo[$idioma_destino];
-                ibdmar_sem_kses(function () use ($traducao_id) {
-                    return wp_update_post(wp_slash(['ID' => $traducao_id, 'post_status' => 'publish']), true);
+                $publicado = ibdmar_sem_kses(function () use ($existente, $post) {
+                    return wp_update_post(wp_slash([
+                        'ID' => $existente,
+                        'post_status' => 'publish',
+                        'post_date' => $post->post_date,
+                        'post_date_gmt' => $post->post_date_gmt,
+                        'edit_date' => true,
+                    ]), true);
                 });
+                if (!is_wp_error($publicado)) {
+                    delete_post_meta($existente, '_ibdmar_publicar_com_original');
+                }
             }
         }
 
@@ -2424,9 +2536,9 @@ function ibdmar_executar_traducao_agendada($post_id)
             // (2026-10-21) O vínculo com o grupo (pll_save_post_translations)
             // é gravado lá dentro, logo depois de criar o post, e não mais
             // aqui no fim (ver ibdmar_criar_traducao_post()). A trava é
-            // renovada a cada idioma, para os 10 minutos dela valerem por
-            // idioma e não pela rodada inteira.
-            update_option('ibdmar_trad_trava_' . (int) $post_id, time(), false);
+            // renovada a cada idioma (e a cada chamada à API, ver
+            // ibdmar_traducao_renovar_travas()).
+            ibdmar_traducao_renovar_travas(true);
             $novo_post_id = ibdmar_criar_traducao_post($post, $idioma_destino, $grupo);
 
             if ($novo_post_id) {
@@ -2459,7 +2571,7 @@ function ibdmar_executar_traducao_agendada($post_id)
             delete_post_meta($post_id, '_ibdmar_traducao_tentativas');
         }
     } finally {
-        ibdmar_traducao_destravar($post_id);
+        ibdmar_traducao_destravar($post_id, $trava);
     }
 
     return true;
@@ -2509,10 +2621,17 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino, $grupo = []
             'post_date' => $post_original->post_date,
             'post_date_gmt' => $post_original->post_date_gmt,
             // Sai no fim desta função; se ficar, a rodada morreu no meio
-            // (ver ibdmar_executar_traducao_agendada()).
+            // (ver ibdmar_executar_traducao_agendada()). O valor de verdade
+            // (post_modified_gmt) é gravado logo abaixo.
             'meta_input' => ['_ibdmar_traducao_em_criacao' => 1],
         ]), true);
     });
+
+    // (2026-10-21, revisão) Hora em que o rascunho nasceu, para a limpeza de
+    // rodadas mortas saber se alguém mexeu nele depois.
+    if (!is_wp_error($novo_post_id)) {
+        update_post_meta($novo_post_id, '_ibdmar_traducao_em_criacao', get_post_field('post_modified_gmt', $novo_post_id));
+    }
 
     if (is_wp_error($novo_post_id)) {
         error_log("IBDMar: falha ao criar post traduzido ('{$idioma_destino}') a partir de {$post_original->ID}: " . $novo_post_id->get_error_message());
@@ -2616,6 +2735,7 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino, $grupo = []
                 'post_status' => 'publish',
                 'post_date' => $post_original->post_date,
                 'post_date_gmt' => $post_original->post_date_gmt,
+                'edit_date' => true,
             ]), true);
         });
 
@@ -2631,6 +2751,13 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino, $grupo = []
     }
 
     delete_post_meta($novo_post_id, '_ibdmar_traducao_em_criacao');
+
+    // (2026-10-21, revisão) Ficou rascunho só porque o original é rascunho:
+    // marca para ser publicada quando ele for (ver
+    // ibdmar_executar_traducao_agendada()).
+    if ('publish' !== $post_original->post_status) {
+        update_post_meta($novo_post_id, '_ibdmar_publicar_com_original', 1);
+    }
 
     if ($termos_falhos || $campos_falhos) {
         $partes = [];
@@ -2978,7 +3105,7 @@ function ibdmar_traducao_rotulo_campo($campo)
 // campo gravada aqui em inglês era copiada pelo Polylang de volta para o
 // original em português e para o espanhol e o francês.
 add_filter('pll_copy_post_metas', function ($metas, $sync = false, $from = 0) {
-    $fora = ['_ibdmar_trad_base', '_ibdmar_auto_traduzido', '_ibdmar_traducao_pendente', '_ibdmar_sincronizacao_pendente', '_ibdmar_traducao_tentativas', '_ibdmar_sincronizacao_tentativas', '_ibdmar_traducao_em_criacao'];
+    $fora = ['_ibdmar_trad_base', '_ibdmar_auto_traduzido', '_ibdmar_traducao_pendente', '_ibdmar_sincronizacao_pendente', '_ibdmar_traducao_tentativas', '_ibdmar_sincronizacao_tentativas', '_ibdmar_traducao_em_criacao', '_ibdmar_publicar_com_original'];
 
     foreach (ibdmar_campos_acf_traduziveis(get_post_type($from)) as $nome) {
         $fora[] = $nome;
@@ -3050,7 +3177,8 @@ function ibdmar_sincronizar_traducoes($post_id)
     // duas atualizações juntas, ou uma junto com a criação dos idiomas que
     // faltam, gravariam por cima uma da outra. Ocupado: fica marcado e
     // tenta de novo em 10 minutos (e, se não der, no retry diário).
-    if (!ibdmar_traducao_travar($post_id)) {
+    $trava = ibdmar_traducao_travar($post_id);
+    if (!$trava) {
         update_post_meta($post_id, '_ibdmar_sincronizacao_pendente', 1);
         if (!wp_next_scheduled('ibdmar_evento_sincronizar_traducoes', [$post_id])) {
             wp_schedule_single_event(time() + 10 * MINUTE_IN_SECONDS, 'ibdmar_evento_sincronizar_traducoes', [$post_id]);
@@ -3061,7 +3189,7 @@ function ibdmar_sincronizar_traducoes($post_id)
     try {
         ibdmar_sincronizar_traducoes_com_trava($post);
     } finally {
-        ibdmar_traducao_destravar($post_id);
+        ibdmar_traducao_destravar($post_id, $trava);
     }
 }
 
@@ -3713,6 +3841,10 @@ function ibdmar_mymemory_traduzir_pedaco($texto, $idioma_origem, $idioma_destino
         return $texto;
     }
 
+    // (2026-10-21, revisão) Mantém viva a trava do post em tradução (no
+    // máximo uma escrita por minuto), ver ibdmar_traducao_renovar_travas().
+    ibdmar_traducao_renovar_travas();
+
     $params = [
         'q' => $texto,
         'langpair' => $idioma_origem . '|' . $idioma_destino,
@@ -3752,8 +3884,15 @@ function ibdmar_mymemory_traduzir_pedaco($texto, $idioma_origem, $idioma_destino
  * Necessário porque a MyMemory recusa qualquer requisição acima de 500
  * caracteres (confirmado ao vivo: 403 QUERY LENGTH LIMIT EXCEEDED).
  */
-function ibdmar_dividir_texto_em_pedacos($texto, $limite = IBDMAR_MYMEMORY_LIMITE_CHARS)
+function ibdmar_dividir_texto_em_pedacos($texto, $limite = IBDMAR_MYMEMORY_LIMITE_CHARS, &$colados = null)
 {
+    // (2026-10-21, revisão) $colados[$i] = true: o pedaço $i é continuação
+    // da mesma palavra do pedaço anterior (corte no meio de uma palavra
+    // longa) e volta a ser juntado sem espaço — ver
+    // ibdmar_traduzir_texto_plano(). Sem isso, uma URL longa voltava com
+    // um espaço no meio.
+    $colados = [];
+
     $texto = trim($texto);
     if ($texto === '') {
         return [];
@@ -3791,9 +3930,15 @@ function ibdmar_dividir_texto_em_pedacos($texto, $limite = IBDMAR_MYMEMORY_LIMIT
                     }
                     $tamanho = mb_strlen($palavra, 'UTF-8');
                     for ($inicio = 0; $inicio + $limite < $tamanho; $inicio += $limite) {
+                        if ($inicio > 0) {
+                            $colados[count($pedacos)] = true;
+                        }
                         $pedacos[] = mb_substr($palavra, $inicio, $limite, 'UTF-8');
                     }
-                    $bloco = mb_substr($palavra, $inicio, null, 'UTF-8'); // o resto (≤ $limite) segue juntando palavras.
+                    // O resto (≤ $limite) segue juntando palavras, colado
+                    // ao último pedaço da palavra.
+                    $colados[count($pedacos)] = true;
+                    $bloco = mb_substr($palavra, $inicio, null, 'UTF-8');
                     continue;
                 }
 
@@ -3837,18 +3982,21 @@ function ibdmar_traduzir_texto_plano($texto, $idioma_destino, $idioma_origem)
         return '';
     }
 
-    $pedacos = ibdmar_dividir_texto_em_pedacos($texto);
-    $traduzidos = [];
+    $colados = [];
+    $pedacos = ibdmar_dividir_texto_em_pedacos($texto, IBDMAR_MYMEMORY_LIMITE_CHARS, $colados);
+    $resultado_final = '';
 
-    foreach ($pedacos as $pedaco) {
+    foreach ($pedacos as $i => $pedaco) {
         $resultado = ibdmar_mymemory_traduzir_pedaco($pedaco, $idioma_origem, $idioma_destino);
         if ($resultado === null) {
             return null;
         }
-        $traduzidos[] = $resultado;
+        // (2026-10-21, revisão) Espaço entre pedaços, menos entre as partes
+        // de uma palavra cortada no meio (ver $colados).
+        $resultado_final .= ($i > 0 && empty($colados[$i]) ? ' ' : '') . $resultado;
     }
 
-    return implode(' ', $traduzidos);
+    return $resultado_final;
 }
 
 /**
