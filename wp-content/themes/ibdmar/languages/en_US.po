@@ -1206,3 +1206,83 @@ msgstr "The selected files add up to %s and the server accepts at most %s per up
 
 msgid "Nenhuma foto selecionada."
 msgstr "No photo selected."
+
+# Textos novos de 2026-10-21, segunda parte (cadastro com senha depois da
+# confirmação, newsletter com confirmação por e-mail, busca).
+msgid "Inscrição confirmada! Você vai receber as novidades do IBDMAR por e-mail."
+msgstr "Subscription confirmed! You will receive IBDMAR's news by e-mail."
+
+msgid "Este link de confirmação não vale mais. Inscreva-se de novo no rodapé do site."
+msgstr "This confirmation link is no longer valid. Please subscribe again in the site footer."
+
+msgid "Quase lá! Enviamos um link para o seu e-mail. Clique nele para confirmar a inscrição — se não encontrar a mensagem, confira a caixa de spam."
+msgstr "Almost there! We sent a link to your e-mail. Click it to confirm your subscription — if you can't find the message, check your spam folder."
+
+msgid "Confirmada"
+msgstr "Confirmed"
+
+msgid "Aguardando confirmação"
+msgstr "Awaiting confirmation"
+
+msgid "Consentimento em"
+msgstr "Consent given on"
+
+msgid "IP do consentimento"
+msgstr "Consent IP address"
+
+msgid "Navegador"
+msgstr "Browser"
+
+msgid "Política de Privacidade aceita"
+msgstr "Privacy Policy accepted"
+
+msgid "Confirmada em"
+msgstr "Confirmed on"
+
+msgid "IP da confirmação"
+msgstr "Confirmation IP address"
+
+msgid "Resultados da busca por “%s”"
+msgstr "Search results for “%s”"
+
+msgid "Preencha nome e e-mail."
+msgstr "Please fill in your name and e-mail."
+
+msgid "Você vai receber um link no seu e-mail: ao abri-lo, você confirma o endereço e cria a senha da sua conta."
+msgstr "You will receive a link by e-mail: opening it confirms your address and lets you create your account password."
+
+msgid "Conta criada! Enviamos um link para o seu e-mail. Abra-o para confirmar o endereço e criar a senha da sua conta."
+msgstr "Account created! We sent a link to your e-mail. Open it to confirm your address and create your account password."
+
+msgid "E-mail confirmado! Para criar sua senha, use \"Esqueci minha senha\" com o e-mail do cadastro."
+msgstr "E-mail confirmed! To create your password, use \"Forgot my password\" with the e-mail you signed up with."
+
+msgid "Link de confirmação inválido, vencido ou já usado. Para criar sua senha, use \"Esqueci minha senha\" com o e-mail do cadastro."
+msgstr "Confirmation link invalid, expired or already used. To create your password, use \"Forgot my password\" with the e-mail you signed up with."
+
+msgid "Criar sua senha"
+msgstr "Create your password"
+
+msgid "Senha criada! Já pode entrar com seu e-mail e a senha que acabou de criar."
+msgstr "Password created! You can now log in with your e-mail and the password you just created."
+
+msgid "E-mail confirmado! Agora crie a senha que você vai usar para entrar."
+msgstr "E-mail confirmed! Now create the password you will use to log in."
+
+msgid "Mínimo de 8 caracteres, com letras e números."
+msgstr "At least 8 characters, with letters and numbers."
+
+msgid "Criar senha"
+msgstr "Create password"
+
+msgid "Olá,\n\nPara ativar sua conta no IBDMAR, abra o link abaixo. Ele confirma este endereço de e-mail e leva à tela onde você cria a senha da sua conta:\n\n%1$s\n\nO link vale por %2$d horas.\n\nSe você não fez este cadastro, ignore esta mensagem."
+msgstr "Hello,\n\nTo activate your IBDMAR account, open the link below. It confirms this e-mail address and takes you to the screen where you create your account password:\n\n%1$s\n\nThe link is valid for %2$d hours.\n\nIf you did not sign up, please ignore this message."
+
+msgid "Confirme sua inscrição na newsletter — IBDMAR"
+msgstr "Confirm your newsletter subscription — IBDMAR"
+
+msgid "Olá,\n\nRecebemos um pedido para inscrever este e-mail na IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar. Para confirmar, clique no link abaixo (ele vale por %2$d dias):\n\n%1$s\n\nSe você não fez este pedido, ignore esta mensagem: sem a confirmação, este e-mail não entra na lista."
+msgstr "Hello,\n\nWe received a request to subscribe this e-mail to IBDMAR à Proa, the newsletter of the Brazilian Institute for the Law of the Sea. To confirm, click the link below (it is valid for %2$d days):\n\n%1$s\n\nIf you did not make this request, ignore this message: without confirmation, this e-mail will not be added to the list."
+
+msgid "Não foi possível enviar o e-mail de confirmação. Tente de novo mais tarde."
+msgstr "We couldn't send the confirmation e-mail. Please try again later."
