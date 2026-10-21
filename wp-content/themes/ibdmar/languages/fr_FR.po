@@ -1302,3 +1302,7 @@ msgstr "Confirmer l'inscription"
 
 msgid "Se você não pediu esta inscrição, feche esta página: sem a confirmação, o e-mail não entra na lista."
 msgstr "Si vous n'avez pas demandé cette inscription, fermez cette page : sans confirmation, l'adresse ne sera pas ajoutée à la liste."
+
+# Assunto do e-mail de redefinição de senha (2026-10-21).
+msgid "Redefinição de senha — IBDMAR"
+msgstr "Réinitialisation du mot de passe — IBDMAR"

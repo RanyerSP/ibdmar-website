@@ -841,7 +841,9 @@ function ibdmar_retrieve_password_message( $message, $key, $user_login, $user_da
 			'key'   => rawurlencode( $key ),
 			'login' => rawurlencode( $user_login ),
 		),
-		home_url( '/nova-senha/' )
+		// Na tela do idioma de quem pediu (2026-10-21), como o link de
+		// confirmação do cadastro; antes ia sempre para a tela em português.
+		ibdmar_nav_translated_url( 'nova-senha', '/nova-senha/' )
 	);
 
 	return sprintf(
@@ -850,6 +852,16 @@ function ibdmar_retrieve_password_message( $message, $key, $user_login, $user_da
 		wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
 		esc_url_raw( $link )
 	);
+}
+
+/**
+ * Assunto do mesmo e-mail no padrão dos outros do site ("… — IBDMAR") e no
+ * idioma do tema (2026-10-21). O do WordPress ("[IBDMAR | BILOS] Password
+ * Reset") depende do pacote de idioma do núcleo e não acompanhava o resto.
+ */
+add_filter( 'retrieve_password_title', 'ibdmar_retrieve_password_title' );
+function ibdmar_retrieve_password_title() {
+	return __( 'Redefinição de senha — IBDMAR', 'ibdmar' );
 }
 
 /**
