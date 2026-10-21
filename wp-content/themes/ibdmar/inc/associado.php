@@ -284,16 +284,38 @@ function ibdmar_livro_pdf_download() {
 
 /**
  * Por que este anexo NÃO deve ir para a pasta privada como PDF de livro
- * (2026-10-21)? '' quando pode ir.
+ * (2026-10-21)? '' quando pode ir; senão, os motivos, separados por "; ".
  *
  * Fica de fora:
  *
  *   - o que não é anexo, ou não é PDF (o download só entrega PDF);
  *   - comprovante de associado (ibdmar_comprovante_eh_comprovante()): tem a
  *     pasta dele, e o download dos livros o recusa de qualquer jeito;
- *   - PDF que também é o arquivo_pdf de outro tipo de post. A portaria tem um
- *     campo com o mesmo nome, e o PDF dela é público (página do Estatuto); o
- *     mesmo arquivo escolhido da biblioteca para os dois sumiria da portaria.
+ *   - PDF que também é usado por algo público. Um PDF escolhido da
+ *     biblioteca para o livro pode ser o mesmo arquivo da portaria (página do
+ *     Estatuto) ou do documento de um evento; movido, ele passaria a dar 403
+ *     lá, sem aviso nenhum. Conta como uso público:
+ *       - estar anexado (post_parent) a um post que não é publicação, como o
+ *         evento_documento, que o painel cria como pai do arquivo;
+ *       - ser o valor de um campo de arquivo de um post que não é
+ *         publicação: os campos de arquivo do site ('arquivo_pdf' da
+ *         portaria, 'arquivo' do documento de evento e do comunicado,
+ *         'estatuto_arquivo') e qualquer outro campo do ACF (a meta "_campo"
+ *         com a chave field_...), pelo ID ou pela URL;
+ *       - ser imagem destacada (_thumbnail_id) de qualquer post;
+ *       - estar linkado direto no conteúdo de qualquer post, ele ou um dos
+ *         tamanhos gerados dele (ibdmar_privado_posts_que_linkam(), em
+ *         inc/comprovante.php).
+ *
+ * Tudo isso vale para o anexo E para os outros anexos do mesmo arquivo
+ * (ibdmar_privado_anexos_do_mesmo_arquivo(), as cópias do Polylang por
+ * idioma): ibdmar_mover_anexo_para_privado() muda o caminho de todos juntos,
+ * então um uso público de qualquer um deles quebraria. Até a revisão de
+ * 2026-10-21 só o 'arquivo_pdf' de outro tipo, e só deste anexo, era
+ * conferido.
+ *
+ * Quem chama deixa o arquivo onde está: o gancho abaixo registra o motivo no
+ * log de erros, e o comando de WP-CLI o mostra como pulado.
  *
  * @param int $anexo_id ID do anexo.
  * @return string
@@ -311,36 +333,63 @@ function ibdmar_livro_pdf_motivo_para_nao_mover( $anexo_id ) {
 		return 'não é PDF (' . get_post_mime_type( $anexo_id ) . ')';
 	}
 
-	if ( ibdmar_comprovante_eh_comprovante( $anexo_id ) ) {
-		return 'é comprovante de associado';
+	$grupo   = array_merge( array( $anexo_id ), ibdmar_privado_anexos_do_mesmo_arquivo( $anexo_id ) );
+	$motivos = array();
+
+	foreach ( $grupo as $id ) {
+		$quem = $id === $anexo_id ? '' : ' (pela cópia #' . $id . ', do mesmo arquivo)';
+
+		if ( ibdmar_comprovante_eh_comprovante( $id ) ) {
+			$motivos[] = 'é comprovante de associado' . $quem;
+		}
+
+		$pai = (int) wp_get_post_parent_id( $id );
+		if ( $pai && get_post_type( $pai ) && 'publicacao' !== get_post_type( $pai ) ) {
+			$motivos[] = 'está anexado a ' . get_post_type( $pai ) . ' #' . $pai . $quem;
+		}
 	}
 
-	$valores = array( (string) $anexo_id );
-	$url     = wp_get_attachment_url( $anexo_id );
-	if ( $url ) {
-		$valores[] = $url;
+	// IDs e URLs do grupo: o campo pode guardar qualquer um dos dois.
+	$valores = array();
+	foreach ( $grupo as $id ) {
+		$valores[] = (string) $id;
+		$url       = wp_get_attachment_url( $id );
+		if ( $url ) {
+			$valores[] = $url;
+		}
 	}
+	$valores = array_values( array_unique( $valores ) );
+	$marcas  = implode( ', ', array_fill( 0, count( $valores ), '%s' ) );
 
-	$outros = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- só ao gravar o PDF de um livro e no comando de WP-CLI.
+	// Campo de outro tipo de post. Os campos de arquivo do site entram pelo
+	// nome, mesmo sem a referência do ACF (um valor gravado direto na meta);
+	// os demais, só com ela, para um número qualquer que coincida com o ID
+	// (um contador, um ano) não travar o livro.
+	$campos = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- só ao gravar o PDF de um livro e no comando de WP-CLI.
 		$wpdb->prepare(
-			"SELECT DISTINCT pm.post_id FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = 'arquivo_pdf' AND p.post_type NOT IN ('publicacao', 'revision') AND pm.meta_value IN (" . implode( ', ', array_fill( 0, count( $valores ), '%s' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- os %s são gerados acima, um por valor.
-			$valores
+			"SELECT DISTINCT pm.post_id, pm.meta_key, p.post_type FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+			WHERE p.post_type NOT IN ('publicacao', 'revision', 'attachment') AND pm.meta_value IN ({$marcas})
+			AND ( pm.meta_key IN ('arquivo_pdf', 'arquivo', 'estatuto_arquivo', 'comprovante')
+				OR EXISTS ( SELECT 1 FROM {$wpdb->postmeta} r WHERE r.post_id = pm.post_id AND r.meta_key = CONCAT('_', pm.meta_key) AND r.meta_value LIKE %s ) )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $marcas são só os %s gerados acima, um por valor.
+			array_merge( $valores, array( 'field_%' ) )
 		)
 	);
-
-	if ( $outros ) {
-		return 'também é o PDF de ' . implode(
-			', ',
-			array_map(
-				function ( $post_id ) {
-					return get_post_type( $post_id ) . ' #' . $post_id;
-				},
-				$outros
-			)
-		);
+	foreach ( (array) $campos as $campo ) {
+		$motivos[] = sprintf( 'é o campo %s de %s #%d', $campo->meta_key, $campo->post_type, $campo->post_id );
 	}
 
-	return '';
+	$destaques = $wpdb->get_results( "SELECT DISTINCT pm.post_id, p.post_type FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = '_thumbnail_id' AND pm.meta_value IN ('" . implode( "', '", array_map( 'intval', $grupo ) ) . "') AND p.post_type <> 'revision'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- só inteiros (intval acima).
+	foreach ( (array) $destaques as $destaque ) {
+		$motivos[] = sprintf( 'é a imagem destacada de %s #%d', $destaque->post_type, $destaque->post_id );
+	}
+
+	// O grupo inteiro aponta para o mesmo arquivo: basta o caminho de um.
+	$links = ibdmar_privado_posts_que_linkam( ibdmar_privado_arquivos_do_anexo( $anexo_id ) );
+	foreach ( $links as $post_id ) {
+		$motivos[] = sprintf( 'está linkado direto no conteúdo de %s #%d', get_post_type( $post_id ), $post_id );
+	}
+
+	return implode( '; ', array_unique( $motivos ) );
 }
 
 /**

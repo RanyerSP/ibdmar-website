@@ -962,8 +962,6 @@ function ibdmar_comprovante_apagar_com_associado( $post_id ) {
  *                        'irmaos' => IDs dos outros anexos atualizados ).
  */
 function ibdmar_mover_anexo_para_privado( $anexo_id, $subpasta = '' ) {
-	global $wpdb;
-
 	$anexo_id = (int) $anexo_id;
 	$subpasta = trim( (string) $subpasta, '/' );
 
@@ -1088,11 +1086,11 @@ function ibdmar_mover_anexo_para_privado( $anexo_id, $subpasta = '' ) {
 		update_post_meta( $anexo_id, '_wp_attachment_backup_sizes', $ibdmar_backup );
 	}
 
-	// Outros anexos do mesmo arquivo (cópias do Polylang por idioma).
-	$ibdmar_irmaos = array_map(
-		'intval',
-		$wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value = %s AND post_id <> %d", $ibdmar_relativo, $anexo_id ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- só ao mover um arquivo (painel ou comando).
-	);
+	// Outros anexos do mesmo arquivo (cópias do Polylang por idioma). Lidos
+	// pelo caminho antigo, que ainda é o deles. Quem decide se o arquivo pode
+	// ir para a pasta privada confere estes também (para o PDF dos livros,
+	// ibdmar_livro_pdf_motivo_para_nao_mover(), em inc/associado.php).
+	$ibdmar_irmaos = ibdmar_privado_anexos_do_mesmo_arquivo( $anexo_id, $ibdmar_relativo );
 	foreach ( $ibdmar_irmaos as $ibdmar_irmao ) {
 		update_post_meta( $ibdmar_irmao, '_wp_attached_file', $ibdmar_novo_relativo );
 		if ( is_array( $ibdmar_meta ) ) {
@@ -1137,23 +1135,109 @@ function ibdmar_privado_mover_arquivo( $de, $para ) {
 }
 
 /**
- * Posts que linkam o arquivo direto no conteúdo (pelo caminho relativo a
- * uploads/). Esses links param de abrir quando o arquivo vai para a pasta
- * privada; o comando da seção 7 avisa quais são.
+ * Os OUTROS anexos que apontam para o mesmo arquivo deste (mesmo
+ * _wp_attached_file): as cópias que o Polylang cria para cada idioma quando
+ * a tradução da Mídia está ligada. ibdmar_mover_anexo_para_privado() muda o
+ * caminho deles junto (2026-10-21).
  *
- * @param string $relativo Caminho relativo a uploads/ (_wp_attached_file).
- * @return int[] IDs dos posts.
+ * @param int    $anexo_id ID do anexo.
+ * @param string $relativo Opcional: o caminho a procurar, se já não for o
+ *                         gravado no anexo.
+ * @return int[] IDs, sem o próprio anexo.
  */
-function ibdmar_privado_posts_que_linkam( $relativo ) {
+function ibdmar_privado_anexos_do_mesmo_arquivo( $anexo_id, $relativo = '' ) {
 	global $wpdb;
 
-	if ( '' === (string) $relativo ) {
+	$anexo_id = (int) $anexo_id;
+	$relativo = '' !== (string) $relativo ? (string) $relativo : (string) get_post_meta( $anexo_id, '_wp_attached_file', true );
+
+	if ( '' === $relativo ) {
 		return array();
 	}
 
 	return array_map(
 		'intval',
-		$wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision', 'attachment') AND post_status <> 'auto-draft' AND post_content LIKE %s", '%' . $wpdb->esc_like( '/uploads/' . $relativo ) . '%' ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- só no comando da seção 7.
+		$wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value = %s AND post_id <> %d", $relativo, $anexo_id ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- só ao mover um arquivo (painel ou comando).
+	);
+}
+
+/**
+ * Todos os arquivos de um anexo, relativos a uploads/: o próprio e os
+ * tamanhos gerados a partir dele (miniatura do PDF, versões de imagem,
+ * original de imagem reduzida, cópias de imagem editada) — os mesmos que
+ * ibdmar_mover_anexo_para_privado() leva junto (2026-10-21).
+ *
+ * @param int $anexo_id ID do anexo.
+ * @return string[]
+ */
+function ibdmar_privado_arquivos_do_anexo( $anexo_id ) {
+	$relativo = (string) get_post_meta( (int) $anexo_id, '_wp_attached_file', true );
+
+	if ( '' === $relativo ) {
+		return array();
+	}
+
+	$pasta    = dirname( $relativo );
+	$pasta    = '.' === $pasta ? '' : $pasta . '/';
+	$arquivos = array( $relativo );
+	$nomes    = array();
+
+	$meta = wp_get_attachment_metadata( (int) $anexo_id, true );
+	if ( is_array( $meta ) ) {
+		foreach ( ( isset( $meta['sizes'] ) && is_array( $meta['sizes'] ) ? $meta['sizes'] : array() ) as $dados ) {
+			if ( ! empty( $dados['file'] ) ) {
+				$nomes[] = $dados['file'];
+			}
+		}
+		if ( ! empty( $meta['original_image'] ) ) {
+			$nomes[] = $meta['original_image'];
+		}
+	}
+
+	$backup = get_post_meta( (int) $anexo_id, '_wp_attachment_backup_sizes', true );
+	if ( is_array( $backup ) ) {
+		foreach ( $backup as $dados ) {
+			if ( is_array( $dados ) && ! empty( $dados['file'] ) ) {
+				$nomes[] = $dados['file'];
+			}
+		}
+	}
+
+	foreach ( $nomes as $nome ) {
+		$arquivos[] = $pasta . wp_basename( (string) $nome );
+	}
+
+	return array_values( array_unique( $arquivos ) );
+}
+
+/**
+ * Posts que linkam o arquivo direto no conteúdo (pelo caminho relativo a
+ * uploads/). Esses links param de abrir quando o arquivo vai para a pasta
+ * privada: o comando da seção 7 avisa quais são, e o PDF de livro linkado
+ * assim não é movido (ibdmar_livro_pdf_motivo_para_nao_mover(), em
+ * inc/associado.php, 2026-10-21).
+ *
+ * @param string|string[] $relativos Caminho(s) relativo(s) a uploads/
+ *                                   (ver ibdmar_privado_arquivos_do_anexo()).
+ * @return int[] IDs dos posts.
+ */
+function ibdmar_privado_posts_que_linkam( $relativos ) {
+	global $wpdb;
+
+	$condicoes = array();
+	$valores   = array();
+	foreach ( array_filter( array_map( 'strval', (array) $relativos ) ) as $relativo ) {
+		$condicoes[] = 'post_content LIKE %s';
+		$valores[]   = '%' . $wpdb->esc_like( '/uploads/' . $relativo ) . '%';
+	}
+
+	if ( ! $condicoes ) {
+		return array();
+	}
+
+	return array_map(
+		'intval',
+		$wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision', 'attachment') AND post_status <> 'auto-draft' AND (" . implode( ' OR ', $condicoes ) . ')', $valores ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- só ao gravar o PDF de um livro e no comando da seção 7; as condições são geradas acima, uma por caminho.
 	);
 }
 
@@ -1309,7 +1393,10 @@ function ibdmar_cli_privado_mover( $candidatos, $subpasta, $executar, $pular, $d
 
 		WP_CLI::log( $titulo . $de_quem );
 
-		foreach ( ibdmar_privado_posts_que_linkam( $relativo ) as $post_id ) {
+		// Para o PDF dos livros isto não aparece: com link no conteúdo, ele é
+		// pulado antes, pelo motivo de $pular (2026-10-21). Fica para os
+		// comprovantes, que vão para a pasta privada de qualquer jeito.
+		foreach ( ibdmar_privado_posts_que_linkam( ibdmar_privado_arquivos_do_anexo( $anexo_id ) ) as $post_id ) {
 			WP_CLI::log( '    atenção: linkado direto no conteúdo de ' . ibdmar_cli_privado_rotulo( $post_id ) . ' — esse link vai parar de abrir.' );
 		}
 
@@ -1358,10 +1445,12 @@ function ibdmar_cli_privado_mover( $candidatos, $subpasta, $executar, $pular, $d
  * deixou na Mídia ao trocar o PDF de um livro, e também são o livro. Vão
  * para uploads/ibdmar-privado/livros/.
  *
- * Fica onde está, com aviso, o anexo que ibdmar_livro_pdf_motivo_para_nao_mover()
- * (inc/associado.php) recusa: comprovante, arquivo que não é PDF, ou PDF que
- * também é de outro tipo de post (a portaria, que tem um campo com o mesmo
- * nome e é pública). Campo que guarda a URL do arquivo em vez do ID do anexo
+ * Fica onde está, com aviso e o motivo, o anexo que
+ * ibdmar_livro_pdf_motivo_para_nao_mover() (inc/associado.php) recusa:
+ * comprovante, arquivo que não é PDF, ou PDF que também é usado por algo
+ * público — anexado a outro tipo de post, apontado por um campo de outro
+ * tipo de post (a portaria tem um campo com o mesmo nome), imagem destacada,
+ * ou linkado direto no conteúdo de algum post (2026-10-21). Campo que guarda a URL do arquivo em vez do ID do anexo
  * passa a guardar o ID, senão o download deixaria de achar o arquivo pelo
  * endereço antigo.
  */
