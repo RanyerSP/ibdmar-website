@@ -376,7 +376,9 @@ function ibdmar_cpt_destino_termo( $termo ) {
  * Redirecionamento 301 dos CPTs sem template (ver ibdmar_cpt_destinos()).
  *
  * Fica de fora: wp-admin, feeds (/noticia/feed/ continua sendo o feed),
- * REST, embed, pré-visualização (is_preview) e post não publicado — quem é
+ * REST, embed, busca (/?s=x&post_type=noticia também conta como arquivo do
+ * tipo, e a busca se perderia), pré-visualização (is_preview) e post não
+ * publicado — quem é
  * da equipe e abre um rascunho/agendado/privado logado continua vendo a
  * página para revisar. Prioridade 2: antes do redirect_canonical() (10),
  * para não encadear dois redirecionamentos.
@@ -385,7 +387,7 @@ function ibdmar_cpt_destino_termo( $termo ) {
  */
 add_action( 'template_redirect', 'ibdmar_redirecionar_cpts_sem_pagina', 2 );
 function ibdmar_redirecionar_cpts_sem_pagina() {
-	if ( is_admin() || is_feed() || is_preview() || is_embed() || is_robots() || is_trackback() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+	if ( is_admin() || is_feed() || is_search() || is_preview() || is_embed() || is_robots() || is_trackback() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 		return;
 	}
 

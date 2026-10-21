@@ -670,16 +670,16 @@ function ibdmar_processar_verificacao_email() {
 	$user  = $uid ? get_userdata( $uid ) : false;
 
 	if ( $user && $hash && hash_equals( $hash, wp_hash( $token ) ) && ibdmar_token_email_no_prazo( $uid ) ) {
-		// O link vale até a senha ser criada (ou até vencer), não um clique só
-		// (2026-10-21): o antivírus do e-mail costuma abrir os links antes da
-		// pessoa, e com uso único ela chegaria num link "já usado". Cada
-		// clique troca a senha por uma aleatória e gera uma chave nova (a do
-		// clique anterior deixa de valer); o link some quando a senha é
-		// criada em /nova-senha/ (ibdmar_confirmar_email_pela_redefinicao()).
-		if ( '1' !== (string) get_user_meta( $uid, IBDMAR_META_EMAIL_OK, true ) ) {
-			update_user_meta( $uid, IBDMAR_META_EMAIL_OK, 1 );
-			update_user_meta( $uid, IBDMAR_META_EMAIL_OK_EM, time() );
-		}
+		// O link vale até a senha ser criada (ou até vencer), não um clique só,
+		// e abrir o link ainda não confirma o e-mail (2026-10-21): o antivírus
+		// do e-mail costuma abrir os links antes da pessoa. Com uso único ela
+		// chegaria num link "já usado"; confirmando no simples abrir, a conta
+		// ficaria "confirmada" sem ninguém ter agido. Cada clique troca a
+		// senha por uma aleatória e gera uma chave nova (a do clique anterior
+		// deixa de valer); o e-mail fica confirmado, e o link deixa de valer,
+		// quando a senha é criada em /nova-senha/
+		// (ibdmar_confirmar_email_pela_redefinicao()) — quem cria a senha
+		// com a chave que veio do link provou que lê aquela caixa.
 
 		// wp_set_password() também apaga a chave de redefinição que a conta
 		// tivesse (user_activation_key): a chave nova sai depois.
@@ -718,6 +718,36 @@ function ibdmar_processar_verificacao_email() {
 
 	wp_safe_redirect( add_query_arg( 'ibdmar_verificado', '0', ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ) );
 	exit;
+}
+
+/**
+ * E-mail da conta trocado (pela equipe, no wp-admin): o link de confirmação
+ * que foi para o endereço antigo deixa de valer (2026-10-21). Desde que o link
+ * leva a criar a senha, ele vale como uma chave da conta; deixado vivo, quem
+ * lê a caixa antiga (um endereço digitado errado no cadastro, que a equipe
+ * corrigiu) criaria a senha da conta. Conta ainda sem confirmação recebe um
+ * link novo, no endereço novo.
+ *
+ * @param int     $user_id  Conta.
+ * @param WP_User $anterior Dados de antes da troca.
+ */
+add_action( 'profile_update', 'ibdmar_email_trocado_invalida_link', 10, 2 );
+function ibdmar_email_trocado_invalida_link( $user_id, $anterior ) {
+	$atual = get_userdata( $user_id );
+
+	if ( ! $atual || ! $anterior instanceof WP_User || strtolower( $atual->user_email ) === strtolower( $anterior->user_email ) ) {
+		return;
+	}
+	if ( ! get_user_meta( $user_id, IBDMAR_META_EMAIL_TOKEN, true ) ) {
+		return;
+	}
+
+	delete_user_meta( $user_id, IBDMAR_META_EMAIL_TOKEN );
+	delete_user_meta( $user_id, IBDMAR_META_EMAIL_TOKEN_EM );
+
+	if ( '1' !== (string) get_user_meta( $user_id, IBDMAR_META_EMAIL_OK, true ) ) {
+		ibdmar_iniciar_verificacao_email( $user_id );
+	}
 }
 
 /**

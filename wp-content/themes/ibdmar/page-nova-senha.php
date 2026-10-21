@@ -62,7 +62,22 @@ if ( $ibdmar_key_invalida ) {
 				$ibdmar_erro         = __( 'Este link é inválido ou já expirou. Solicite um novo.', 'ibdmar' );
 				$ibdmar_key_invalida = true;
 			} else {
+				// Primeira senha de uma conta nova (o link de confirmação ainda
+				// vale): sem o aviso "Password changed" que o WordPress manda ao
+				// e-mail do administrador a cada redefinição — com a senha criada
+				// só depois da confirmação (2026-10-21), seria um e-mail por
+				// cadastro. Conferido pela conta, não pelo ibdmar_confirmado do
+				// pedido. Troca de senha de verdade segue avisando.
+				$ibdmar_primeira_senha = (bool) get_user_meta( $ibdmar_user_final->ID, IBDMAR_META_EMAIL_TOKEN, true );
+				if ( $ibdmar_primeira_senha ) {
+					remove_action( 'after_password_reset', 'wp_password_change_notification' );
+				}
+
 				reset_password( $ibdmar_user_final, $ibdmar_senha );
+
+				if ( $ibdmar_primeira_senha ) {
+					add_action( 'after_password_reset', 'wp_password_change_notification' );
+				}
 
 				// Encerra todas as sessões da conta (2026-10-21): quem pede senha
 				// nova costuma desconfiar que alguém mais tem a antiga, e uma

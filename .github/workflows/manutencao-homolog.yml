@@ -193,7 +193,18 @@ jobs:
           servidor=$(ssh -p 65002 -i ~/.ssh/id_ed25519 \
                 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
                 u779460663@185.245.180.192 'git -C ~/repo-ibdmar-website rev-parse HEAD' || true)
-          if [ -n "$topo" ] && [ "$servidor" != "$topo" ]; then
+          # Já tem run esperando no grupo (o deploy de um push feito durante a
+          # manutenção, ou outra manutenção): ele publica. Disparar um deploy
+          # agora cancelaria esse que espera — o GitHub guarda um só pendente.
+          esperando=0
+          for wf in deploy-homolog.yml manutencao-homolog.yml; do
+            n=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$wf" --limit 20 \
+                  --json status --jq '[.[] | select(.status == "queued" or .status == "pending" or .status == "waiting" or .status == "requested")] | length' || echo 0)
+            esperando=$((esperando + n))
+          done
+          if [ -n "$topo" ] && [ "$servidor" != "$topo" ] && [ "$esperando" -gt 0 ]; then
+            echo "Servidor em ${servidor:0:7}, main em ${topo:0:7}, mas já há $esperando run(s) esperando no grupo: ele(s) publica(m)."
+          elif [ -n "$topo" ] && [ "$servidor" != "$topo" ]; then
             echo "::notice::Servidor em ${servidor:0:7}, main em ${topo:0:7}: disparando o deploy."
             gh workflow run deploy-homolog.yml --ref main --repo "$GITHUB_REPOSITORY"
           else
