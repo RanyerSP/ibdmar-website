@@ -19,13 +19,12 @@ get_header();
 
 // "Benefícios de ser associado" vem do CPT real 'beneficio_associado' do
 // backend (mu-plugin do Marcelo), ordenado pelo campo 'ordem'.
-$ibdmar_beneficios = get_posts(
-	array(
-		'post_type'      => 'beneficio_associado',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_beneficios = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'beneficio_associado',
+			'posts_per_page' => -1,
+		)
 	)
 );
 // "Como se associar" é um processo fixo de 4 etapas — 4 pares de campo em

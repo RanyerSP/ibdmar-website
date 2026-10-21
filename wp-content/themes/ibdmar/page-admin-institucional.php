@@ -31,16 +31,16 @@ $ibdmar_query_args = array(
 	'post_type'      => $ibdmar_tipo,
 	'posts_per_page' => -1,
 );
-if ( $ibdmar_tipo_config['has_ordem'] ) {
-	$ibdmar_query_args['orderby']  = 'meta_value_num';
-	$ibdmar_query_args['meta_key'] = 'ordem';
-	$ibdmar_query_args['order']    = 'ASC';
-} else {
-	$ibdmar_query_args['orderby'] = 'title';
-	$ibdmar_query_args['order']   = 'ASC';
-}
+$ibdmar_query_args['orderby'] = 'title';
+$ibdmar_query_args['order']   = 'ASC';
 
 $ibdmar_itens = get_posts( $ibdmar_query_args );
+
+// Pela 'ordem' em PHP, não por meta_key: registro sem o campo sumia da
+// lista e não dava nem para achá-lo (ver ibdmar_ordenar_por_ordem()).
+if ( $ibdmar_tipo_config['has_ordem'] ) {
+	$ibdmar_itens = ibdmar_ordenar_por_ordem( $ibdmar_itens );
+}
 
 // (2026-10-21) Textos longos (homenagem, trajetória do Memorial) não cabem
 // numa célula de tabela: a lista mostra só os campos curtos.

@@ -211,3 +211,38 @@ function ibdmar_sitemap_tipos_com_pagina( $post_types ) {
 	$permitidos = array( 'page', 'post', 'noticia', 'evento', 'publicacao', 'memorial' );
 	return array_intersect_key( $post_types, array_flip( $permitidos ) );
 }
+
+/**
+ * Ordena posts pelo campo 'ordem' (menor primeiro); quem não tem 'ordem'
+ * vai para o fim, por título (2026-10-21).
+ *
+ * Substitui 'meta_key' => 'ordem' + 'orderby' => 'meta_value_num' nas
+ * consultas: com meta_key, o WP_Query só devolve posts que TÊM o campo, e
+ * um registro criado fora do painel (importação, WP-CLI, REST) sumia do
+ * site e da própria lista do painel, onde nem dava para achá-lo e
+ * corrigir. As listas são curtas (posts_per_page -1), então ordenar aqui
+ * não pesa.
+ *
+ * @param WP_Post[] $posts Posts a ordenar.
+ * @return WP_Post[]
+ */
+function ibdmar_ordenar_por_ordem( $posts ) {
+	usort(
+		$posts,
+		function ( $a, $b ) {
+			$ordem_a = get_post_meta( $a->ID, 'ordem', true );
+			$ordem_b = get_post_meta( $b->ID, 'ordem', true );
+			$tem_a   = '' !== $ordem_a && null !== $ordem_a;
+			$tem_b   = '' !== $ordem_b && null !== $ordem_b;
+
+			if ( $tem_a !== $tem_b ) {
+				return $tem_a ? -1 : 1;
+			}
+			if ( $tem_a && (float) $ordem_a !== (float) $ordem_b ) {
+				return (float) $ordem_a < (float) $ordem_b ? -1 : 1;
+			}
+			return strcasecmp( $a->post_title, $b->post_title );
+		}
+	);
+	return $posts;
+}

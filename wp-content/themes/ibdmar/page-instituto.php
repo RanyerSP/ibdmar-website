@@ -27,43 +27,39 @@ $ibdmar_endereco    = ibdmar_endereco();
 // tema (sem equivalente no backend ainda) — todos ordenados pelo campo
 // 'ordem' de cada post, mesmo padrão em todo o site desde que repeaters
 // deixaram de ser usados (sem ACF PRO, ver ibdmar-project memory).
-$ibdmar_pilares = get_posts(
-	array(
-		'post_type'      => 'area_atuacao',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_pilares = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'area_atuacao',
+			'posts_per_page' => -1,
+		)
 	)
 );
 
-$ibdmar_diretoria = get_posts(
-	array(
-		'post_type'      => 'diretoria',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_diretoria = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'diretoria',
+			'posts_per_page' => -1,
+		)
 	)
 );
 
-$ibdmar_conselho = get_posts(
-	array(
-		'post_type'      => 'conselho_fiscal',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_conselho = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'conselho_fiscal',
+			'posts_per_page' => -1,
+		)
 	)
 );
 
-$ibdmar_apoios = get_posts(
-	array(
-		'post_type'      => 'apoio_permanente',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_apoios = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'apoio_permanente',
+			'posts_per_page' => -1,
+		)
 	)
 );
 
@@ -116,9 +112,15 @@ get_template_part(
 	</div>
 </section>
 
-<?php if ( ! empty( $ibdmar_diretoria ) ) : ?>
+<?php
+// Conselho Fiscal mora dentro da seção da Diretoria. Até 2026-10-21 a seção
+// inteira dependia de haver Diretoria: sem nenhuma listada, o Conselho
+// salvo no painel não aparecia no site.
+if ( ! empty( $ibdmar_diretoria ) || ! empty( $ibdmar_conselho ) ) :
+	?>
 <section id="diretoria" class="ibdmar-page-section ibdmar-page-section--subtle">
 	<div class="ibdmar-container">
+		<?php if ( ! empty( $ibdmar_diretoria ) ) : ?>
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Diretoria Executiva', 'ibdmar' ); ?></h2>
 		<div class="ibdmar-people-grid">
 			<?php foreach ( $ibdmar_diretoria as $ibdmar_membro ) : ?>
@@ -144,6 +146,7 @@ get_template_part(
 				</div>
 			<?php endforeach; ?>
 		</div>
+		<?php endif; ?>
 
 		<?php if ( ! empty( $ibdmar_conselho ) ) : ?>
 			<div id="conselho-fiscal" class="ibdmar-institucional-subsection">

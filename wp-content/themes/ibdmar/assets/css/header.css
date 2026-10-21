@@ -471,6 +471,11 @@
 		opacity: 1;
 		visibility: visible;
 		transform: none;
+		/* visibility aparece na hora (o fade fica na opacidade): com os
+		   0.15s da regra base, um Tab rápido (tecla segurada, leitor de
+		   tela) achava os sublinks ainda escondidos e pulava todos
+		   (2026-10-21). Ao fechar continua o atraso da regra base. */
+		transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s;
 	}
 
 	/* Esc fecha mesmo com o foco ou o mouse ainda no item: o nav.js põe
