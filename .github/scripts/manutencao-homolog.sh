@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base) ;;
+        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -313,6 +313,15 @@ principal() {
             ;;
         migracao-importar-no)
             args=(ibdmar migracao importar-no "$NID")
+            ;;
+        # Arquivos que ainda estão no caminho público de uploads vão para
+        # uploads/ibdmar-privado/ (2026-10-21). Os dois comandos são do tema
+        # (inc/comprovante.php), não do mu-plugin: o wp daqui carrega o tema.
+        privado-mover-pdfs-livros)
+            args=(ibdmar privado mover-pdfs-livros)
+            ;;
+        privado-mover-comprovantes)
+            args=(ibdmar privado mover-comprovantes-antigos)
             ;;
     esac
     if [ "$EXECUTAR" = true ]; then

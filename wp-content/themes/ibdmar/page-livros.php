@@ -95,7 +95,11 @@ get_template_part(
 					// (inc/associado.php), e o botão leva ao download protegido
 					// (ibdmar_livro_pdf_url()), que confere a mesma regra antes de
 					// entregar o arquivo. Antes o botão era o endereço do arquivo em
-					// uploads/, que abria para qualquer um que o tivesse.
+					// uploads/, que abria para qualquer um que o tivesse. Desde a
+					// mesma data o arquivo em si também sai do caminho público, para
+					// uploads/ibdmar-privado/livros/ (ibdmar_livro_pdf_para_privado(),
+					// em inc/associado.php); $ibdmar_pdf, a URL que o ACF devolve, só
+					// diz aqui se o livro tem PDF e nunca vai para a tela.
 					$ibdmar_pode_baixar = $ibdmar_pdf && ibdmar_pode_baixar_livros();
 					?>
 					<article class="ibdmar-book-card">

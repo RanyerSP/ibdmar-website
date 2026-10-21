@@ -1,7 +1,7 @@
 name: Manutenção homolog
 
 # Roda no homolog, pelo mesmo SSH do deploy, os comandos WP-CLI de
-# manutenção do mu-plugin (`wp ibdmar ...`), sem precisar de alguém com
+# manutenção do mu-plugin e do tema (`wp ibdmar ...`), sem precisar de alguém com
 # chave SSH no próprio computador. Só manual: Actions → Manutenção homolog →
 # Run workflow. Nunca roda em push, pull request ou agendado.
 #
@@ -34,6 +34,8 @@ on:
           - traducao-rodar-fila
           - config-fuso-sao-paulo
           - traducao-registrar-base
+          - privado-mover-pdfs-livros
+          - privado-mover-comprovantes
       executar:
         description: 'Gravar de verdade (desmarcado = só simulação)'
         type: boolean
@@ -86,7 +88,7 @@ jobs:
           NID="${NID//[[:space:]]/}"
 
           case "$COMANDO" in
-            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base) ;;
+            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base|privado-mover-pdfs-livros|privado-mover-comprovantes) ;;
             *) echo "::error::Comando inválido."; exit 1 ;;
           esac
           case "$EXECUTAR" in

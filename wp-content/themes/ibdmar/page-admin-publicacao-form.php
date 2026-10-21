@@ -93,7 +93,8 @@ get_header( 'blank' );
 						<label for="ibdmar-arquivo-pdf"><?php esc_html_e( 'PDF do livro', 'ibdmar' ); ?></label>
 						<div class="ibdmar-admin__upload">
 							<?php if ( $ibdmar_pdf_url ) : ?>
-								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( $ibdmar_pdf_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( basename( wp_parse_url( $ibdmar_pdf_url, PHP_URL_PATH ) ) ); ?></a></p>
+								<?php // Pelo download protegido (2026-10-21): o PDF vai para uploads/ibdmar-privado/livros/, que o servidor não entrega direto (inc/associado.php). ?>
+								<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Arquivo atual:', 'ibdmar' ); ?> <a href="<?php echo esc_url( ibdmar_livro_pdf_url( $ibdmar_post_id ) ); ?>"><?php echo esc_html( ibdmar_comprovante_nome( basename( wp_parse_url( $ibdmar_pdf_url, PHP_URL_PATH ) ) ) ); ?></a></p>
 							<?php else : ?>
 								<span class="ibdmar-admin__upload-placeholder"><?php esc_html_e( 'Nenhum PDF enviado', 'ibdmar' ); ?></span>
 							<?php endif; ?>

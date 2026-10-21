@@ -102,11 +102,22 @@ get_template_part(
 
 			<?php
 			// Avisos vindos do fluxo de confirmação de e-mail (parâmetros de URL).
+			//
+			// Desde 2026-10-21 o cadastro não pede senha: a pessoa cria a dela
+			// depois de abrir o link do e-mail, que leva a /nova-senha/ (ver
+			// ibdmar_processar_verificacao_email(), em inc/auth-security.php).
+			// Os textos daqui dizem isso. ibdmar_verificado=1 só aparece se o
+			// link confirmou o e-mail mas a chave da senha não pôde ser gerada;
+			// o caminho para criar a senha é então o "Esqueci minha senha".
+			// ibdmar_verificado=0 (link inválido, vencido ou já usado) também
+			// manda para lá: conta nova não tem senha com que "tentar entrar
+			// para reenviar", e a redefinição confirma o e-mail
+			// (ibdmar_confirmar_email_pela_redefinicao()).
 			$ibdmar_aviso = '';
 			if ( isset( $_GET['ibdmar_cadastro'] ) && 'confirmar-email' === $_GET['ibdmar_cadastro'] ) {
-				$ibdmar_aviso = __( 'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme para poder entrar.', 'ibdmar' );
+				$ibdmar_aviso = __( 'Conta criada! Enviamos um link para o seu e-mail. Abra-o para confirmar o endereço e criar a senha da sua conta.', 'ibdmar' );
 			} elseif ( isset( $_GET['ibdmar_verificado'] ) && '1' === $_GET['ibdmar_verificado'] ) {
-				$ibdmar_aviso = __( 'E-mail confirmado com sucesso! Agora é só entrar.', 'ibdmar' );
+				$ibdmar_aviso = __( 'E-mail confirmado! Para criar sua senha, use "Esqueci minha senha" com o e-mail do cadastro.', 'ibdmar' );
 			}
 			$ibdmar_verif_falhou = isset( $_GET['ibdmar_verificado'] ) && '0' === $_GET['ibdmar_verificado'];
 			?>
@@ -116,7 +127,7 @@ get_template_part(
 			<?php endif; ?>
 
 			<?php if ( $ibdmar_verif_falhou ) : ?>
-				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php esc_html_e( 'Link de confirmação inválido ou expirado. Tente entrar para reenviar.', 'ibdmar' ); ?></p>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php esc_html_e( 'Link de confirmação inválido, vencido ou já usado. Para criar sua senha, use "Esqueci minha senha" com o e-mail do cadastro.', 'ibdmar' ); ?></p>
 			<?php endif; ?>
 
 			<?php if ( $ibdmar_login_erro ) : ?>

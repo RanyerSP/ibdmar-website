@@ -8,11 +8,19 @@
  * senha, checkbox de aceite, botão "Criar conta", link "Já é associado?
  * Entrar". Pedido do Ranyer 2026-08-22 (antes fora de escopo).
  *
+ * Senha e Confirmar senha saíram do formulário em 2026-10-21 (diferença
+ * consciente em relação ao Figma). Com a senha escolhida aqui, alguém podia
+ * cadastrar o e-mail de outra pessoa com uma senha dele e entrar na conta
+ * depois que ela clicasse no link de confirmação. Agora a conta nasce com uma
+ * senha aleatória que ninguém conhece, e a pessoa cria a dela ao abrir o link
+ * do e-mail (ibdmar_processar_verificacao_email(), em inc/auth-security.php,
+ * leva a /nova-senha/).
+ *
  * Ao enviar: cria um usuário WP real (role subscriber) + um post 'associado'
  * real (post_status=pending — "Em análise", ver inc/associado.php pro
- * mapeamento de status completo), loga automaticamente e manda pra
- * /minha-area/. Sem aprovação automática — fica pendente até a equipe
- * revisar (decisão confirmada com o Ranyer).
+ * mapeamento de status completo) e manda o e-mail de confirmação; não loga
+ * (ver o fim do envio, abaixo). Sem aprovação automática — fica pendente até
+ * a equipe revisar (decisão confirmada com o Ranyer).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -60,8 +68,6 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 		$email      = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 		$telefone   = isset( $_POST['telefone'] ) ? sanitize_text_field( wp_unslash( $_POST['telefone'] ) ) : '';
 		$cpf        = isset( $_POST['cpf'] ) ? sanitize_text_field( wp_unslash( $_POST['cpf'] ) ) : '';
-		$senha      = isset( $_POST['senha'] ) ? wp_unslash( $_POST['senha'] ) : '';
-		$confirmar  = isset( $_POST['confirmar_senha'] ) ? wp_unslash( $_POST['confirmar_senha'] ) : '';
 		$aceite     = ! empty( $_POST['aceite_termos'] );
 		// CPF obrigatório só para brasileiros (2026-10-09). Sem o campo
 		// (formulário aberto antes da mudança), vale "brasileira", que é a
@@ -69,14 +75,11 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 		$nacionalidade = isset( $_POST['nacionalidade'] ) && 'estrangeira' === $_POST['nacionalidade'] ? 'estrangeira' : 'brasileira';
 		$cpf_vazio     = '' === trim( $cpf );
 
-		$ibdmar_erro_senha = ibdmar_validar_forca_senha( $senha );
-
-		if ( ! $nome || ! is_email( $email ) || ! $senha ) {
-			$ibdmar_cadastro_erro = __( 'Preencha nome, e-mail e senha.', 'ibdmar' );
-		} elseif ( $senha !== $confirmar ) {
-			$ibdmar_cadastro_erro = __( 'As senhas não coincidem.', 'ibdmar' );
-		} elseif ( $ibdmar_erro_senha ) {
-			$ibdmar_cadastro_erro = $ibdmar_erro_senha;
+		// Sem senha desde 2026-10-21 (ver o topo do arquivo). Um formulário
+		// aberto antes da mudança ainda manda 'senha' e 'confirmar_senha': são
+		// ignoradas, e a pessoa cria a senha pelo link do e-mail como todos.
+		if ( ! $nome || ! is_email( $email ) ) {
+			$ibdmar_cadastro_erro = __( 'Preencha nome e e-mail.', 'ibdmar' );
 		} elseif ( 'brasileira' === $nacionalidade && $cpf_vazio ) {
 			$ibdmar_cadastro_erro = __( 'Informe o CPF. Ele é obrigatório para brasileiros.', 'ibdmar' );
 		} elseif ( ! $cpf_vazio && ! ibdmar_validar_cpf( $cpf ) ) {
@@ -110,11 +113,14 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 			exit;
 		} else {
 			$cpf = $cpf_vazio ? '' : ibdmar_normalizar_cpf( $cpf );
+			// Senha aleatória, que ninguém vê nem recebe (2026-10-21): a conta
+			// não entra com ela, e o clique no link de confirmação a troca por
+			// outra aleatória antes de levar à criação da senha de verdade.
 			$user_id = wp_insert_user(
 				array(
 					'user_login'   => $email,
 					'user_email'   => $email,
-					'user_pass'    => $senha,
+					'user_pass'    => wp_generate_password( 32, true, true ),
 					'display_name' => $nome,
 					'role'         => 'subscriber',
 				)
@@ -147,9 +153,9 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 
 				// Confirmação de e-mail: a conta nasce inativa e recebe um link
 				// de ativação. Não logamos automaticamente — o usuário só entra
-				// após confirmar o e-mail (ver inc/auth-security.php). Depois de
-				// confirmar, o login normal cai em /minha-area/ pela regra de
-				// redirect de sempre.
+				// após confirmar o e-mail e criar a senha, na tela para onde o
+				// link leva (ver inc/auth-security.php). Depois disso, o login
+				// normal cai em /minha-area/ pela regra de redirect de sempre.
 				ibdmar_iniciar_verificacao_email( $user_id );
 
 				wp_safe_redirect( add_query_arg( 'ibdmar_cadastro', 'confirmar-email', $ibdmar_entrar_url ) );
@@ -200,9 +206,10 @@ get_template_part(
 				/*
 				 * 2026-09-24: atributos pro celular preencher e digitar mais fácil —
 				 * autocomplete (name/email/tel) deixa o navegador sugerir os dados já
-				 * salvos; "new-password" faz o gerenciador de senhas oferecer uma
-				 * senha forte e salvá-la; CPF abre o teclado numérico (inputmode) e
-				 * não é sugerido pelo navegador (dado sensível, autocomplete off).
+				 * salvos; CPF abre o teclado numérico (inputmode) e não é sugerido
+				 * pelo navegador (dado sensível, autocomplete off). O "new-password"
+				 * dos campos de senha foi junto com eles para /nova-senha/
+				 * (2026-10-21).
 				 */
 				?>
 				<div class="ibdmar-footer__field">
@@ -232,14 +239,11 @@ get_template_part(
 					<label for="ibdmar-cadastro-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
 					<input type="text" id="ibdmar-cadastro-cpf" name="cpf" inputmode="numeric" autocomplete="off">
 				</div>
-				<div class="ibdmar-footer__field">
-					<label for="ibdmar-cadastro-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
-					<input type="password" id="ibdmar-cadastro-senha" name="senha" autocomplete="new-password" placeholder="********" required>
-				</div>
-				<div class="ibdmar-footer__field">
-					<label for="ibdmar-cadastro-confirmar"><?php esc_html_e( 'Confirmar senha', 'ibdmar' ); ?></label>
-					<input type="password" id="ibdmar-cadastro-confirmar" name="confirmar_senha" autocomplete="new-password" placeholder="********" required>
-				</div>
+				<?php
+				// No lugar dos campos de senha (2026-10-21): o aviso de que ela é
+				// criada depois, pelo link do e-mail. Ver o topo do arquivo.
+				?>
+				<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Você vai receber um link no seu e-mail: ao abri-lo, você confirma o endereço e cria a senha da sua conta.', 'ibdmar' ); ?></p>
 				<label class="ibdmar-cadastro-terms">
 					<input type="checkbox" name="aceite_termos" value="1" required>
 					<?php

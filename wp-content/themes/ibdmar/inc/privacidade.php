@@ -341,10 +341,13 @@ function ibdmar_privacidade_mensagens_por_email( $email ) {
  * Desde quando esta conta provou ser de quem lê o e-mail dela — em GMT,
  * 'Y-m-d H:i:s', para comparar com post_date_gmt (2026-10-21).
  *
- * O cadastro é aberto e a senha é escolhida por quem cadastra: alguém pode
- * criar uma conta com o e-mail de outra pessoa, e se ela clicar no link de
- * confirmação (ou se a conta for de antes da confirmação de e-mail), quem
- * cadastrou entra numa conta "com" aquele e-mail. Buscando só pelo e-mail, a
+ * O cadastro é aberto: alguém pode criar uma conta com o e-mail de outra
+ * pessoa. Até 2026-10-21 a senha era escolhida por quem cadastrava, e se a
+ * dona clicasse no link de confirmação (ou se a conta fosse de antes da
+ * confirmação de e-mail), quem cadastrou entrava numa conta "com" aquele
+ * e-mail. Hoje a senha só é criada depois do link (ver
+ * ibdmar_processar_verificacao_email()), mas contas antigas seguem como
+ * eram. Buscando só pelo e-mail, a
  * exportação da Minha Área entregaria a essa pessoa as mensagens do Fale
  * Conosco e a newsletter da verdadeira dona do endereço, de antes de a conta
  * existir.

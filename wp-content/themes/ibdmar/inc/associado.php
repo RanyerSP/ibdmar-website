@@ -161,8 +161,20 @@ function ibdmar_livro_pdf_anexo( $post_id ) {
 		return 0;
 	}
 
-	$valor = get_field( 'arquivo_pdf', $post_id, false );
+	return ibdmar_livro_pdf_anexo_do_valor( get_field( 'arquivo_pdf', $post_id, false ) );
+}
 
+/**
+ * A parte de ibdmar_livro_pdf_anexo() que interpreta o valor cru do campo
+ * (2026-10-21). Separada para quem já tem o valor na mão: o gancho que move
+ * o PDF para a pasta privada (abaixo) recebe o valor recém-gravado, e o ACF
+ * ainda pode ter o anterior em cache nesse momento; o comando de WP-CLI lê
+ * direto do banco.
+ *
+ * @param mixed $valor ID do anexo, array do ACF ou URL.
+ * @return int ID do anexo, ou 0.
+ */
+function ibdmar_livro_pdf_anexo_do_valor( $valor ) {
 	if ( is_numeric( $valor ) ) {
 		return (int) $valor;
 	}
@@ -186,13 +198,18 @@ function ibdmar_livro_pdf_anexo( $post_id ) {
  * qualquer pessoa que o tivesse (repassado, ou tirado da API de Mídia e da de
  * publicações, que agora também o escondem — inc/protecao-site.php).
  *
- * ATENÇÃO, SERVIDOR: o endereço direto do arquivo
- * (/wp-content/uploads/AAAA/MM/livro.pdf) CONTINUA abrindo para qualquer um
- * que o conheça: quem o serve é o servidor web, antes do PHP. Este download
- * só deixa de entregar o endereço. Para fechar de vez, os PDFs precisam sair
- * do caminho público (como os comprovantes, em uploads/ibdmar-privado/) ou
- * ser bloqueados por regra no servidor (.htaccess em uploads/, fora deste
- * repositório).
+ * O arquivo em si: até 2026-10-21 ficava em /wp-content/uploads/AAAA/MM/,
+ * que o servidor web entrega a quem tiver o endereço, antes do PHP. Desde
+ * então o PDF vai para uploads/ibdmar-privado/livros/, que o .htaccess da
+ * pasta privada fecha (inc/comprovante.php), assim que é gravado no campo
+ * 'arquivo_pdf' (ibdmar_livro_pdf_para_privado(), abaixo). Os que já
+ * estavam no ar saem com `wp ibdmar privado mover-pdfs-livros` (no homolog,
+ * workflow "Manutenção homolog", comando privado-mover-pdfs-livros).
+ * get_attached_file() acha o arquivo no lugar novo.
+ *
+ * Publicação que não está publicada (rascunho, agendada) só baixa para a
+ * equipe do painel (2026-10-21), que confere o PDF antes de publicar o
+ * livro; antes, era "não encontrado" para todo mundo.
  */
 add_action( 'template_redirect', 'ibdmar_livro_pdf_download' );
 function ibdmar_livro_pdf_download() {
@@ -211,7 +228,7 @@ function ibdmar_livro_pdf_download() {
 
 	$publicacao = $post_id ? get_post( $post_id ) : null;
 
-	if ( ! $publicacao || 'publicacao' !== $publicacao->post_type || 'publish' !== $publicacao->post_status ) {
+	if ( ! $publicacao || 'publicacao' !== $publicacao->post_type || ( 'publish' !== $publicacao->post_status && ! ibdmar_pode_usar_painel() ) ) {
 		ibdmar_comprovante_nao_encontrado();
 	}
 
@@ -232,6 +249,8 @@ function ibdmar_livro_pdf_download() {
 
 	// Só PDF, e nunca um comprovante (um anexo escolhido por engano da
 	// biblioteca não pode virar um jeito de baixar o comprovante de alguém).
+	// O PDF do livro na pasta privada não conta como comprovante: ele fica na
+	// subpasta livros/ (ver ibdmar_comprovante_eh_comprovante()).
 	if (
 		! $anexo || 'attachment' !== $anexo->post_type ||
 		'application/pdf' !== get_post_mime_type( $anexo_id ) ||
@@ -261,4 +280,124 @@ function ibdmar_livro_pdf_download() {
 
 	readfile( $caminho ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- entrega do arquivo; WP_Filesystem carregaria tudo em memória.
 	exit;
+}
+
+/**
+ * Por que este anexo NÃO deve ir para a pasta privada como PDF de livro
+ * (2026-10-21)? '' quando pode ir.
+ *
+ * Fica de fora:
+ *
+ *   - o que não é anexo, ou não é PDF (o download só entrega PDF);
+ *   - comprovante de associado (ibdmar_comprovante_eh_comprovante()): tem a
+ *     pasta dele, e o download dos livros o recusa de qualquer jeito;
+ *   - PDF que também é o arquivo_pdf de outro tipo de post. A portaria tem um
+ *     campo com o mesmo nome, e o PDF dela é público (página do Estatuto); o
+ *     mesmo arquivo escolhido da biblioteca para os dois sumiria da portaria.
+ *
+ * @param int $anexo_id ID do anexo.
+ * @return string
+ */
+function ibdmar_livro_pdf_motivo_para_nao_mover( $anexo_id ) {
+	global $wpdb;
+
+	$anexo_id = (int) $anexo_id;
+
+	if ( ! $anexo_id || 'attachment' !== get_post_type( $anexo_id ) ) {
+		return 'não é um anexo da Mídia';
+	}
+
+	if ( 'application/pdf' !== get_post_mime_type( $anexo_id ) ) {
+		return 'não é PDF (' . get_post_mime_type( $anexo_id ) . ')';
+	}
+
+	if ( ibdmar_comprovante_eh_comprovante( $anexo_id ) ) {
+		return 'é comprovante de associado';
+	}
+
+	$valores = array( (string) $anexo_id );
+	$url     = wp_get_attachment_url( $anexo_id );
+	if ( $url ) {
+		$valores[] = $url;
+	}
+
+	$outros = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- só ao gravar o PDF de um livro e no comando de WP-CLI.
+		$wpdb->prepare(
+			"SELECT DISTINCT pm.post_id FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = 'arquivo_pdf' AND p.post_type NOT IN ('publicacao', 'revision') AND pm.meta_value IN (" . implode( ', ', array_fill( 0, count( $valores ), '%s' ) ) . ')', // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- os %s são gerados acima, um por valor.
+			$valores
+		)
+	);
+
+	if ( $outros ) {
+		return 'também é o PDF de ' . implode(
+			', ',
+			array_map(
+				function ( $post_id ) {
+					return get_post_type( $post_id ) . ' #' . $post_id;
+				},
+				$outros
+			)
+		);
+	}
+
+	return '';
+}
+
+/**
+ * PDF gravado no campo 'arquivo_pdf' de uma publicação vai para a pasta
+ * privada, uploads/ibdmar-privado/livros/ (2026-10-21).
+ *
+ * O painel envia o PDF pelo caminho normal de uploads
+ * (ibdmar_admin_enviar_arquivo(), em inc/admin-uploads.php) e grava o ID no
+ * campo com update_field() (inc/admin-publicacoes.php); o wp-admin grava o
+ * mesmo campo pelo ACF ao salvar o post; a tradução automática copia o valor
+ * para as traduções (mu-plugin). Os três terminam em update_metadata(), que
+ * dispara 'added_post_meta' (campo novo) ou 'updated_post_meta' (valor
+ * diferente do anterior) — então o gancho é o da meta, não o de cada tela.
+ * O arquivo fica no caminho público só entre o envio e a gravação do campo:
+ * no painel, o mesmo pedido; no wp-admin, até salvar o post. Os que já
+ * estavam no ar saem com `wp ibdmar privado mover-pdfs-livros`
+ * (inc/comprovante.php).
+ *
+ * Mover não muda o ID do anexo, então o campo continua certo; se ele guardar
+ * a URL (gravado por outro caminho), passa a guardar o ID, que é o que o ACF
+ * grava, senão o download não acharia o arquivo pelo endereço antigo. Se não
+ * der para mover, o livro segue funcionando com o arquivo onde está e o
+ * motivo vai para o log de erros do PHP.
+ *
+ * @param int    $meta_id  ID da meta.
+ * @param int    $post_id  Post.
+ * @param string $meta_key Nome da meta.
+ * @param mixed  $valor    Valor gravado.
+ */
+add_action( 'added_post_meta', 'ibdmar_livro_pdf_para_privado', 10, 4 );
+add_action( 'updated_post_meta', 'ibdmar_livro_pdf_para_privado', 10, 4 );
+function ibdmar_livro_pdf_para_privado( $meta_id, $post_id, $meta_key, $valor ) {
+	if ( 'arquivo_pdf' !== $meta_key || 'publicacao' !== get_post_type( $post_id ) ) {
+		return;
+	}
+
+	$anexo_id = ibdmar_livro_pdf_anexo_do_valor( $valor );
+
+	if ( ! $anexo_id || ibdmar_anexo_na_pasta_privada( $anexo_id ) ) {
+		return;
+	}
+
+	$motivo = ibdmar_livro_pdf_motivo_para_nao_mover( $anexo_id );
+	if ( '' !== $motivo ) {
+		error_log( sprintf( 'IBDMar: PDF #%d do livro #%d ficou no caminho público: %s.', $anexo_id, $post_id, $motivo ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- registro para a equipe técnica, sem tela onde mostrar.
+		return;
+	}
+
+	$resultado = ibdmar_mover_anexo_para_privado( $anexo_id, IBDMAR_PRIVADO_SUBDIR_LIVROS );
+	if ( is_wp_error( $resultado ) ) {
+		error_log( sprintf( 'IBDMar: não foi possível mover o PDF #%d do livro #%d para a pasta privada: %s.', $anexo_id, $post_id, $resultado->get_error_message() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- idem.
+		return;
+	}
+
+	// Este update_post_meta() volta a este gancho, que para logo no começo:
+	// o anexo já está na pasta privada.
+	if ( ! is_numeric( $valor ) ) {
+		update_post_meta( $post_id, 'arquivo_pdf', (string) $anexo_id );
+	}
 }

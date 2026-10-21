@@ -9,10 +9,13 @@
  *
  *   0. Quem é equipe (acesso ao Painel Administrativo).
  *   1. Validação real de CPF (dígitos verificadores) no cadastro.
- *   2. Força mínima de senha no cadastro.
+ *   2. Força mínima de senha (na criação da senha depois de confirmar o
+ *      e-mail e em toda troca de senha; desde 2026-10-21 o cadastro não pede
+ *      senha).
  *   3. Limite de tentativas por IP (login, e também os formulários públicos)
  *      e campo-armadilha contra robôs.
- *   4. Confirmação de e-mail: conta nasce inativa e só loga após confirmar.
+ *   4. Confirmação de e-mail: conta nasce inativa, sem senha conhecida, e o
+ *      link de confirmação leva à criação da senha (2026-10-21).
  *   5. "Esqueci a senha" com a cara do site (page-esqueci-senha.php +
  *      page-nova-senha.php) em vez do wp-login.php nativo, e redireciona
  *      quem cair lá por acidente pra tela certa do site.
@@ -246,10 +249,16 @@ function ibdmar_formatar_cpf( $cpf ) {
  * ========================================================================= */
 
 /**
- * Regra mínima de senha no cadastro público. Devolve string de erro
- * (traduzida) ou '' se a senha passa. Mínimo: 8 caracteres, com letra e
- * número. Mantém simples de propósito — sem exigir símbolo, para não travar
- * associados menos técnicos; o comprimento é o que mais importa.
+ * Regra mínima de senha. Devolve string de erro (traduzida) ou '' se a senha
+ * passa. Mínimo: 8 caracteres, com letra e número. Mantém simples de
+ * propósito — sem exigir símbolo, para não travar associados menos técnicos;
+ * o comprimento é o que mais importa.
+ *
+ * Onde vale (2026-10-21): page-nova-senha.php (a senha nova do "Esqueci a
+ * senha" e a primeira senha, criada depois de confirmar o e-mail) e a troca
+ * nativa do WordPress (ibdmar_forca_senha_reset_nativo(), no fim deste
+ * arquivo). Até 2026-10-21 valia também no cadastro, que pedia a senha; ele
+ * deixou de pedir (ver ibdmar_processar_verificacao_email()).
  */
 function ibdmar_validar_forca_senha( $senha ) {
 	if ( strlen( $senha ) < 8 ) {
@@ -465,11 +474,19 @@ const IBDMAR_META_EMAIL_OK_EM    = 'ibdmar_email_verificado_em';
 
 /**
  * Validade do link de confirmação (2026-10-21). Antes ele valia para sempre.
- * Como o cadastro é aberto e a senha é escolhida por quem cadastra, alguém
- * pode criar uma conta com o e-mail de outra pessoa e esperar ela clicar,
+ * Como o cadastro é aberto e a senha era escolhida por quem cadastra, alguém
+ * podia criar uma conta com o e-mail de outra pessoa e esperar ela clicar,
  * talvez meses depois, num link que nunca pediu ("pré-apropriação" da
- * conta). 48 horas cobrem quem demora a abrir o e-mail; quem perder o prazo
- * recebe um link novo ao tentar entrar (ibdmar_bloquear_email_nao_verificado()).
+ * conta). 48 horas cobrem quem demora a abrir o e-mail.
+ *
+ * Desde 2026-10-21 o cadastro também não pede mais senha, e o clique no link
+ * troca a senha da conta e leva à criação de uma nova
+ * (ibdmar_processar_verificacao_email()): mesmo com o link no prazo, quem
+ * cadastrou o e-mail de outra pessoa não fica com senha nenhuma. Quem perder
+ * o prazo pede um link pelo "Esqueci minha senha", que também confirma o
+ * e-mail (ibdmar_confirmar_email_pela_redefinicao()). Conta de antes disso,
+ * com senha escolhida no cadastro, ainda recebe um link novo ao tentar
+ * entrar (ibdmar_bloquear_email_nao_verificado()).
  */
 const IBDMAR_EMAIL_TOKEN_VALIDADE = 2 * DAY_IN_SECONDS;
 
@@ -485,6 +502,11 @@ const IBDMAR_EMAIL_REENVIO_INTERVALO = 900; // 15 min
  * Marca um usuário recém-criado como não-verificado e envia o e-mail de
  * confirmação com um link contendo um token. Chamar logo após wp_insert_user
  * no cadastro público.
+ *
+ * O texto do e-mail diz que o link leva à criação da senha (2026-10-21): o
+ * cadastro não pede mais senha, e é no clique que a pessoa cria a dela (ver
+ * ibdmar_processar_verificacao_email()). Vale também para o reenvio a uma
+ * conta antiga, criada com senha: o clique troca essa senha do mesmo jeito.
  */
 function ibdmar_iniciar_verificacao_email( $user_id ) {
 	$token = wp_generate_password( 32, false );
@@ -507,9 +529,10 @@ function ibdmar_iniciar_verificacao_email( $user_id ) {
 
 	$assunto = __( 'Confirme seu e-mail — IBDMAR', 'ibdmar' );
 	$corpo   = sprintf(
-		/* translators: %s: link de confirmação */
-		__( "Olá,\n\nPara ativar sua conta no IBDMAR, confirme seu e-mail clicando no link abaixo:\n\n%s\n\nSe você não fez este cadastro, ignore esta mensagem.", 'ibdmar' ),
-		esc_url_raw( $link )
+		/* translators: 1: link de confirmação, 2: validade do link, em horas */
+		__( "Olá,\n\nPara ativar sua conta no IBDMAR, abra o link abaixo. Ele confirma este endereço de e-mail e leva à tela onde você cria a senha da sua conta:\n\n%1\$s\n\nO link vale por %2\$d horas.\n\nSe você não fez este cadastro, ignore esta mensagem.", 'ibdmar' ),
+		esc_url_raw( $link ),
+		(int) floor( IBDMAR_EMAIL_TOKEN_VALIDADE / HOUR_IN_SECONDS )
 	);
 
 	wp_mail( $user->user_email, $assunto, $corpo );
@@ -573,6 +596,11 @@ function ibdmar_email_verificado( $user_id ) {
 /**
  * Barra o login de quem ainda não confirmou o e-mail.
  *
+ * Conta criada pelo cadastro desde 2026-10-21 nasce com uma senha aleatória
+ * que ninguém conhece (page-cadastro.php), então aqui só chega, com a senha
+ * certa, conta de antes disso, em que a senha foi escolhida no cadastro. Para
+ * ela continua valendo o reenvio do link abaixo.
+ *
  * Atenção: o filtro wp_authenticate_user roda ANTES de o WordPress conferir
  * a senha (em wp_authenticate_username_password() e
  * wp_authenticate_email_password()). Até 2026-09-29 este código supunha o
@@ -608,6 +636,27 @@ function ibdmar_bloquear_email_nao_verificado( $user, $password = '' ) {
  * Processa o clique no link de confirmação (?ibdmar_verificar=token&uid=ID).
  * Registrado no init para pegar o parâmetro em qualquer página (o link aponta
  * para /entrar/, mas a checagem é independente do template).
+ *
+ * Desde 2026-10-21 o clique também troca a senha e leva à criação de uma
+ * nova. O ataque que isso fecha ("pré-apropriação" da conta): alguém cadastra
+ * o e-mail de outra pessoa com uma senha que ele conhece; a dona do e-mail
+ * recebe o link, clica achando que é dela, e a conta fica confirmada com a
+ * senha de quem cadastrou, que entra quando quiser. O cadastro deixou de
+ * pedir senha (a conta nasce com uma aleatória), e aqui, no momento em que a
+ * dona do e-mail prova que o lê:
+ *
+ *   1. o e-mail é marcado como confirmado;
+ *   2. a senha da conta vira outra aleatória (wp_set_password()), para valer
+ *      também para conta de antes de 2026-10-21, criada com a senha de quem
+ *      cadastrou;
+ *   3. toda sessão aberta da conta cai;
+ *   4. sai uma chave de redefinição de senha, a mesma do "Esqueci a senha"
+ *      (get_password_reset_key()), e a pessoa vai para /nova-senha/ com ela,
+ *      onde cria a senha que vai usar. ibdmar_confirmado=1 só muda o texto
+ *      daquela tela.
+ *
+ * Se a chave não puder ser gerada, a pessoa vai para /entrar/ com o aviso de
+ * usar o "Esqueci minha senha", que leva à mesma tela.
  */
 add_action( 'init', 'ibdmar_processar_verificacao_email' );
 function ibdmar_processar_verificacao_email() {
@@ -618,12 +667,23 @@ function ibdmar_processar_verificacao_email() {
 	$uid   = absint( $_GET['uid'] );
 	$token = sanitize_text_field( wp_unslash( $_GET['ibdmar_verificar'] ) );
 	$hash  = get_user_meta( $uid, IBDMAR_META_EMAIL_TOKEN, true );
+	$user  = $uid ? get_userdata( $uid ) : false;
 
-	if ( $hash && hash_equals( $hash, wp_hash( $token ) ) && ibdmar_token_email_no_prazo( $uid ) ) {
-		update_user_meta( $uid, IBDMAR_META_EMAIL_OK, 1 );
-		update_user_meta( $uid, IBDMAR_META_EMAIL_OK_EM, time() );
-		delete_user_meta( $uid, IBDMAR_META_EMAIL_TOKEN );
-		delete_user_meta( $uid, IBDMAR_META_EMAIL_TOKEN_EM );
+	if ( $user && $hash && hash_equals( $hash, wp_hash( $token ) ) && ibdmar_token_email_no_prazo( $uid ) ) {
+		// O link vale até a senha ser criada (ou até vencer), não um clique só
+		// (2026-10-21): o antivírus do e-mail costuma abrir os links antes da
+		// pessoa, e com uso único ela chegaria num link "já usado". Cada
+		// clique troca a senha por uma aleatória e gera uma chave nova (a do
+		// clique anterior deixa de valer); o link some quando a senha é
+		// criada em /nova-senha/ (ibdmar_confirmar_email_pela_redefinicao()).
+		if ( '1' !== (string) get_user_meta( $uid, IBDMAR_META_EMAIL_OK, true ) ) {
+			update_user_meta( $uid, IBDMAR_META_EMAIL_OK, 1 );
+			update_user_meta( $uid, IBDMAR_META_EMAIL_OK_EM, time() );
+		}
+
+		// wp_set_password() também apaga a chave de redefinição que a conta
+		// tivesse (user_activation_key): a chave nova sai depois.
+		wp_set_password( wp_generate_password( 32, true, true ), $uid );
 
 		// Derruba toda sessão aberta da conta antes da confirmação (2026-10-21).
 		// Pelo login do site não há nenhuma (conta não confirmada não entra),
@@ -634,12 +694,77 @@ function ibdmar_processar_verificacao_email() {
 			WP_Session_Tokens::get_instance( $uid )->destroy_all();
 		}
 
-		wp_safe_redirect( add_query_arg( 'ibdmar_verificado', '1', home_url( '/entrar/' ) ) );
+		$chave = get_password_reset_key( get_userdata( $uid ) );
+
+		if ( is_wp_error( $chave ) ) {
+			wp_safe_redirect( add_query_arg( 'ibdmar_verificado', '1', ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ) );
+			exit;
+		}
+
+		// Mesmos parâmetros do link do e-mail de "Esqueci a senha"
+		// (ibdmar_retrieve_password_message()), que page-nova-senha.php lê.
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'key'               => rawurlencode( $chave ),
+					'login'             => rawurlencode( $user->user_login ),
+					'ibdmar_confirmado' => '1',
+				),
+				ibdmar_nav_translated_url( 'nova-senha', '/nova-senha/' )
+			)
+		);
 		exit;
 	}
 
-	wp_safe_redirect( add_query_arg( 'ibdmar_verificado', '0', home_url( '/entrar/' ) ) );
+	wp_safe_redirect( add_query_arg( 'ibdmar_verificado', '0', ibdmar_nav_translated_url( 'entrar', '/entrar/' ) ) );
 	exit;
+}
+
+/**
+ * Grava a conta como de e-mail confirmado e descarta o link de confirmação
+ * pendente (2026-10-21; antes isto ficava dentro de
+ * ibdmar_processar_verificacao_email()).
+ *
+ * @param int $user_id Conta.
+ */
+function ibdmar_marcar_email_verificado( $user_id ) {
+	update_user_meta( $user_id, IBDMAR_META_EMAIL_OK, 1 );
+	update_user_meta( $user_id, IBDMAR_META_EMAIL_OK_EM, time() );
+	delete_user_meta( $user_id, IBDMAR_META_EMAIL_TOKEN );
+	delete_user_meta( $user_id, IBDMAR_META_EMAIL_TOKEN_EM );
+}
+
+/**
+ * Senha redefinida pelo link do "Esqueci a senha": o e-mail fica confirmado
+ * (2026-10-21). Chamada por page-nova-senha.php depois de reset_password().
+ *
+ * A chave chegou por e-mail àquele endereço, então quem a usou lê a caixa
+ * dele — a mesma prova que o link de confirmação dá. É o caminho de volta da
+ * dona de um e-mail que alguém cadastrou antes dela e nunca confirmou: pede
+ * senha nova, cria a dela, e a conta passa a ser dela (a senha de quem
+ * cadastrou deixa de valer na troca).
+ *
+ * Só mexe em conta com a marca explícita de "não confirmado". Conta sem a
+ * marca (anterior à confirmação de e-mail, ou criada pela equipe) já conta
+ * como confirmada, e gravar agora a hora da confirmação mudaria a data a
+ * partir da qual a exportação dos dados olha os registros dela
+ * (ibdmar_privacidade_conta_desde(), em inc/privacidade.php).
+ *
+ * @param int $user_id Conta.
+ */
+function ibdmar_confirmar_email_pela_redefinicao( $user_id ) {
+	// Senha criada: o link de confirmação, que valia até aqui (ver
+	// ibdmar_processar_verificacao_email()), deixa de valer.
+	delete_user_meta( (int) $user_id, IBDMAR_META_EMAIL_TOKEN );
+	delete_user_meta( (int) $user_id, IBDMAR_META_EMAIL_TOKEN_EM );
+
+	$meta = get_user_meta( (int) $user_id, IBDMAR_META_EMAIL_OK, true );
+
+	if ( '' === $meta || '1' === (string) $meta ) {
+		return;
+	}
+
+	ibdmar_marcar_email_verificado( (int) $user_id );
 }
 
 /**
@@ -650,9 +775,9 @@ function ibdmar_processar_verificacao_email() {
  * data de criação da conta: o link é sempre mais novo que a conta, então se
  * a conta tem menos de 48 horas, o link também tem. Conta mais velha que
  * isso, com link sem hora, cai como expirado — quem ainda não confirmou
- * recebe um link novo (este com hora) ao tentar entrar, e a tela de login já
- * diz isso ("Link de confirmação inválido ou expirado. Tente entrar para
- * reenviar.").
+ * recebe um link novo (este com hora) ao tentar entrar, ou cria a senha pelo
+ * "Esqueci minha senha", que é o que a tela de login sugere desde 2026-10-21
+ * (conta criada a partir daí não tem senha com que tentar entrar).
  *
  * @param int $user_id Conta.
  * @return bool

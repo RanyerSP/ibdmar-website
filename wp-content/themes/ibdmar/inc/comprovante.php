@@ -46,6 +46,19 @@
  * grava a cópia nova na pasta privada e, desde 2026-10-03, apaga o anexo
  * antigo (seção 5). Se o antigo não for apagado (ele não pertence ao
  * associado, ou está em uso em outro lugar), apagar à mão em Mídia.
+ *
+ * Desde 2026-10-21 há também o comando `wp ibdmar privado
+ * mover-comprovantes-antigos` (seção 7), que move para a pasta privada, sem
+ * reenvio, todo comprovante que ainda está fora dela — no homolog, pelo
+ * workflow "Manutenção homolog", comando privado-mover-comprovantes.
+ *
+ * OUTROS ARQUIVOS PRIVADOS (2026-10-21): o PDF dos livros, que é benefício
+ * de associado, também sai do caminho público, para a subpasta
+ * uploads/ibdmar-privado/livros/ (seção 6; o download é
+ * ibdmar_livro_pdf_download(), em inc/associado.php). Comprovante fica sempre
+ * direto em uploads/ibdmar-privado/, nunca numa subpasta: é isso que deixa
+ * ibdmar_comprovante_eh_comprovante() separar um do outro pelo lugar do
+ * arquivo.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -54,6 +67,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Pasta dentro de wp-content/uploads/ onde os comprovantes ficam. */
 const IBDMAR_COMPROVANTE_SUBDIR = 'ibdmar-privado';
+
+/**
+ * Subpasta de IBDMAR_COMPROVANTE_SUBDIR para o PDF dos livros (2026-10-21).
+ * Ver "OUTROS ARQUIVOS PRIVADOS" no topo do arquivo.
+ */
+const IBDMAR_PRIVADO_SUBDIR_LIVROS = 'livros';
 
 /* =========================================================================
  * 1. ENVIO — pasta privada e nome imprevisível
@@ -194,15 +213,28 @@ function ibdmar_comprovante_preparar_pasta() {
 		return;
 	}
 
-	$ibdmar_pasta = $ibdmar_uploads['path'];
+	ibdmar_privado_preparar_pasta( $ibdmar_uploads['path'] );
+}
 
-	if ( ! file_exists( $ibdmar_pasta ) && ! wp_mkdir_p( $ibdmar_pasta ) ) {
-		return;
+/**
+ * O trabalho de ibdmar_comprovante_preparar_pasta(), para uma pasta dada pelo
+ * caminho completo (2026-10-21): serve também à subpasta dos livros e à
+ * mudança de arquivos já enviados (seção 6), que não passam pelo filtro
+ * upload_dir. A subpasta ganha os mesmos dois arquivos: o .htaccess da pasta
+ * de cima já vale para ela no Apache e no LiteSpeed, mas a proteção não deve
+ * depender de ninguém ter apagado ou editado aquele.
+ *
+ * @param string $ibdmar_pasta Caminho completo da pasta.
+ * @return bool true se a pasta existe no fim.
+ */
+function ibdmar_privado_preparar_pasta( $ibdmar_pasta ) {
+	if ( ! $ibdmar_pasta || ( ! file_exists( $ibdmar_pasta ) && ! wp_mkdir_p( $ibdmar_pasta ) ) ) {
+		return false;
 	}
 
 	$ibdmar_regras = "# Gerado pelo tema IBDMAR — ver inc/comprovante.php.\n"
-		. "# Nada nesta pasta pode ser baixado direto: os comprovantes saem\n"
-		. "# só pelo PHP, que confere quem está pedindo.\n"
+		. "# Nada nesta pasta pode ser baixado direto: os arquivos (comprovantes,\n"
+		. "# PDF dos livros) saem só pelo PHP, que confere quem está pedindo.\n"
 		. "<IfModule mod_authz_core.c>\n"
 		. "\tRequire all denied\n"
 		. "</IfModule>\n"
@@ -222,6 +254,8 @@ function ibdmar_comprovante_preparar_pasta() {
 	if ( ! file_exists( $ibdmar_index ) ) {
 		file_put_contents( $ibdmar_index, "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- idem.
 	}
+
+	return is_dir( $ibdmar_pasta );
 }
 
 /* =========================================================================
@@ -399,9 +433,17 @@ function ibdmar_comprovante_nao_encontrado() {
  * O anexo é (ou foi) o comprovante de um associado? Basta um destes:
  *
  *   - pertence a um post 'associado' (post_parent);
- *   - o arquivo está na pasta privada;
+ *   - o arquivo está direto na pasta privada (não numa subpasta dela);
  *   - é o valor do campo 'comprovante' de algum associado (um arquivo
  *     escolhido da biblioteca pode ter outro pai, ou nenhum).
+ *
+ * "Direto na pasta privada" desde 2026-10-21: o PDF dos livros também fica
+ * nela, na subpasta livros/, e não é comprovante. O download dos livros
+ * (ibdmar_livro_pdf_download(), em inc/associado.php) recusa todo anexo que
+ * esta função diz ser comprovante; com a pasta inteira contando, recusaria
+ * todos os livros.
+ *
+ * Para "é um arquivo privado, de qualquer tipo", ver ibdmar_anexo_privado().
  *
  * @param int $anexo_id ID do anexo.
  * @return bool
@@ -426,22 +468,83 @@ function ibdmar_comprovante_eh_comprovante( $anexo_id ) {
 }
 
 /**
- * O arquivo do anexo está em uploads/ibdmar-privado/?
+ * O arquivo do anexo está direto em uploads/ibdmar-privado/, onde só ficam
+ * comprovantes? Arquivo de uma subpasta (o PDF dos livros, em livros/) não
+ * conta desde 2026-10-21; para ele, ibdmar_anexo_na_pasta_privada().
  *
  * @param int $anexo_id ID do anexo.
  * @return bool
  */
 function ibdmar_comprovante_na_pasta_privada( $anexo_id ) {
 	$ibdmar_arquivo = get_attached_file( (int) $anexo_id, true );
-	$ibdmar_uploads = wp_upload_dir( null, false );
+	$ibdmar_pasta   = ibdmar_privado_pasta();
 
-	if ( ! $ibdmar_arquivo || empty( $ibdmar_uploads['basedir'] ) ) {
+	if ( ! $ibdmar_arquivo || '' === $ibdmar_pasta ) {
 		return false;
 	}
 
-	$ibdmar_pasta = trailingslashit( wp_normalize_path( $ibdmar_uploads['basedir'] ) ) . IBDMAR_COMPROVANTE_SUBDIR . '/';
+	return wp_normalize_path( dirname( $ibdmar_arquivo ) ) === wp_normalize_path( $ibdmar_pasta );
+}
 
-	return 0 === strpos( wp_normalize_path( $ibdmar_arquivo ), $ibdmar_pasta );
+/**
+ * O arquivo do anexo está em qualquer lugar de uploads/ibdmar-privado/
+ * (subpastas incluídas)? 2026-10-21.
+ *
+ * @param int $anexo_id ID do anexo.
+ * @return bool
+ */
+function ibdmar_anexo_na_pasta_privada( $anexo_id ) {
+	$ibdmar_arquivo = get_attached_file( (int) $anexo_id, true );
+	$ibdmar_pasta   = ibdmar_privado_pasta();
+
+	if ( ! $ibdmar_arquivo || '' === $ibdmar_pasta ) {
+		return false;
+	}
+
+	return 0 === strpos( wp_normalize_path( $ibdmar_arquivo ), trailingslashit( wp_normalize_path( $ibdmar_pasta ) ) );
+}
+
+/**
+ * O anexo é um arquivo privado: um comprovante
+ * (ibdmar_comprovante_eh_comprovante()) ou qualquer arquivo da pasta privada,
+ * como o PDF de um livro (2026-10-21).
+ *
+ * É o que vale para a página de anexo, o redirect para ela, o oEmbed e a API
+ * de Mídia (abaixo). Antes de 2026-10-21 essas checagens usavam
+ * ibdmar_comprovante_eh_comprovante(), que contava a pasta privada inteira;
+ * ela passou a contar só a pasta de cima, e estas continuam valendo para o
+ * PDF dos livros: a página de anexo dele mandaria (redirect_canonical(),
+ * publicação é tipo público) para o endereço do arquivo, com o prefixo
+ * aleatório que é a terceira camada da proteção.
+ *
+ * @param int $anexo_id ID do anexo.
+ * @return bool
+ */
+function ibdmar_anexo_privado( $anexo_id ) {
+	return ibdmar_comprovante_eh_comprovante( $anexo_id ) || ibdmar_anexo_na_pasta_privada( $anexo_id );
+}
+
+/**
+ * Caminho completo de uploads/ibdmar-privado/ (ou de uma subpasta dela), sem
+ * barra no fim. '' se a pasta de uploads não estiver configurada.
+ *
+ * O basedir não muda com o desvio do envio (ibdmar_comprovante_upload_dir()
+ * só troca subdir, path e url), então esta função dá o mesmo resultado com o
+ * desvio ligado ou não.
+ *
+ * @param string $subpasta Subpasta (ex.: IBDMAR_PRIVADO_SUBDIR_LIVROS), ou ''.
+ * @return string
+ */
+function ibdmar_privado_pasta( $subpasta = '' ) {
+	$ibdmar_uploads = wp_upload_dir( null, false );
+
+	if ( empty( $ibdmar_uploads['basedir'] ) || ! empty( $ibdmar_uploads['error'] ) ) {
+		return '';
+	}
+
+	$subpasta = trim( (string) $subpasta, '/' );
+
+	return untrailingslashit( $ibdmar_uploads['basedir'] ) . '/' . IBDMAR_COMPROVANTE_SUBDIR . ( '' !== $subpasta ? '/' . $subpasta : '' );
 }
 
 /**
@@ -496,6 +599,11 @@ function ibdmar_comprovante_associados_com_anexo( $anexo_id, $exceto = 0 ) {
  * a equipe baixa o comprovante pelo painel. Os endereços que chegariam aqui
  * por redirect (/?p=N, /?page_id=N) são tratados logo abaixo.
  *
+ * Desde 2026-10-21 vale para todo arquivo privado (ibdmar_anexo_privado()),
+ * não só comprovante: o PDF dos livros também mora na pasta privada, e a
+ * página de anexo dele, que é filho de uma publicação (tipo público),
+ * redirecionaria para o endereço do arquivo.
+ *
  * A checagem é "página de um post só, e esse post é um anexo", e não
  * is_attachment(): com ?post_type=attachment&name=<slug> (ou &p=N) o
  * WordPress acha o anexo como um post comum e só marca is_attachment()
@@ -511,7 +619,7 @@ function ibdmar_comprovante_sem_pagina_de_anexo() {
 
 	$ibdmar_anexo = get_queried_object();
 
-	if ( ! $ibdmar_anexo instanceof WP_Post || 'attachment' !== $ibdmar_anexo->post_type || ! ibdmar_comprovante_eh_comprovante( $ibdmar_anexo->ID ) ) {
+	if ( ! $ibdmar_anexo instanceof WP_Post || 'attachment' !== $ibdmar_anexo->post_type || ! ibdmar_anexo_privado( $ibdmar_anexo->ID ) ) {
 		return;
 	}
 
@@ -558,7 +666,8 @@ function ibdmar_comprovante_sem_redirect_para_anexo( $redirect_url ) {
 	// Os mesmos três parâmetros que redirect_canonical() olha no 404.
 	$ibdmar_id = max( (int) get_query_var( 'p' ), (int) get_query_var( 'page_id' ), (int) get_query_var( 'attachment_id' ) );
 
-	if ( $ibdmar_id && ibdmar_comprovante_eh_comprovante( $ibdmar_id ) ) {
+	// Todo arquivo privado, como a página de anexo acima (2026-10-21).
+	if ( $ibdmar_id && ibdmar_anexo_privado( $ibdmar_id ) ) {
 		return false;
 	}
 
@@ -579,7 +688,8 @@ function ibdmar_comprovante_sem_redirect_para_anexo( $redirect_url ) {
  */
 add_filter( 'oembed_request_post_id', 'ibdmar_comprovante_sem_oembed' );
 function ibdmar_comprovante_sem_oembed( $post_id ) {
-	if ( $post_id && ibdmar_comprovante_eh_comprovante( $post_id ) ) {
+	// Todo arquivo privado, como a página de anexo (2026-10-21).
+	if ( $post_id && ibdmar_anexo_privado( $post_id ) ) {
 		return 0;
 	}
 
@@ -598,11 +708,11 @@ function ibdmar_comprovante_sem_oembed( $post_id ) {
  * segunda camada, para Colaborador e Autor, que usam o wp-admin mas não o
  * painel, e para o caso de a primeira mudar um dia.
  *
- * Na lista ('rest_attachment_query') saem da consulta os mesmos três casos
- * de ibdmar_comprovante_eh_comprovante(): anexo de um 'associado', arquivo na
- * pasta privada e anexo apontado pelo campo 'comprovante'. No item
- * (/media/<id>, e o _embed de outras rotas) a resposta é a mesma de um ID que
- * não existe.
+ * Na lista ('rest_attachment_query') saem da consulta os casos de
+ * ibdmar_anexo_privado(): anexo de um 'associado', arquivo em qualquer lugar
+ * da pasta privada (o PDF dos livros incluído, desde 2026-10-21, em
+ * livros/) e anexo apontado pelo campo 'comprovante'. No item (/media/<id>,
+ * e o _embed de outras rotas) a resposta é a mesma de um ID que não existe.
  *
  * @param array $args Argumentos da consulta de anexos.
  * @return array
@@ -663,6 +773,8 @@ function ibdmar_comprovante_fora_da_api( $args ) {
  * Segunda metade de ibdmar_comprovante_fora_da_api(): um comprovante pedido
  * pelo ID (ou embutido em outra resposta) vira "ID inválido", com o mesmo
  * código e o mesmo texto que o WordPress usa para um ID que não existe.
+ * Desde 2026-10-21 vale para todo arquivo privado (ibdmar_anexo_privado()),
+ * como a lista.
  *
  * @param WP_REST_Response $resposta Resposta do anexo.
  * @param WP_Post          $anexo    Anexo.
@@ -670,7 +782,7 @@ function ibdmar_comprovante_fora_da_api( $args ) {
  */
 add_filter( 'rest_prepare_attachment', 'ibdmar_comprovante_fora_da_api_item', 10, 2 );
 function ibdmar_comprovante_fora_da_api_item( $resposta, $anexo ) {
-	if ( ! $anexo instanceof WP_Post || ibdmar_pode_usar_painel() || ! ibdmar_comprovante_eh_comprovante( $anexo->ID ) ) {
+	if ( ! $anexo instanceof WP_Post || ibdmar_pode_usar_painel() || ! ibdmar_anexo_privado( $anexo->ID ) ) {
 		return $resposta;
 	}
 
@@ -805,4 +917,562 @@ function ibdmar_comprovante_apagar_com_associado( $post_id ) {
 	foreach ( array_unique( array_filter( $ibdmar_anexos ) ) as $ibdmar_anexo_id ) {
 		ibdmar_comprovante_descartar( $ibdmar_anexo_id, $post_id );
 	}
+}
+
+/* =========================================================================
+ * 6. ARQUIVO JÁ ENVIADO QUE PASSA A SER PRIVADO (2026-10-21)
+ * ========================================================================= */
+
+/**
+ * Move para a pasta privada um anexo que já está na Mídia, fora dela.
+ *
+ * A seção 1 desvia o arquivo na hora do envio; esta move um que já foi
+ * gravado no caminho público (uploads/AAAA/MM/): o PDF de um livro, que o
+ * painel envia pelo caminho normal e só depois grava no campo 'arquivo_pdf'
+ * (ver ibdmar_livro_pdf_para_privado(), em inc/associado.php), e os
+ * comprovantes enviados antes de 2026-10-02 (comando da seção 7).
+ *
+ * O anexo continua o mesmo (mesmo ID, mesmo post_parent, mesmo campo que o
+ * aponta); mudam o arquivo no disco e o caminho gravado nele:
+ *
+ *   - o arquivo e os tamanhos gerados a partir dele (a miniatura de um PDF,
+ *     as versões menores de uma imagem, a original de uma imagem reduzida e
+ *     as cópias de uma imagem editada) vão juntos para a pasta privada, com
+ *     o mesmo prefixo aleatório de ibdmar_comprovante_nome_aleatorio() —
+ *     a terceira camada da proteção vale também para o que é movido;
+ *   - _wp_attached_file e os metadados passam a apontar para lá, então
+ *     get_attached_file() (que os downloads usam) acha o arquivo no lugar
+ *     novo;
+ *   - outro anexo que aponte para o mesmo arquivo (a cópia que o Polylang
+ *     cria para cada idioma quando a tradução da Mídia está ligada) é
+ *     atualizado junto, senão ficaria apontando para um arquivo que não
+ *     existe mais.
+ *
+ * O guid do anexo fica como está: o WordPress não o usa para achar o
+ * arquivo, e a regra dele é nunca mudar o guid.
+ *
+ * Se um dos arquivos não puder ser movido, os já movidos voltam para o
+ * lugar e nada é gravado no banco.
+ *
+ * @param int    $anexo_id ID do anexo.
+ * @param string $subpasta Subpasta da pasta privada: '' para comprovante,
+ *                         IBDMAR_PRIVADO_SUBDIR_LIVROS para o PDF de livro.
+ * @return array|WP_Error array( 'de' => caminho antigo, 'para' => caminho
+ *                        novo (relativos a uploads/), 'movido' => bool,
+ *                        'irmaos' => IDs dos outros anexos atualizados ).
+ */
+function ibdmar_mover_anexo_para_privado( $anexo_id, $subpasta = '' ) {
+	global $wpdb;
+
+	$anexo_id = (int) $anexo_id;
+	$subpasta = trim( (string) $subpasta, '/' );
+
+	if ( ! $anexo_id || 'attachment' !== get_post_type( $anexo_id ) ) {
+		return new WP_Error( 'ibdmar_privado_nao_anexo', 'não é um anexo da Mídia' );
+	}
+
+	// Só nomes simples: o valor vira parte de um caminho no disco.
+	if ( '' !== $subpasta && ! preg_match( '/^[a-z0-9-]+$/', $subpasta ) ) {
+		return new WP_Error( 'ibdmar_privado_subpasta', 'subpasta inválida' );
+	}
+
+	$ibdmar_relativo = (string) get_post_meta( $anexo_id, '_wp_attached_file', true );
+	$ibdmar_origem   = get_attached_file( $anexo_id, true );
+	$ibdmar_destino  = ibdmar_privado_pasta( $subpasta );
+
+	if ( '' === $ibdmar_relativo || ! $ibdmar_origem ) {
+		return new WP_Error( 'ibdmar_privado_sem_caminho', 'o anexo não tem arquivo gravado (_wp_attached_file)' );
+	}
+	if ( '' === $ibdmar_destino ) {
+		return new WP_Error( 'ibdmar_privado_sem_uploads', 'pasta de uploads indisponível' );
+	}
+
+	$ibdmar_pasta_origem = dirname( $ibdmar_origem );
+
+	if ( wp_normalize_path( $ibdmar_pasta_origem ) === wp_normalize_path( $ibdmar_destino ) ) {
+		return array(
+			'de'     => $ibdmar_relativo,
+			'para'   => $ibdmar_relativo,
+			'movido' => false,
+			'irmaos' => array(),
+		);
+	}
+
+	if ( ! file_exists( $ibdmar_origem ) ) {
+		return new WP_Error( 'ibdmar_privado_sem_arquivo', 'o arquivo não existe no disco: ' . $ibdmar_relativo );
+	}
+
+	// A pasta de cima sempre, com o .htaccess dela, e a subpasta se houver.
+	if ( ! ibdmar_privado_preparar_pasta( ibdmar_privado_pasta() ) || ( '' !== $subpasta && ! ibdmar_privado_preparar_pasta( $ibdmar_destino ) ) || ! wp_is_writable( $ibdmar_destino ) ) {
+		return new WP_Error( 'ibdmar_privado_pasta', 'não foi possível criar ou gravar na pasta privada: ' . $ibdmar_destino );
+	}
+
+	$ibdmar_prefixo = wp_generate_password( 16, false );
+	$ibdmar_nomes   = array(); // nome antigo => nome novo, para não mover duas vezes o mesmo arquivo.
+	$ibdmar_mover   = array(); // caminho antigo => caminho novo.
+
+	$ibdmar_novo_nome = function ( $nome ) use ( &$ibdmar_nomes, &$ibdmar_mover, $ibdmar_prefixo, $ibdmar_pasta_origem, $ibdmar_destino ) {
+		$nome = wp_basename( (string) $nome );
+		if ( '' === $nome ) {
+			return $nome;
+		}
+		if ( isset( $ibdmar_nomes[ $nome ] ) ) {
+			return $ibdmar_nomes[ $nome ];
+		}
+		// Tamanho que já não está no disco: o nome fica, não há o que mover.
+		if ( ! file_exists( $ibdmar_pasta_origem . '/' . $nome ) ) {
+			return $nome;
+		}
+		// wp_unique_filename() só se o nome já existir (com o prefixo
+		// aleatório, praticamente nunca): sem isso, ela põe "-1" em todo
+		// nome que termina como um tamanho de imagem ("-150x150").
+		$novo = $ibdmar_prefixo . '-' . $nome;
+		if ( file_exists( $ibdmar_destino . '/' . $novo ) ) {
+			$novo = wp_unique_filename( $ibdmar_destino, $novo );
+		}
+
+		$ibdmar_nomes[ $nome ] = $novo;
+
+		$ibdmar_mover[ $ibdmar_pasta_origem . '/' . $nome ] = $ibdmar_destino . '/' . $novo;
+
+		return $novo;
+	};
+
+	$ibdmar_nome_principal = $ibdmar_novo_nome( wp_basename( $ibdmar_origem ) );
+
+	$ibdmar_meta = wp_get_attachment_metadata( $anexo_id, true );
+	if ( is_array( $ibdmar_meta ) ) {
+		if ( ! empty( $ibdmar_meta['sizes'] ) && is_array( $ibdmar_meta['sizes'] ) ) {
+			foreach ( $ibdmar_meta['sizes'] as $ibdmar_tamanho => $ibdmar_dados ) {
+				if ( ! empty( $ibdmar_dados['file'] ) ) {
+					$ibdmar_meta['sizes'][ $ibdmar_tamanho ]['file'] = $ibdmar_novo_nome( $ibdmar_dados['file'] );
+				}
+			}
+		}
+		if ( ! empty( $ibdmar_meta['original_image'] ) ) {
+			$ibdmar_meta['original_image'] = $ibdmar_novo_nome( $ibdmar_meta['original_image'] );
+		}
+	}
+
+	$ibdmar_backup = get_post_meta( $anexo_id, '_wp_attachment_backup_sizes', true );
+	if ( is_array( $ibdmar_backup ) ) {
+		foreach ( $ibdmar_backup as $ibdmar_tamanho => $ibdmar_dados ) {
+			if ( is_array( $ibdmar_dados ) && ! empty( $ibdmar_dados['file'] ) ) {
+				$ibdmar_backup[ $ibdmar_tamanho ]['file'] = $ibdmar_novo_nome( $ibdmar_dados['file'] );
+			}
+		}
+	}
+
+	$ibdmar_movidos = array();
+	foreach ( $ibdmar_mover as $ibdmar_de => $ibdmar_para ) {
+		if ( ! ibdmar_privado_mover_arquivo( $ibdmar_de, $ibdmar_para ) ) {
+			foreach ( $ibdmar_movidos as $ibdmar_voltar_de => $ibdmar_voltar_para ) {
+				ibdmar_privado_mover_arquivo( $ibdmar_voltar_para, $ibdmar_voltar_de );
+			}
+			return new WP_Error( 'ibdmar_privado_mover', 'não foi possível mover ' . wp_basename( $ibdmar_de ) . ' (nada foi alterado)' );
+		}
+		$ibdmar_movidos[ $ibdmar_de ] = $ibdmar_para;
+	}
+
+	update_attached_file( $anexo_id, $ibdmar_destino . '/' . $ibdmar_nome_principal );
+	$ibdmar_novo_relativo = (string) get_post_meta( $anexo_id, '_wp_attached_file', true );
+
+	if ( is_array( $ibdmar_meta ) ) {
+		// Imagens guardam o caminho também nos metadados.
+		if ( isset( $ibdmar_meta['file'] ) ) {
+			$ibdmar_meta['file'] = $ibdmar_novo_relativo;
+		}
+		wp_update_attachment_metadata( $anexo_id, $ibdmar_meta );
+	}
+	if ( is_array( $ibdmar_backup ) ) {
+		update_post_meta( $anexo_id, '_wp_attachment_backup_sizes', $ibdmar_backup );
+	}
+
+	// Outros anexos do mesmo arquivo (cópias do Polylang por idioma).
+	$ibdmar_irmaos = array_map(
+		'intval',
+		$wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value = %s AND post_id <> %d", $ibdmar_relativo, $anexo_id ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- só ao mover um arquivo (painel ou comando).
+	);
+	foreach ( $ibdmar_irmaos as $ibdmar_irmao ) {
+		update_post_meta( $ibdmar_irmao, '_wp_attached_file', $ibdmar_novo_relativo );
+		if ( is_array( $ibdmar_meta ) ) {
+			update_post_meta( $ibdmar_irmao, '_wp_attachment_metadata', $ibdmar_meta );
+		}
+		clean_post_cache( $ibdmar_irmao );
+	}
+
+	clean_post_cache( $anexo_id );
+
+	return array(
+		'de'     => $ibdmar_relativo,
+		'para'   => $ibdmar_novo_relativo,
+		'movido' => true,
+		'irmaos' => $ibdmar_irmaos,
+	);
+}
+
+/**
+ * Move um arquivo no disco. rename() não atravessa sistemas de arquivos
+ * diferentes; nesse caso, copia e apaga o original.
+ *
+ * @param string $de   Caminho atual.
+ * @param string $para Caminho novo.
+ * @return bool
+ */
+function ibdmar_privado_mover_arquivo( $de, $para ) {
+	if ( @rename( $de, $para ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.rename_rename -- a falha é tratada logo abaixo.
+		return true;
+	}
+
+	if ( @copy( $de, $para ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- idem.
+		if ( @unlink( $de ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.unlink_unlink -- idem.
+			return true;
+		}
+		// Sem apagar o original, a cópia não fica: o arquivo continuaria
+		// público e o banco apontaria para a cópia.
+		@unlink( $para ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.unlink_unlink -- idem.
+	}
+
+	return false;
+}
+
+/**
+ * Posts que linkam o arquivo direto no conteúdo (pelo caminho relativo a
+ * uploads/). Esses links param de abrir quando o arquivo vai para a pasta
+ * privada; o comando da seção 7 avisa quais são.
+ *
+ * @param string $relativo Caminho relativo a uploads/ (_wp_attached_file).
+ * @return int[] IDs dos posts.
+ */
+function ibdmar_privado_posts_que_linkam( $relativo ) {
+	global $wpdb;
+
+	if ( '' === (string) $relativo ) {
+		return array();
+	}
+
+	return array_map(
+		'intval',
+		$wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision', 'attachment') AND post_status <> 'auto-draft' AND post_content LIKE %s", '%' . $wpdb->esc_like( '/uploads/' . $relativo ) . '%' ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- só no comando da seção 7.
+	);
+}
+
+/* =========================================================================
+ * 7. WP-CLI — arquivos que já estavam no caminho público (2026-10-21)
+ * ========================================================================= */
+
+/*
+ *   wp ibdmar privado mover-pdfs-livros [--executar]
+ *   wp ibdmar privado mover-comprovantes-antigos [--executar]
+ *
+ * Sem --executar, só listam o que moveriam. Podem rodar quantas vezes for
+ * preciso: o que já está na pasta privada é pulado. No homolog rodam pelo
+ * workflow "Manutenção homolog" (.github/workflows/manutencao-homolog.yml),
+ * comandos privado-mover-pdfs-livros e privado-mover-comprovantes.
+ *
+ * Moram aqui, no tema, e não no mu-plugin com os outros `wp ibdmar`, porque
+ * dependem das funções deste arquivo. O WP-CLI carrega o tema por padrão;
+ * com --skip-themes eles não aparecem.
+ */
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	WP_CLI::add_command(
+		'ibdmar privado mover-pdfs-livros',
+		'ibdmar_cli_privado_mover_pdfs_livros',
+		array(
+			'shortdesc' => 'Move para uploads/ibdmar-privado/livros/ o PDF dos livros (campo arquivo_pdf das publicações) que ainda está no caminho público.',
+			'synopsis'  => array(
+				array(
+					'type'        => 'flag',
+					'name'        => 'executar',
+					'optional'    => true,
+					'description' => 'Move de verdade. Sem esta flag, só mostra o que moveria.',
+				),
+			),
+		)
+	);
+
+	WP_CLI::add_command(
+		'ibdmar privado mover-comprovantes-antigos',
+		'ibdmar_cli_privado_mover_comprovantes_antigos',
+		array(
+			'shortdesc' => 'Move para uploads/ibdmar-privado/ os comprovantes de associado enviados antes da pasta privada (2026-10-02), que ainda estão no caminho público.',
+			'synopsis'  => array(
+				array(
+					'type'        => 'flag',
+					'name'        => 'executar',
+					'optional'    => true,
+					'description' => 'Move de verdade. Sem esta flag, só mostra o que moveria.',
+				),
+			),
+		)
+	);
+}
+
+/**
+ * Posts de um tipo em qualquer status e idioma (lixeira inclusive): um livro
+ * ou cadastro na lixeira ainda aponta para o arquivo, e pode voltar.
+ *
+ * @param string $tipo Tipo de post.
+ * @return int[]
+ */
+function ibdmar_cli_privado_ids_do_tipo( $tipo ) {
+	return array_map(
+		'intval',
+		get_posts(
+			array(
+				'post_type'      => $tipo,
+				'post_status'    => array_values( get_post_stati() ),
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'lang'           => '',
+				'no_found_rows'  => true,
+			)
+		)
+	);
+}
+
+/**
+ * "#12 (pt, publish) Título" para a listagem dos comandos.
+ *
+ * @param int $post_id Post.
+ * @return string
+ */
+function ibdmar_cli_privado_rotulo( $post_id ) {
+	$idioma = function_exists( 'pll_get_post_language' ) ? (string) pll_get_post_language( $post_id ) : '';
+
+	return sprintf(
+		'#%d (%s%s) "%s"',
+		$post_id,
+		'' !== $idioma ? $idioma . ', ' : '',
+		get_post_status( $post_id ),
+		mb_strimwidth( html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ), 0, 60, '…', 'UTF-8' )
+	);
+}
+
+/**
+ * Parte comum dos dois comandos: lista, e com --executar move, cada anexo.
+ *
+ * @param array    $candidatos ID do anexo => lista de textos "de quem é".
+ * @param string   $subpasta   Subpasta de destino.
+ * @param bool     $executar   Mover de verdade.
+ * @param callable $pular      Recebe o ID do anexo; devolve '' ou o motivo
+ *                             para não mover.
+ * @param callable $depois     Opcional: roda depois de mover cada anexo
+ *                             (recebe o ID).
+ */
+function ibdmar_cli_privado_mover( $candidatos, $subpasta, $executar, $pular, $depois = null ) {
+	WP_CLI::log(
+		$executar
+			? '== EXECUTANDO — move os arquivos =='
+			: '== SIMULAÇÃO — nada é movido (use --executar pra valer) =='
+	);
+	WP_CLI::log( 'Destino: ' . _wp_relative_upload_path( ibdmar_privado_pasta( $subpasta ) ) . '/' );
+	WP_CLI::log( '' );
+
+	$movidos     = 0;
+	$ja_na_pasta = 0;
+	$pulados     = 0;
+	$falharam    = 0;
+
+	ksort( $candidatos );
+
+	foreach ( $candidatos as $anexo_id => $donos ) {
+		$relativo = (string) get_post_meta( $anexo_id, '_wp_attached_file', true );
+		$titulo   = sprintf( '#%d %s', $anexo_id, '' !== $relativo ? $relativo : '(sem arquivo gravado)' );
+		$de_quem  = $donos ? ' — ' . implode( '; ', array_unique( $donos ) ) : '';
+
+		if ( 'attachment' !== get_post_type( $anexo_id ) ) {
+			WP_CLI::warning( sprintf( '#%d não é um anexo da Mídia%s; pulado.', $anexo_id, $de_quem ) );
+			$pulados++;
+			continue;
+		}
+
+		if ( wp_normalize_path( dirname( (string) get_attached_file( $anexo_id, true ) ) ) === wp_normalize_path( ibdmar_privado_pasta( $subpasta ) ) ) {
+			$ja_na_pasta++;
+			continue;
+		}
+
+		$motivo = call_user_func( $pular, $anexo_id );
+		if ( '' !== $motivo ) {
+			WP_CLI::warning( sprintf( '%s: %s%s; pulado.', $titulo, $motivo, $de_quem ) );
+			$pulados++;
+			continue;
+		}
+
+		if ( ! file_exists( (string) get_attached_file( $anexo_id, true ) ) ) {
+			WP_CLI::warning( sprintf( '%s: o arquivo não existe no disco%s; pulado.', $titulo, $de_quem ) );
+			$pulados++;
+			continue;
+		}
+
+		WP_CLI::log( $titulo . $de_quem );
+
+		foreach ( ibdmar_privado_posts_que_linkam( $relativo ) as $post_id ) {
+			WP_CLI::log( '    atenção: linkado direto no conteúdo de ' . ibdmar_cli_privado_rotulo( $post_id ) . ' — esse link vai parar de abrir.' );
+		}
+
+		if ( ! $executar ) {
+			$movidos++;
+			continue;
+		}
+
+		$resultado = ibdmar_mover_anexo_para_privado( $anexo_id, $subpasta );
+		if ( is_wp_error( $resultado ) ) {
+			WP_CLI::warning( sprintf( '%s: %s.', $titulo, $resultado->get_error_message() ) );
+			$falharam++;
+			continue;
+		}
+
+		WP_CLI::log( '    -> ' . $resultado['para'] . ( $resultado['irmaos'] ? ' (e os anexos #' . implode( ', #', $resultado['irmaos'] ) . ', do mesmo arquivo)' : '' ) );
+
+		if ( $depois ) {
+			call_user_func( $depois, $anexo_id );
+		}
+		$movidos++;
+	}
+
+	WP_CLI::log( '' );
+	WP_CLI::log( sprintf( '%d arquivo(s) já na pasta privada.', $ja_na_pasta ) );
+	if ( $pulados ) {
+		WP_CLI::log( sprintf( '%d pulado(s) (avisos acima).', $pulados ) );
+	}
+
+	if ( ! $executar ) {
+		WP_CLI::log( sprintf( 'SIMULAÇÃO: %d arquivo(s) seriam movidos. Rode de novo com --executar para mover.', $movidos ) );
+		return;
+	}
+
+	if ( $falharam ) {
+		WP_CLI::error( sprintf( '%d arquivo(s) movido(s), %d falharam (avisos acima). Os que falharam ficaram onde estavam.', $movidos, $falharam ) );
+	}
+
+	WP_CLI::success( sprintf( '%d arquivo(s) movido(s).', $movidos ) );
+}
+
+/**
+ * `wp ibdmar privado mover-pdfs-livros`: o PDF de cada publicação (campo
+ * 'arquivo_pdf', em qualquer idioma e status) e os PDFs anexados a uma
+ * publicação (post_parent) — estes são as versões antigas que o painel
+ * deixou na Mídia ao trocar o PDF de um livro, e também são o livro. Vão
+ * para uploads/ibdmar-privado/livros/.
+ *
+ * Fica onde está, com aviso, o anexo que ibdmar_livro_pdf_motivo_para_nao_mover()
+ * (inc/associado.php) recusa: comprovante, arquivo que não é PDF, ou PDF que
+ * também é de outro tipo de post (a portaria, que tem um campo com o mesmo
+ * nome e é pública). Campo que guarda a URL do arquivo em vez do ID do anexo
+ * passa a guardar o ID, senão o download deixaria de achar o arquivo pelo
+ * endereço antigo.
+ */
+function ibdmar_cli_privado_mover_pdfs_livros( $args, $assoc_args ) {
+	$executar = (bool) WP_CLI\Utils\get_flag_value( $assoc_args, 'executar', false );
+
+	$candidatos  = array();
+	$campos_url  = array(); // ID do anexo => publicações cujo campo guarda a URL.
+	$publicacoes = ibdmar_cli_privado_ids_do_tipo( 'publicacao' );
+
+	foreach ( $publicacoes as $post_id ) {
+		$valor = get_post_meta( $post_id, 'arquivo_pdf', true );
+		if ( '' === $valor || null === $valor || false === $valor ) {
+			continue;
+		}
+
+		$anexo_id = ibdmar_livro_pdf_anexo_do_valor( $valor );
+		if ( ! $anexo_id ) {
+			WP_CLI::warning( sprintf( 'Livro %s: o campo arquivo_pdf (%s) não aponta para um anexo da Mídia; nada a mover.', ibdmar_cli_privado_rotulo( $post_id ), is_scalar( $valor ) ? (string) $valor : gettype( $valor ) ) );
+			continue;
+		}
+
+		$candidatos[ $anexo_id ][] = 'PDF de ' . ibdmar_cli_privado_rotulo( $post_id );
+		if ( ! is_numeric( $valor ) ) {
+			$campos_url[ $anexo_id ][] = $post_id;
+		}
+	}
+
+	if ( $publicacoes ) {
+		$filhos = get_posts(
+			array(
+				'post_type'       => 'attachment',
+				'post_status'     => 'any',
+				'post_mime_type'  => 'application/pdf',
+				'post_parent__in' => $publicacoes,
+				'posts_per_page'  => -1,
+				'fields'          => 'ids',
+				'lang'            => '',
+				'no_found_rows'   => true,
+			)
+		);
+		foreach ( $filhos as $anexo_id ) {
+			$candidatos[ (int) $anexo_id ][] = 'anexado a ' . ibdmar_cli_privado_rotulo( (int) wp_get_post_parent_id( $anexo_id ) );
+		}
+	}
+
+	WP_CLI::log( sprintf( '%d publicação(ões) lidas, %d PDF(s) encontrados.', count( $publicacoes ), count( $candidatos ) ) );
+
+	ibdmar_cli_privado_mover(
+		$candidatos,
+		IBDMAR_PRIVADO_SUBDIR_LIVROS,
+		$executar,
+		'ibdmar_livro_pdf_motivo_para_nao_mover',
+		function ( $anexo_id ) use ( $campos_url ) {
+			if ( empty( $campos_url[ $anexo_id ] ) ) {
+				return;
+			}
+			foreach ( $campos_url[ $anexo_id ] as $post_id ) {
+				update_post_meta( $post_id, 'arquivo_pdf', (string) $anexo_id );
+				WP_CLI::log( sprintf( '    campo arquivo_pdf de #%d: a URL antiga virou o ID do anexo (%d).', $post_id, $anexo_id ) );
+			}
+		}
+	);
+}
+
+/**
+ * `wp ibdmar privado mover-comprovantes-antigos`: os comprovantes, pelos
+ * mesmos critérios de ibdmar_comprovante_eh_comprovante() — anexo de um
+ * 'associado' (post_parent) ou apontado pelo campo 'comprovante' de um, em
+ * qualquer status —, que ainda não estão direto em uploads/ibdmar-privado/.
+ * São os enviados antes de 2026-10-02 (ver "ATENÇÃO, DADOS ANTIGOS" no topo
+ * do arquivo).
+ */
+function ibdmar_cli_privado_mover_comprovantes_antigos( $args, $assoc_args ) {
+	$executar = (bool) WP_CLI\Utils\get_flag_value( $assoc_args, 'executar', false );
+
+	$candidatos = array();
+	$associados = ibdmar_cli_privado_ids_do_tipo( 'associado' );
+
+	foreach ( $associados as $associado_id ) {
+		$anexo_id = (int) get_post_meta( $associado_id, 'comprovante', true );
+		if ( $anexo_id ) {
+			$candidatos[ $anexo_id ][] = 'comprovante de ' . ibdmar_cli_privado_rotulo( $associado_id );
+		}
+	}
+
+	if ( $associados ) {
+		$filhos = get_posts(
+			array(
+				'post_type'       => 'attachment',
+				'post_status'     => 'any',
+				'post_parent__in' => $associados,
+				'posts_per_page'  => -1,
+				'fields'          => 'ids',
+				'lang'            => '',
+				'no_found_rows'   => true,
+			)
+		);
+		foreach ( $filhos as $anexo_id ) {
+			$candidatos[ (int) $anexo_id ][] = 'anexado a ' . ibdmar_cli_privado_rotulo( (int) wp_get_post_parent_id( $anexo_id ) );
+		}
+	}
+
+	WP_CLI::log( sprintf( '%d cadastro(s) de associado lidos, %d comprovante(s) encontrados.', count( $associados ), count( $candidatos ) ) );
+
+	ibdmar_cli_privado_mover(
+		$candidatos,
+		'',
+		$executar,
+		function () {
+			return '';
+		}
+	);
 }
