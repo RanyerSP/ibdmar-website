@@ -201,18 +201,26 @@ add_filter('wp_mail_from_name', function () {
  * site (um projeto qualquer de dev, por exemplo) lia a REST API com a sessão
  * dessa pessoa. wp_get_environment_type() vem do WP_ENVIRONMENT_TYPE do
  * wp-config.php; sem ele, o WordPress assume 'production'.
+ *
+ * (2026-10-21) Também quando o endereço do site termina em ".local", o
+ * padrão do Local (by Flywheel) — ibdmar-local.local, na máquina de
+ * desenvolvimento. O Local não define WP_ENVIRONMENT_TYPE, e as portas de dev
+ * ficavam de fora até alguém lembrar de editar o wp-config.php de lá. ".local"
+ * é reservado para a rede local (RFC 6762) e não existe na internet: o
+ * homolog e o domínio final nunca caem nesta regra.
  */
 $ibdmar_cors_origens = [
     'https://ibdmar.org',
     'https://www.ibdmar.org',
     'https://homolog.ibdmar.org',
 ];
-if (in_array(wp_get_environment_type(), ['local', 'development'], true)) {
+$ibdmar_cors_host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+if (in_array(wp_get_environment_type(), ['local', 'development'], true) || '.local' === substr($ibdmar_cors_host, -6)) {
     $ibdmar_cors_origens[] = 'http://localhost:3000';
     $ibdmar_cors_origens[] = 'http://localhost:5173';
 }
 define('IBDMAR_CORS_ORIGINS', $ibdmar_cors_origens);
-unset($ibdmar_cors_origens);
+unset($ibdmar_cors_origens, $ibdmar_cors_host);
 
 function ibdmar_enviar_headers_cors()
 {
@@ -862,6 +870,44 @@ add_action('wp_authenticate_application_password_errors', function ($error, $use
 // ENDPOINT: ASSINATURA DE NEWSLETTER
 // ============================================================
 
+/**
+ * (2026-10-21) Confirmação por e-mail (double opt-in) e prova do
+ * consentimento. Até aqui o POST publicava a inscrição na hora, para qualquer
+ * endereço: qualquer pessoa inscrevia o e-mail de outra, e nada mostrava quem
+ * consentiu, quando, nem com qual Política de Privacidade à frente. Pelo
+ * Art. 8º, §2º da LGPD, provar o consentimento é obrigação do IBDMAR (o mesmo
+ * motivo do registro de aceite do cadastro, no tema, inc/consentimento.php).
+ *
+ * Agora:
+ *   1. O POST grava a inscrição como 'pending' (na lista do wp-admin sai
+ *      "— Pendente", e a coluna "Confirmação" diz desde quando), com a prova
+ *      do consentimento na meta 'consentimento' (hora, IP, navegador, idioma
+ *      e versão da Política de Privacidade, ver
+ *      ibdmar_newsletter_registro_consentimento()) e o hash de um token novo.
+ *   2. Manda para o endereço um link que vale IBDMAR_NEWSLETTER_VALIDADE
+ *      (ver ibdmar_newsletter_enviar_confirmacao()).
+ *   3. O clique publica a inscrição, grava a meta 'confirmacao' (hora e IP)
+ *      e leva à página inicial no idioma da inscrição com
+ *      ?ibdmar_newsletter=confirmada, ou =invalida se o link não vale mais
+ *      (ver ibdmar_confirmar_newsletter()).
+ *   4. A limpeza diária apaga de vez a inscrição que ficou pendente por mais
+ *      de IBDMAR_NEWSLETTER_LIMPEZA desde o último e-mail.
+ *
+ * Inscrito é só quem está 'publish'. A pendente não recebe a newsletter, mas
+ * é dado pessoal do mesmo jeito: a exportação e a exclusão de dados do tema
+ * (inc/privacidade.php) já buscam em todos os status.
+ *
+ * As inscrições publicadas antes desta data não têm 'consentimento' nem
+ * 'confirmacao'; a coluna mostra "Sem confirmação registrada".
+ */
+define('IBDMAR_NEWSLETTER_VALIDADE', 7 * DAY_IN_SECONDS);
+define('IBDMAR_NEWSLETTER_LIMPEZA', 30 * DAY_IN_SECONDS);
+// Intervalo mínimo entre dois e-mails de confirmação para o mesmo endereço,
+// para o formulário não virar um jeito de encher a caixa de alguém (o limite
+// por IP continua valendo antes disto). Mesmo intervalo do reenvio da
+// confirmação do cadastro (IBDMAR_EMAIL_REENVIO_INTERVALO, no tema).
+define('IBDMAR_NEWSLETTER_REENVIO_INTERVALO', 15 * MINUTE_IN_SECONDS);
+
 add_action('rest_api_init', function () {
     register_rest_route('ibdmar/v1', '/newsletter', [
         'methods' => 'POST',
@@ -902,43 +948,336 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
         $lang = 'pt';
     }
 
-    $ja_inscrito = get_posts([
+    // (2026-10-21) Também as pendentes, que ainda esperam a confirmação. Se
+    // houver as duas (dois pedidos no mesmo instante, um deles já
+    // confirmado), vale a confirmada.
+    $existentes = get_posts([
         'post_type' => 'assinante_newsletter',
         'title' => $email,
-        'post_status' => 'publish',
-        'posts_per_page' => 1,
-        'fields' => 'ids',
+        'post_status' => ['publish', 'pending'],
+        'posts_per_page' => -1,
     ]);
-    if (!empty($ja_inscrito)) {
+    $confirmadas = wp_list_filter($existentes, ['post_status' => 'publish']);
+    $existente = $confirmadas ? reset($confirmadas) : ($existentes[0] ?? null);
+
+    if ($existente && 'publish' === $existente->post_status) {
         // Já inscrito: responde igual a uma inscrição nova. Até 2026-09-29
         // respondia 409 "Este e-mail já está inscrito", o que deixava qualquer
-        // um descobrir se um endereço assina a newsletter.
+        // um descobrir se um endereço assina a newsletter. (2026-10-21) E não
+        // manda e-mail nenhum: a inscrição já está confirmada.
         return ['success' => true];
     }
 
-    // (2026-10-21) wp_slash(): wp_insert_post() e o meta_input tiram uma
-    // camada de barras do que recebem (esperam dados no formato de $_POST).
-    // Sem isso, um nome com "\" perdia a barra.
-    $post_id = wp_insert_post(wp_slash([
-        'post_type' => 'assinante_newsletter',
-        'post_title' => $email,
-        'post_status' => 'publish',
-        'meta_input' => [
-            'email' => $email,
-            // O formulário do rodapé sempre pediu o nome, mas até 2026-09-29
-            // o script não o enviava e ele se perdia.
-            'nome' => $nome,
-            'idioma' => $lang,
-            'data_inscricao' => current_time('mysql'),
-        ],
-    ]), true);
+    if ($existente) {
+        // (2026-10-21) Pendente: pediu de novo (o primeiro e-mail não chegou,
+        // ou o link venceu). Vai um link novo, que derruba o anterior, no
+        // máximo um a cada IBDMAR_NEWSLETTER_REENVIO_INTERVALO. Dentro do
+        // intervalo, a resposta é a mesma, sem e-mail.
+        if (get_transient('ibdmar_newsletter_reenvio_' . $existente->ID)) {
+            return ['success' => true];
+        }
+        $post_id = $existente->ID;
+        update_post_meta($post_id, 'nome', wp_slash($nome));
+        update_post_meta($post_id, 'idioma', $lang);
+    } else {
+        // (2026-10-21) wp_slash(): wp_insert_post() e o meta_input tiram uma
+        // camada de barras do que recebem (esperam dados no formato de $_POST).
+        // Sem isso, um nome com "\" perdia a barra.
+        // (2026-10-21) 'pending' até a confirmação, e com a post_date_gmt
+        // explícita: num post 'pending' sem ela o WordPress grava
+        // 0000-00-00, e a exportação da Minha Área (tema,
+        // ibdmar_privacidade_registro_da_conta()) compara essa data.
+        $agora_gmt = current_time('mysql', true);
+        $post_id = wp_insert_post(wp_slash([
+            'post_type' => 'assinante_newsletter',
+            'post_title' => $email,
+            'post_status' => 'pending',
+            'post_date' => get_date_from_gmt($agora_gmt),
+            'post_date_gmt' => $agora_gmt,
+            'meta_input' => [
+                'email' => $email,
+                // O formulário do rodapé sempre pediu o nome, mas até 2026-09-29
+                // o script não o enviava e ele se perdia.
+                'nome' => $nome,
+                'idioma' => $lang,
+                'data_inscricao' => current_time('mysql'),
+            ],
+        ]), true);
 
-    if (is_wp_error($post_id)) {
-        return new WP_Error('erro_ao_salvar', 'Não foi possível salvar a inscrição.', ['status' => 500]);
+        if (is_wp_error($post_id)) {
+            return new WP_Error('erro_ao_salvar', 'Não foi possível salvar a inscrição.', ['status' => 500]);
+        }
+    }
+
+    // A prova vale para o pedido cujo link vai no e-mail: num reenvio, ela é
+    // regravada junto com o link novo.
+    update_post_meta($post_id, 'consentimento', wp_slash(ibdmar_newsletter_registro_consentimento($lang)));
+
+    // Sem o e-mail não há como confirmar: melhor o formulário dizer que não
+    // deu (a mensagem de erro de sempre) do que mandar esperar um link que
+    // não vai chegar. A inscrição fica pendente, e pedir de novo reenvia.
+    if (!ibdmar_newsletter_enviar_confirmacao($post_id, $email)) {
+        return new WP_Error('erro_ao_enviar', __('Não foi possível enviar o e-mail de confirmação. Tente de novo mais tarde.', 'ibdmar'), ['status' => 500]);
     }
 
     return ['success' => true];
 }
+
+/**
+ * (2026-10-21) IP de quem fez o pedido: o ibdmar_client_ip() do tema
+ * (inc/auth-security.php, que lê só REMOTE_ADDR — ver lá por quê), ou o
+ * mesmo cálculo se o tema não estiver ativo. Só é chamada dentro de ganchos,
+ * quando o tema já carregou (os mu-plugins carregam antes dele).
+ */
+function ibdmar_newsletter_ip()
+{
+    if (function_exists('ibdmar_client_ip')) {
+        return ibdmar_client_ip();
+    }
+
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : 'desconhecido';
+}
+
+/**
+ * (2026-10-21) Prova do consentimento de uma inscrição, no mesmo formato do
+ * registro de aceite do cadastro (ibdmar_registrar_aceite(), no tema
+ * inc/consentimento.php: data, data_gmt, idioma, ip, origem, documentos),
+ * mais o navegador. A função do tema em si não serve, porque grava no
+ * usuário, e a newsletter não tem conta; as que ela usa para achar a
+ * Política de Privacidade no idioma da inscrição (ibdmar_aceite_pagina()) e a
+ * revisão com o texto aceito (ibdmar_aceite_revisao()) são reaproveitadas.
+ * Sem o tema, fica a página portuguesa e o md5 do texto, sem a revisão.
+ *
+ * Só a Política de Privacidade: é o que o checkbox do rodapé ("Li e aceito a
+ * Política de Privacidade", footer.php) cobre.
+ */
+function ibdmar_newsletter_registro_consentimento($lang)
+{
+    $slug = 'politica-de-privacidade';
+    $pagina = function_exists('ibdmar_aceite_pagina') ? ibdmar_aceite_pagina($slug, $lang) : get_page_by_path($slug);
+
+    $documento = [
+        'titulo' => $pagina ? get_the_title($pagina) : __('Política de Privacidade', 'ibdmar'),
+        'id' => $pagina ? (int) $pagina->ID : 0,
+        'versao' => $pagina ? $pagina->post_modified : '',
+    ];
+    if ($pagina) {
+        $documento['idioma'] = function_exists('pll_get_post_language') ? (string) pll_get_post_language($pagina->ID) : '';
+        $documento['md5'] = md5((string) $pagina->post_content);
+        $documento['revisao'] = function_exists('ibdmar_aceite_revisao') ? ibdmar_aceite_revisao($pagina) : 0;
+    }
+
+    return [
+        'data' => current_time('mysql'),
+        'data_gmt' => current_time('mysql', true),
+        'idioma' => $lang,
+        'ip' => ibdmar_newsletter_ip(),
+        // Até 255 caracteres: basta para identificar o navegador, e o
+        // cabeçalho vem de quem faz o pedido, do tamanho que ele quiser.
+        'navegador' => substr(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 255),
+        'origem' => 'newsletter',
+        'documentos' => [$slug => $documento],
+    ];
+}
+
+/**
+ * (2026-10-21) Locale do WordPress (en_US, fr_FR...) de um idioma do
+ * Polylang pelo slug (en, fr...). Vazio sem Polylang ou slug desconhecido.
+ */
+function ibdmar_newsletter_locale($slug)
+{
+    if ('' === $slug || !function_exists('pll_languages_list')) {
+        return '';
+    }
+    $slugs = pll_languages_list(['fields' => 'slug']);
+    $locales = pll_languages_list(['fields' => 'locale']);
+    $i = array_search($slug, (array) $slugs, true);
+
+    return false === $i || empty($locales[$i]) ? '' : (string) $locales[$i];
+}
+
+/**
+ * (2026-10-21) Gera um token novo para a inscrição (o anterior deixa de
+ * valer), guarda só o hash dele e a hora, e manda o link de confirmação.
+ * Mesmo esquema e mesmo estilo de e-mail (texto simples) da confirmação do
+ * cadastro (ibdmar_iniciar_verificacao_email(), no tema). Devolve false se o
+ * wp_mail() falhou.
+ */
+function ibdmar_newsletter_enviar_confirmacao($post_id, $email)
+{
+    $token = wp_generate_password(32, false);
+    update_post_meta($post_id, '_ibdmar_newsletter_token', wp_hash($token));
+    update_post_meta($post_id, '_ibdmar_newsletter_token_em', time());
+
+    $link = add_query_arg(
+        [
+            'ibdmar_confirmar_newsletter' => rawurlencode($token),
+            'id' => (int) $post_id,
+        ],
+        home_url('/')
+    );
+
+    // (2026-10-21) No idioma em que a pessoa se inscreveu. Na API REST o tema
+    // ainda não carregou as traduções (ibdmar_load_textdomain() roda no
+    // gancho 'wp', que a API não dispara), então o e-mail saía sempre em
+    // português: aqui troca o idioma e carrega o .mo do tema só para montar a
+    // mensagem, e desfaz em seguida.
+    $locale = ibdmar_newsletter_locale((string) get_post_meta($post_id, 'idioma', true));
+    $trocou = $locale && function_exists('switch_to_locale') && switch_to_locale($locale);
+    unload_textdomain('ibdmar');
+    if ($locale) {
+        load_textdomain('ibdmar', get_template_directory() . '/languages/' . $locale . '.mo');
+    }
+
+    $assunto = __('Confirme sua inscrição na newsletter — IBDMAR', 'ibdmar');
+    $corpo = sprintf(
+        /* translators: 1: link de confirmação, 2: número de dias que o link vale */
+        __("Olá,\n\nRecebemos um pedido para inscrever este e-mail na IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar. Para confirmar, clique no link abaixo (ele vale por %2\$d dias):\n\n%1\$s\n\nSe você não fez este pedido, ignore esta mensagem: sem a confirmação, este e-mail não entra na lista.", 'ibdmar'),
+        esc_url_raw($link),
+        (int) (IBDMAR_NEWSLETTER_VALIDADE / DAY_IN_SECONDS)
+    );
+
+    unload_textdomain('ibdmar');
+    if ($trocou) {
+        restore_previous_locale();
+    }
+
+    if (!wp_mail($email, $assunto, $corpo)) {
+        return false;
+    }
+
+    set_transient('ibdmar_newsletter_reenvio_' . (int) $post_id, 1, IBDMAR_NEWSLETTER_REENVIO_INTERVALO);
+
+    return true;
+}
+
+/**
+ * (2026-10-21) Clique no link de confirmação
+ * (/?ibdmar_confirmar_newsletter=<token>&id=<post>). Em template_redirect,
+ * para o Polylang já ter montado os endereços por idioma (pll_home_url()), e
+ * na prioridade 1, antes do redirect_canonical() do WordPress (10).
+ *
+ * Link certo e no prazo: publica e grava 'confirmacao'. O hash do token fica
+ * depois da confirmação, de propósito: um segundo clique no mesmo link (ou o
+ * antivírus do e-mail, que abre os links antes da pessoa) cai de novo em
+ * "confirmada", e não em "inválida". Link errado, vencido, de inscrição
+ * apagada ou de uma pendente que recebeu link mais novo: "invalida" — pedir
+ * de novo pelo rodapé manda outro link.
+ */
+add_action('template_redirect', 'ibdmar_confirmar_newsletter', 1);
+
+function ibdmar_confirmar_newsletter()
+{
+    if (!isset($_GET['ibdmar_confirmar_newsletter'])) {
+        return;
+    }
+
+    $token = sanitize_text_field(wp_unslash($_GET['ibdmar_confirmar_newsletter']));
+    $post = get_post(absint($_GET['id'] ?? 0));
+    if ($post && 'assinante_newsletter' !== $post->post_type) {
+        $post = null;
+    }
+
+    $confirmada = false;
+    $hash = $post ? (string) get_post_meta($post->ID, '_ibdmar_newsletter_token', true) : '';
+
+    if ('' !== $token && '' !== $hash && hash_equals($hash, wp_hash($token))) {
+        if ('publish' === $post->post_status) {
+            $confirmada = true;
+        } elseif ('pending' === $post->post_status && time() - (int) get_post_meta($post->ID, '_ibdmar_newsletter_token_em', true) <= IBDMAR_NEWSLETTER_VALIDADE) {
+            update_post_meta($post->ID, 'confirmacao', [
+                'data' => current_time('mysql'),
+                'data_gmt' => current_time('mysql', true),
+                'ip' => ibdmar_newsletter_ip(),
+            ]);
+            wp_publish_post($post);
+            $confirmada = true;
+        }
+    }
+
+    // Volta para a página inicial no idioma em que a pessoa se inscreveu
+    // (meta 'idioma', o idioma da página onde estava o formulário).
+    $idioma = $post ? (string) get_post_meta($post->ID, 'idioma', true) : '';
+    $inicio = function_exists('pll_home_url') && function_exists('pll_languages_list') && in_array($idioma, pll_languages_list(), true)
+        ? pll_home_url($idioma)
+        : home_url('/');
+
+    // Nenhum cache guarda este redirecionamento: cada link tem de chegar ao
+    // PHP para valer.
+    nocache_headers();
+    wp_safe_redirect(add_query_arg('ibdmar_newsletter', $confirmada ? 'confirmada' : 'invalida', $inicio));
+    exit;
+}
+
+// (2026-10-21) Limpeza diária das inscrições que nunca foram confirmadas
+// (ver o cabeçalho da seção). Evento próprio, e não o retry diário da
+// tradução, porque aquele sai da agenda com IBDMAR_TRADUCAO_DESATIVADA.
+add_action('init', function () {
+    if (!wp_next_scheduled('ibdmar_evento_limpar_newsletter_pendente')) {
+        wp_schedule_event(time(), 'daily', 'ibdmar_evento_limpar_newsletter_pendente');
+    }
+});
+
+add_action('ibdmar_evento_limpar_newsletter_pendente', 'ibdmar_limpar_newsletter_pendente');
+
+function ibdmar_limpar_newsletter_pendente()
+{
+    $limite = time() - IBDMAR_NEWSLETTER_LIMPEZA;
+
+    // Pelo post_date_gmt (a primeira inscrição) só se escolhe as candidatas;
+    // quem decide é a hora do último e-mail: um reenvio no 29º dia ainda tem
+    // o link valendo.
+    $candidatas = get_posts([
+        'post_type' => 'assinante_newsletter',
+        'post_status' => 'pending',
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'date_query' => [['column' => 'post_date_gmt', 'before' => gmdate('Y-m-d H:i:s', $limite)]],
+    ]);
+
+    foreach ($candidatas as $post_id) {
+        if ((int) get_post_meta($post_id, '_ibdmar_newsletter_token_em', true) > $limite) {
+            continue;
+        }
+        // De vez, sem lixeira: é dado pessoal de quem não confirmou.
+        wp_delete_post($post_id, true);
+    }
+}
+
+// (2026-10-21) Coluna "Confirmação" na lista do wp-admin (o item Newsletter
+// do painel abre esta lista): quem é inscrito de verdade e desde quando.
+add_filter('manage_assinante_newsletter_posts_columns', function ($colunas) {
+    $colunas['ibdmar_confirmacao'] = __('Confirmação', 'ibdmar');
+
+    return $colunas;
+});
+
+add_action('manage_assinante_newsletter_posts_custom_column', function ($coluna, $post_id) {
+    if ('ibdmar_confirmacao' !== $coluna) {
+        return;
+    }
+
+    if ('publish' === get_post_status($post_id)) {
+        $confirmacao = get_post_meta($post_id, 'confirmacao', true);
+        echo esc_html(
+            is_array($confirmacao) && !empty($confirmacao['data_gmt'])
+                /* translators: %s: data e hora da confirmação */
+                ? sprintf(__('Confirmada em %s', 'ibdmar'), wp_date('d/m/Y H:i', strtotime($confirmacao['data_gmt'] . ' UTC')))
+                : __('Sem confirmação registrada', 'ibdmar')
+        );
+        return;
+    }
+
+    $enviado_em = (int) get_post_meta($post_id, '_ibdmar_newsletter_token_em', true);
+    echo esc_html(
+        $enviado_em
+            /* translators: %s: data e hora do último e-mail de confirmação */
+            ? sprintf(__('Aguardando confirmação (link enviado em %s)', 'ibdmar'), wp_date('d/m/Y H:i', $enviado_em))
+            : __('Aguardando confirmação', 'ibdmar')
+    );
+}, 10, 2);
 
 // ============================================================
 // LINKS ANTIGOS DO DRUPAL (/site/...) — redirects e limpeza do conteúdo
@@ -2710,6 +3049,12 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino, $grupo = []
         }
     }
 
+    // (2026-10-21) O laço acima copia o ID cru de um campo que aponta para
+    // outro post (o documento em inglês apontava para o evento em
+    // português). A cópia dos campos que não são texto troca pela tradução
+    // daquele post, quando existe (ver ibdmar_copiar_campos_fixos()).
+    ibdmar_copiar_campos_fixos($post_original->ID);
+
     update_post_meta($novo_post_id, '_ibdmar_auto_traduzido', 1);
 
     // Referência de cada campo, para a tradução acompanhar as mudanças do
@@ -3017,7 +3362,9 @@ function ibdmar_handle_traduzir_agora()
  * `wp ibdmar traducao registrar-base`, que deixa o título de fora de
  * propósito: título traduzido à máquina é o que mais se corrige à mão.
  *
- * Endereço (slug), data, autor, imagem e campos que não são texto não mudam.
+ * Endereço (slug), data e autor não mudam. A imagem destacada e os campos que
+ * não são texto (data do evento, link, PDF...) acompanham o original desde
+ * 2026-10-21, na hora e sem a MyMemory (ver a seção seguinte).
  * Se a cota da MyMemory acabar no meio, o original fica marcado
  * (_ibdmar_sincronizacao_pendente) e o retry diário tenta de novo.
  */
@@ -3322,6 +3669,262 @@ function ibdmar_sincronizar_traducoes_com_trava($post)
         delete_post_meta($post_id, '_ibdmar_sincronizacao_tentativas');
     }
 }
+
+// ============================================================
+// TRADUÇÕES — CAMPOS QUE NÃO SÃO TEXTO ACOMPANHAM O ORIGINAL
+// ============================================================
+
+/**
+ * (2026-10-21) A seção acima só refaz o que é texto. Data, link de inscrição,
+ * PDF, número, seleção e a imagem destacada eram copiados uma vez, quando a
+ * tradução nascia (ibdmar_criar_traducao_post()), e nunca mais: o evento que
+ * mudava de data em português continuava com a data velha em inglês,
+ * espanhol e francês. Não depende da sincronização do próprio Polylang
+ * (Idiomas → Configurações); se ela for ligada, esta cópia encontra os
+ * valores já iguais e não grava nada.
+ *
+ * Agora, cada vez que o original em português é gravado, esses campos vão
+ * para todas as traduções, na hora: é só copiar, sem a MyMemory, então vale
+ * também com IBDMAR_TRADUCAO_DESATIVADA. São os campos ACF dos grupos do post
+ * com tipo em IBDMAR_TRADUCAO_TIPOS_COPIADOS, fora os de
+ * ibdmar_campos_acf_traduziveis(), e a imagem destacada (_thumbnail_id). Sem
+ * o ACF, os campos deste arquivo (ibdmar_campos_fixos_conhecidos()).
+ *
+ * Dois caminhos, porque o painel não passa pelo ACF:
+ *   - acf/save_post, prioridade 20 (o ACF grava os valores na 10): a tela de
+ *     edição do wp-admin.
+ *   - added/updated/deleted_post_meta: o painel (/administrativo/) grava os
+ *     campos com update_field() e a capa com set_post_thumbnail() depois de
+ *     salvar o post, e o editor de blocos grava a imagem destacada depois do
+ *     save_post; nada disso dispara o acf/save_post. A meta que muda marca o
+ *     post, e a cópia roda uma vez no fim do pedido (shutdown), com tudo já
+ *     gravado.
+ *
+ * Campo que aponta para outro post (IBDMAR_TRADUCAO_TIPOS_COM_POST): na
+ * tradução, aponta para a tradução daquele post no mesmo idioma, quando ela
+ * existe (o documento de evento em inglês aponta para o evento em inglês);
+ * senão, para o mesmo post. Arquivo e imagem vão com o mesmo ID, como na
+ * criação da tradução.
+ *
+ * Valor igual não é regravado. Campo que o original nunca gravou (sem a
+ * meta) fica como está na tradução; a imagem destacada tirada do original
+ * sai também das traduções. Gravar a tradução não dispara nada de volta
+ * (ibdmar_campos_fixos_em_copia()): só o original em português é copiado, e
+ * update_field() e set_post_thumbnail() não disparam o save_post da
+ * atualização de texto.
+ */
+define('IBDMAR_TRADUCAO_TIPOS_COPIADOS', [
+    'date_picker', 'date_time_picker', 'time_picker', 'url', 'email', 'number', 'range',
+    'select', 'radio', 'button_group', 'checkbox', 'true_false', 'file', 'image', 'link',
+    'page_link', 'post_object', 'relationship', 'color_picker',
+    // O link do YouTube do Vídeo (url_youtube): o ACF guarda só o endereço.
+    'oembed',
+]);
+define('IBDMAR_TRADUCAO_TIPOS_COM_POST', ['post_object', 'relationship', 'page_link']);
+
+/**
+ * Liga/desliga (com $ligar) e informa se a cópia está gravando nas
+ * traduções agora. Enquanto está, as metas que mudam não marcam nada.
+ */
+function ibdmar_campos_fixos_em_copia($ligar = null)
+{
+    static $em_copia = false;
+
+    if (null !== $ligar) {
+        $em_copia = (bool) $ligar;
+    }
+
+    return $em_copia;
+}
+
+/**
+ * Campos deste arquivo que não são texto, por tipo de post: nome => tipo. Só
+ * quando o ACF não está ativo para dizer quais são (com ele, valem os grupos
+ * de cada post, inclusive os do tema).
+ */
+function ibdmar_campos_fixos_conhecidos($post_type)
+{
+    $mapa = [
+        'noticia' => ['tempo_leitura' => 'number'],
+        'diretoria' => ['link_lattes' => 'url', 'ordem' => 'number'],
+        'publicacao' => ['link_externo' => 'url', 'numero_episodio' => 'number', 'link_youtube' => 'url', 'link_spotify' => 'url', 'arquivo_pdf' => 'file'],
+        'video' => ['url_youtube' => 'oembed'],
+        'evento' => ['data_inicio' => 'date_picker', 'data_fim' => 'date_picker', 'link_inscricao' => 'url'],
+        'area_atuacao' => ['ordem' => 'number'],
+        'beneficio_associado' => ['ordem' => 'number'],
+        'portaria' => ['data_publicacao' => 'date_picker', 'arquivo_pdf' => 'file'],
+        'membro_rede' => ['link_site' => 'url'],
+    ];
+
+    return $mapa[$post_type] ?? [];
+}
+
+/**
+ * Campos do post a copiar: nome => ['key' => chave do campo ACF ('' sem o
+ * ACF), 'tipo' => tipo do campo].
+ */
+function ibdmar_campos_fixos_do_post($post)
+{
+    $traduziveis = ibdmar_campos_acf_traduziveis($post->post_type);
+    $campos = [];
+
+    if (function_exists('acf_get_field_groups') && function_exists('acf_get_fields')) {
+        foreach (acf_get_field_groups(['post_id' => $post->ID]) as $grupo) {
+            foreach ((acf_get_fields($grupo) ?: []) as $campo) {
+                if (
+                    empty($campo['name'])
+                    || in_array($campo['name'], $traduziveis, true)
+                    || !in_array($campo['type'] ?? '', IBDMAR_TRADUCAO_TIPOS_COPIADOS, true)
+                ) {
+                    continue;
+                }
+                $campos[$campo['name']] = ['key' => (string) $campo['key'], 'tipo' => $campo['type']];
+            }
+        }
+
+        return $campos;
+    }
+
+    foreach (ibdmar_campos_fixos_conhecidos($post->post_type) as $nome => $tipo) {
+        if (!in_array($nome, $traduziveis, true)) {
+            $campos[$nome] = ['key' => '', 'tipo' => $tipo];
+        }
+    }
+
+    return $campos;
+}
+
+/**
+ * ID (ou lista de IDs) de post trocado pela tradução no $idioma, quando ela
+ * existe. O que não é ID (o endereço de um arquivo, no page_link) e o post
+ * sem tradução, ou de um tipo que o Polylang não traduz, ficam como estão.
+ */
+function ibdmar_campos_fixos_post_no_idioma($valor, $idioma)
+{
+    if (is_array($valor)) {
+        return array_map(function ($item) use ($idioma) {
+            return ibdmar_campos_fixos_post_no_idioma($item, $idioma);
+        }, $valor);
+    }
+
+    if (!is_numeric($valor) || !(int) $valor || !function_exists('pll_get_post')) {
+        return $valor;
+    }
+
+    $traduzido = pll_get_post((int) $valor, $idioma);
+
+    return $traduzido ? (string) $traduzido : $valor;
+}
+
+/** Copia os campos que não são texto do original em português para as traduções. */
+function ibdmar_copiar_campos_fixos($post_id)
+{
+    if (ibdmar_campos_fixos_em_copia() || !function_exists('pll_get_post_language') || !function_exists('pll_get_post_translations')) {
+        return;
+    }
+
+    $post = get_post($post_id);
+    if (!$post || wp_is_post_revision($post) || wp_is_post_autosave($post) || 'auto-draft' === $post->post_status) {
+        return;
+    }
+
+    // Só o original: salvar uma tradução não mexe nas outras nem no original.
+    if (!pll_is_translated_post_type($post->post_type) || pll_get_post_language($post->ID) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+        return;
+    }
+
+    $grupo = pll_get_post_translations($post->ID);
+    unset($grupo[IBDMAR_TRANSLATE_SOURCE_LANG]);
+    if (!$grupo) {
+        return;
+    }
+
+    $campos = ibdmar_campos_fixos_do_post($post);
+    $capa = (int) get_post_thumbnail_id($post->ID);
+
+    ibdmar_campos_fixos_em_copia(true);
+    try {
+        foreach ($grupo as $idioma => $traducao_id) {
+            $traducao_id = (int) $traducao_id;
+            if (!$traducao_id || $traducao_id === $post->ID) {
+                continue;
+            }
+
+            foreach ($campos as $nome => $campo) {
+                if (!metadata_exists('post', $post->ID, $nome)) {
+                    continue;
+                }
+
+                // Valor bruto, como está no banco: é o que update_field()
+                // espera (ver o comentário em ibdmar_criar_traducao_post()).
+                $valor = get_post_meta($post->ID, $nome, true);
+                if (in_array($campo['tipo'], IBDMAR_TRADUCAO_TIPOS_COM_POST, true)) {
+                    $valor = ibdmar_campos_fixos_post_no_idioma($valor, $idioma);
+                }
+
+                // Comparação solta de propósito: o banco devolve "55", e o
+                // ID trocado pela tradução vem como número.
+                if (metadata_exists('post', $traducao_id, $nome) && get_post_meta($traducao_id, $nome, true) == $valor) {
+                    continue;
+                }
+
+                if ('' !== $campo['key'] && function_exists('update_field')) {
+                    update_field($campo['key'], $valor, $traducao_id);
+                } else {
+                    update_post_meta($traducao_id, $nome, wp_slash($valor));
+                }
+            }
+
+            if ($capa !== (int) get_post_thumbnail_id($traducao_id)) {
+                if ($capa) {
+                    set_post_thumbnail($traducao_id, $capa);
+                } else {
+                    delete_post_thumbnail($traducao_id);
+                }
+            }
+        }
+    } finally {
+        ibdmar_campos_fixos_em_copia(false);
+    }
+}
+
+add_action('acf/save_post', function ($post_id) {
+    if (!is_numeric($post_id)) {
+        return; // 'options', 'user_1', 'term_5'...: não é post.
+    }
+
+    ibdmar_copiar_campos_fixos((int) $post_id);
+    // As metas que o ACF acabou de gravar já foram copiadas; o que mudar
+    // depois disto, no mesmo pedido, marca o post de novo.
+    unset($GLOBALS['ibdmar_campos_fixos_fila'][(int) $post_id]);
+}, 20);
+
+/**
+ * Marca o post cuja meta mudou, para a cópia no fim do pedido. Meta com "_"
+ * na frente é do WordPress ou a referência que o ACF grava ao lado de cada
+ * campo (a chave dele); a exceção é a imagem destacada.
+ */
+function ibdmar_campos_fixos_marcar($meta_ids, $post_id, $meta_key)
+{
+    if (ibdmar_campos_fixos_em_copia() || ('_thumbnail_id' !== $meta_key && 0 === strpos((string) $meta_key, '_'))) {
+        return;
+    }
+
+    $GLOBALS['ibdmar_campos_fixos_fila'][(int) $post_id] = true;
+}
+
+foreach (['added_post_meta', 'updated_post_meta', 'deleted_post_meta'] as $gancho_meta) {
+    add_action($gancho_meta, 'ibdmar_campos_fixos_marcar', 10, 3);
+}
+
+add_action('shutdown', function () {
+    $fila = array_keys($GLOBALS['ibdmar_campos_fixos_fila'] ?? []);
+    $GLOBALS['ibdmar_campos_fixos_fila'] = [];
+
+    foreach ($fila as $post_id) {
+        ibdmar_copiar_campos_fixos($post_id);
+    }
+});
 
 /**
  * Comandos WP-CLI de manutenção da tradução automática, rodados à mão via

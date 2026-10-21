@@ -431,13 +431,31 @@ function ibdmar_privacidade_grupo_newsletter( $email, $user_id = 0 ) {
 		if ( $user_id && ! ibdmar_privacidade_registro_da_conta( $ibdmar_post, $user_id ) ) {
 			continue;
 		}
+		// Situação e prova do consentimento (2026-10-21): desde a confirmação
+		// por e-mail, a inscrição guarda quando, de que IP e com que versão
+		// da Política de Privacidade a pessoa aceitou, e quando confirmou
+		// (mu-plugin, ibdmar_newsletter_registro_consentimento()). Inscrições
+		// antigas não têm esses dados; os campos vazios saem do arquivo.
+		$ibdmar_consentimento = get_post_meta( $ibdmar_post->ID, 'consentimento', true );
+		$ibdmar_consentimento = is_array( $ibdmar_consentimento ) ? $ibdmar_consentimento : array();
+		$ibdmar_confirmacao   = get_post_meta( $ibdmar_post->ID, 'confirmacao', true );
+		$ibdmar_confirmacao   = is_array( $ibdmar_confirmacao ) ? $ibdmar_confirmacao : array();
+		$ibdmar_politica      = (array) ( $ibdmar_consentimento['documentos']['politica-de-privacidade'] ?? array() );
+
 		$ibdmar_grupo['registros'][] = array(
 			'item_id' => 'ibdmar-newsletter-' . $ibdmar_post->ID,
 			'campos'  => array(
-				__( 'E-mail', 'ibdmar' )       => (string) get_post_meta( $ibdmar_post->ID, 'email', true ),
-				__( 'Nome', 'ibdmar' )         => (string) get_post_meta( $ibdmar_post->ID, 'nome', true ),
-				__( 'Idioma', 'ibdmar' )       => (string) get_post_meta( $ibdmar_post->ID, 'idioma', true ),
-				__( 'Inscrito em', 'ibdmar' )  => (string) get_post_meta( $ibdmar_post->ID, 'data_inscricao', true ),
+				__( 'E-mail', 'ibdmar' )                         => (string) get_post_meta( $ibdmar_post->ID, 'email', true ),
+				__( 'Nome', 'ibdmar' )                           => (string) get_post_meta( $ibdmar_post->ID, 'nome', true ),
+				__( 'Idioma', 'ibdmar' )                         => (string) get_post_meta( $ibdmar_post->ID, 'idioma', true ),
+				__( 'Inscrito em', 'ibdmar' )                    => (string) get_post_meta( $ibdmar_post->ID, 'data_inscricao', true ),
+				__( 'Situação', 'ibdmar' )                       => 'publish' === $ibdmar_post->post_status ? __( 'Confirmada', 'ibdmar' ) : __( 'Aguardando confirmação', 'ibdmar' ),
+				__( 'Consentimento em', 'ibdmar' )               => $ibdmar_consentimento ? ibdmar_aceite_quando( $ibdmar_consentimento, 'd/m/Y H:i' ) : '',
+				__( 'IP do consentimento', 'ibdmar' )            => (string) ( $ibdmar_consentimento['ip'] ?? '' ),
+				__( 'Navegador', 'ibdmar' )                      => (string) ( $ibdmar_consentimento['navegador'] ?? '' ),
+				__( 'Política de Privacidade aceita', 'ibdmar' ) => trim( ( $ibdmar_politica['titulo'] ?? '' ) . ' — ' . ( $ibdmar_politica['versao'] ?? '' ) . ' — ' . ( $ibdmar_politica['md5'] ?? '' ), ' —' ),
+				__( 'Confirmada em', 'ibdmar' )                  => $ibdmar_confirmacao ? ibdmar_aceite_quando( $ibdmar_confirmacao, 'd/m/Y H:i' ) : '',
+				__( 'IP da confirmação', 'ibdmar' )              => (string) ( $ibdmar_confirmacao['ip'] ?? '' ),
 			),
 		);
 	}
