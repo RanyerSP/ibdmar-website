@@ -147,6 +147,25 @@
 				if ( event.target !== link ) {
 					item.classList.remove( 'is-fechado' );
 				}
+
+				// Shift+Tab (2026-10-21): o foco chegou no link pai vindo de
+				// algo DEPOIS do item (o próximo item do menu, o botão
+				// seguinte). Na ordem do documento, quem vem antes daquele
+				// elemento é o último sublink — mas ele estava escondido e o
+				// navegador pulou direto pro pai. Abre e leva o foco até ele;
+				// o próximo Shift+Tab sobe pelos sublinks até o pai.
+				var veio = event.relatedTarget;
+				if (
+					event.target === link && veio && ! item.contains( veio ) &&
+					( item.compareDocumentPosition( veio ) & Node.DOCUMENT_POSITION_FOLLOWING ) &&
+					! item.classList.contains( 'is-fechado' )
+				) {
+					var sublinks = item.querySelectorAll( '.ibdmar-nav__submenu a[href]' );
+					if ( sublinks.length ) {
+						sublinks[ sublinks.length - 1 ].focus();
+						return;
+					}
+				}
 				if ( ! item.classList.contains( 'is-fechado' ) ) {
 					link.setAttribute( 'aria-expanded', 'true' );
 				}
