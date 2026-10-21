@@ -89,19 +89,14 @@ get_template_part(
 					// Staff (ibdmar_pode_usar_painel()) também tem acesso direto, sem
 					// precisar de cadastro de associado — mesmo nível de acesso do
 					// usuário ativo (Ranyer, 2026-08-22, mesmo dia). Quem não se
-					// qualifica vê "Entrar" no lugar, não o link direto.
-					$ibdmar_pode_baixar = false;
-					if ( $ibdmar_pdf && is_user_logged_in() ) {
-						if ( ibdmar_pode_usar_painel() ) {
-							$ibdmar_pode_baixar = true;
-						} else {
-							$ibdmar_associado_atual = ibdmar_get_associado_post( get_current_user_id() );
-							if ( $ibdmar_associado_atual ) {
-								$ibdmar_badge_atual = ibdmar_associado_status_badge( $ibdmar_associado_atual );
-								$ibdmar_pode_baixar = 'ativa' === $ibdmar_badge_atual['class'];
-							}
-						}
-					}
+					// qualifica vê "Entrar" no lugar.
+					//
+					// Desde 2026-10-21 a regra mora em ibdmar_pode_baixar_livros()
+					// (inc/associado.php), e o botão leva ao download protegido
+					// (ibdmar_livro_pdf_url()), que confere a mesma regra antes de
+					// entregar o arquivo. Antes o botão era o endereço do arquivo em
+					// uploads/, que abria para qualquer um que o tivesse.
+					$ibdmar_pode_baixar = $ibdmar_pdf && ibdmar_pode_baixar_livros();
 					?>
 					<article class="ibdmar-book-card">
 						<div class="ibdmar-book-card__media">
@@ -120,7 +115,7 @@ get_template_part(
 							<?php if ( $ibdmar_link || $ibdmar_pdf ) : ?>
 								<div class="ibdmar-book-card__actions">
 									<?php if ( $ibdmar_pdf && $ibdmar_pode_baixar ) : ?>
-										<a href="<?php echo esc_url( $ibdmar_pdf ); ?>" class="ibdmar-btn ibdmar-btn--secondary" download>
+										<a href="<?php echo esc_url( ibdmar_livro_pdf_url( get_the_ID() ) ); ?>" class="ibdmar-btn ibdmar-btn--secondary" download>
 											<?php esc_html_e( 'Baixar PDF', 'ibdmar' ); ?>
 										</a>
 									<?php elseif ( $ibdmar_pdf ) : ?>

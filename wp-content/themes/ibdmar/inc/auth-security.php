@@ -290,7 +290,44 @@ function ibdmar_client_ip() {
  * dentro da mesma ação (ex.: uma conta específica no login).
  */
 function ibdmar_limite_chave( $acao, $sufixo = '' ) {
-	return 'ibdmar_lim_' . $acao . '_' . md5( ibdmar_client_ip() . '|' . $sufixo );
+	return 'ibdmar_lim_' . $acao . '_' . md5( ibdmar_limite_ip() . '|' . $sufixo );
+}
+
+/**
+ * O "IP" que conta para os limites de tentativa (2026-10-21).
+ *
+ * IPv4 entra inteiro. IPv6 entra só pela rede /64 (os primeiros 64 bits):
+ * cada conexão doméstica ou servidor recebe um bloco /64 inteiro, e quem o
+ * tem escolhe à vontade qualquer um dos 2^64 endereços dele. Até 2026-10-21 o
+ * endereço IPv6 completo entrava na chave, e trocar o fim do endereço a cada
+ * tentativa dava um contador novo a cada vez — o mesmo efeito do cabeçalho
+ * forjado que ibdmar_client_ip() deixou de ler em 2026-09-29.
+ *
+ * Endereço IPv4 escrito como IPv6 (::ffff:1.2.3.4, comum em servidor que
+ * escuta nos dois protocolos) volta a ser o IPv4, senão ele e o mesmo IP
+ * escrito do jeito normal teriam contadores separados.
+ *
+ * Só para os limites. O registro de consentimento (inc/consentimento.php)
+ * continua gravando o endereço inteiro de ibdmar_client_ip().
+ */
+function ibdmar_limite_ip() {
+	$ip = ibdmar_client_ip();
+
+	if ( ! filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+		return $ip;
+	}
+
+	$binario = inet_pton( $ip );
+	if ( false === $binario || 16 !== strlen( $binario ) ) {
+		return $ip;
+	}
+
+	// ::ffff:a.b.c.d — os 12 primeiros bytes são 0…0 ffff.
+	if ( str_repeat( "\0", 10 ) . "\xff\xff" === substr( $binario, 0, 12 ) ) {
+		return (string) inet_ntop( substr( $binario, 12 ) );
+	}
+
+	return inet_ntop( substr( $binario, 0, 8 ) . str_repeat( "\0", 8 ) ) . '/64';
 }
 
 /**
@@ -418,6 +455,25 @@ const IBDMAR_META_EMAIL_OK    = 'ibdmar_email_verificado';
 const IBDMAR_META_EMAIL_TOKEN = 'ibdmar_email_token';
 
 /**
+ * Quando o link de confirmação foi gerado (timestamp Unix) e quando o e-mail
+ * foi confirmado (timestamp Unix) — 2026-10-21. A segunda serve à exportação
+ * dos próprios dados (inc/privacidade.php): é o momento a partir do qual a
+ * conta provou ser de quem lê aquela caixa de e-mail.
+ */
+const IBDMAR_META_EMAIL_TOKEN_EM = 'ibdmar_email_token_em';
+const IBDMAR_META_EMAIL_OK_EM    = 'ibdmar_email_verificado_em';
+
+/**
+ * Validade do link de confirmação (2026-10-21). Antes ele valia para sempre.
+ * Como o cadastro é aberto e a senha é escolhida por quem cadastra, alguém
+ * pode criar uma conta com o e-mail de outra pessoa e esperar ela clicar,
+ * talvez meses depois, num link que nunca pediu ("pré-apropriação" da
+ * conta). 48 horas cobrem quem demora a abrir o e-mail; quem perder o prazo
+ * recebe um link novo ao tentar entrar (ibdmar_bloquear_email_nao_verificado()).
+ */
+const IBDMAR_EMAIL_TOKEN_VALIDADE = 2 * DAY_IN_SECONDS;
+
+/**
  * Intervalo mínimo entre dois e-mails de confirmação para a mesma conta.
  * Conta também o e-mail do próprio cadastro: sem isso, a primeira tentativa
  * de login logo depois de se cadastrar gerava um link novo e invalidava o
@@ -434,6 +490,7 @@ function ibdmar_iniciar_verificacao_email( $user_id ) {
 	$token = wp_generate_password( 32, false );
 	update_user_meta( $user_id, IBDMAR_META_EMAIL_OK, 0 );
 	update_user_meta( $user_id, IBDMAR_META_EMAIL_TOKEN, wp_hash( $token ) );
+	update_user_meta( $user_id, IBDMAR_META_EMAIL_TOKEN_EM, time() );
 
 	$user = get_userdata( $user_id );
 	if ( ! $user ) {
@@ -457,6 +514,43 @@ function ibdmar_iniciar_verificacao_email( $user_id ) {
 
 	wp_mail( $user->user_email, $assunto, $corpo );
 	set_transient( 'ibdmar_reenvio_' . $user_id, 1, IBDMAR_EMAIL_REENVIO_INTERVALO );
+}
+
+/**
+ * Alguém tentou se cadastrar com um e-mail que já tem conta (2026-10-21).
+ *
+ * A tela do cadastro responde igual a um cadastro novo ("confira seu
+ * e-mail"), para não confirmar a quem testa endereços quais têm conta; antes
+ * ela dizia "Já existe uma conta com este e-mail". Quem é dono do endereço
+ * recebe, no lugar do link de confirmação, este aviso com o caminho para
+ * recuperar a senha — que é o que a pessoa costuma querer quando tenta se
+ * cadastrar de novo.
+ *
+ * No máximo um aviso a cada IBDMAR_EMAIL_REENVIO_INTERVALO por conta, para o
+ * formulário não virar um jeito de encher a caixa de alguém (o limite por IP
+ * do cadastro continua valendo antes disto).
+ *
+ * @param WP_User $user Dono do e-mail.
+ */
+function ibdmar_avisar_cadastro_repetido( $user ) {
+	if ( ! $user instanceof WP_User || ! is_email( $user->user_email ) ) {
+		return;
+	}
+
+	$chave = 'ibdmar_aviso_cadastro_' . $user->ID;
+	if ( get_transient( $chave ) ) {
+		return;
+	}
+	set_transient( $chave, 1, IBDMAR_EMAIL_REENVIO_INTERVALO );
+
+	$assunto = __( 'Tentativa de cadastro com seu e-mail — IBDMAR', 'ibdmar' );
+	$corpo   = sprintf(
+		/* translators: %s: link da tela "Esqueci a senha" */
+		__( "Olá,\n\nAlguém tentou criar uma conta no IBDMAR com este endereço de e-mail, que já tem uma conta. Nenhuma conta nova foi criada.\n\nSe foi você, não precisa se cadastrar de novo: entre com sua senha. Se não lembra dela, peça uma nova pelo link abaixo:\n\n%s\n\nSe não foi você, ignore esta mensagem — sua conta continua como está.", 'ibdmar' ),
+		esc_url_raw( home_url( '/esqueci-senha/' ) )
+	);
+
+	wp_mail( $user->user_email, $assunto, $corpo );
 }
 
 /**
@@ -525,15 +619,53 @@ function ibdmar_processar_verificacao_email() {
 	$token = sanitize_text_field( wp_unslash( $_GET['ibdmar_verificar'] ) );
 	$hash  = get_user_meta( $uid, IBDMAR_META_EMAIL_TOKEN, true );
 
-	if ( $hash && hash_equals( $hash, wp_hash( $token ) ) ) {
+	if ( $hash && hash_equals( $hash, wp_hash( $token ) ) && ibdmar_token_email_no_prazo( $uid ) ) {
 		update_user_meta( $uid, IBDMAR_META_EMAIL_OK, 1 );
+		update_user_meta( $uid, IBDMAR_META_EMAIL_OK_EM, time() );
 		delete_user_meta( $uid, IBDMAR_META_EMAIL_TOKEN );
+		delete_user_meta( $uid, IBDMAR_META_EMAIL_TOKEN_EM );
+
+		// Derruba toda sessão aberta da conta antes da confirmação (2026-10-21).
+		// Pelo login do site não há nenhuma (conta não confirmada não entra),
+		// mas a regra não deve depender de todo caminho de login do WordPress
+		// passar por ibdmar_bloquear_email_nao_verificado(): o que valia antes
+		// de a dona do e-mail confirmar não segue valendo depois.
+		if ( class_exists( 'WP_Session_Tokens' ) ) {
+			WP_Session_Tokens::get_instance( $uid )->destroy_all();
+		}
+
 		wp_safe_redirect( add_query_arg( 'ibdmar_verificado', '1', home_url( '/entrar/' ) ) );
 		exit;
 	}
 
 	wp_safe_redirect( add_query_arg( 'ibdmar_verificado', '0', home_url( '/entrar/' ) ) );
 	exit;
+}
+
+/**
+ * O link de confirmação desta conta ainda está no prazo
+ * (IBDMAR_EMAIL_TOKEN_VALIDADE)?
+ *
+ * Link gerado antes de 2026-10-21 não tem a hora gravada. Nesse caso conta a
+ * data de criação da conta: o link é sempre mais novo que a conta, então se
+ * a conta tem menos de 48 horas, o link também tem. Conta mais velha que
+ * isso, com link sem hora, cai como expirado — quem ainda não confirmou
+ * recebe um link novo (este com hora) ao tentar entrar, e a tela de login já
+ * diz isso ("Link de confirmação inválido ou expirado. Tente entrar para
+ * reenviar.").
+ *
+ * @param int $user_id Conta.
+ * @return bool
+ */
+function ibdmar_token_email_no_prazo( $user_id ) {
+	$gerado_em = (int) get_user_meta( $user_id, IBDMAR_META_EMAIL_TOKEN_EM, true );
+
+	if ( ! $gerado_em ) {
+		$user      = get_userdata( $user_id );
+		$gerado_em = $user ? (int) strtotime( $user->user_registered . ' UTC' ) : 0;
+	}
+
+	return $gerado_em && ( time() - $gerado_em ) <= IBDMAR_EMAIL_TOKEN_VALIDADE;
 }
 
 /* =========================================================================
@@ -571,11 +703,12 @@ function ibdmar_retrieve_password_message( $message, $key, $user_login, $user_da
  * a cara do site em vez de ver a tela crua do WordPress.
  *
  * Só intercepta a tela de login "normal" (sem action, ou action=login), o
- * cadastro nativo (action=register) e o pedido de "esqueci a senha"
- * (action=lostpassword) — logout (wp_logout_url(), usado no header/sidebar),
- * a troca de senha com a chave do e-mail (?action=rp/resetpass, mantida de pé
- * como rede de segurança para links antigos) e o popup de reautenticação em
- * pleno uso do wp-admin (?interim-login=1) continuam intocados. Não afeta
+ * cadastro nativo (action=register), o pedido de "esqueci a senha"
+ * (action=lostpassword) e, desde 2026-10-21, a troca de senha com a chave do
+ * e-mail (?action=rp/resetpass, que vai para /nova-senha/ com a mesma chave)
+ * — logout (wp_logout_url(), usado no header/sidebar) e o popup de
+ * reautenticação em pleno uso do wp-admin (?interim-login=1) continuam
+ * intocados. Não afeta
  * admin-post.php/admin-ajax.php — são arquivos totalmente separados do
  * wp-login.php, os formulários do tema que postam pra lá (Contato,
  * Newsletter, todos os handlers do Administrativo) nunca passam por este
@@ -594,6 +727,41 @@ function ibdmar_redireciona_login_nativo() {
 	// e-mails por aqui); o redirecionamento descarta um POST feito direto.
 	if ( in_array( $acao, array( 'lostpassword', 'retrievepassword' ), true ) ) {
 		wp_safe_redirect( home_url( '/esqueci-senha/' ) );
+		exit;
+	}
+
+	// Troca de senha nativa (?action=rp e o envio dela, resetpass), 2026-10-21.
+	// Até aqui ficava de pé para links antigos, mas aceitava qualquer senha: a
+	// regra de ibdmar_validar_forca_senha() só existe na tela do site. Vai para
+	// /nova-senha/ com a mesma chave e o mesmo login (os nomes que
+	// page-nova-senha.php lê, e que o e-mail de ibdmar_retrieve_password_message()
+	// já manda), e a chave continua sendo conferida pelo WordPress lá.
+	// Quem abre ?action=rp&key=…&login=… recebe do WordPress um cookie com a
+	// chave e é mandado para a URL sem ela; daí o cookie como segunda fonte.
+	// Sem chave nenhuma, /nova-senha/ mostra "link inválido" e o caminho para
+	// pedir outro. O gancho validate_password_reset (abaixo) segura a regra
+	// se algo chegar ao formulário nativo por outro caminho.
+	if ( in_array( $acao, array( 'rp', 'resetpass' ), true ) ) {
+		$chave = isset( $_REQUEST['key'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['key'] ) ) : '';
+		$login = isset( $_REQUEST['login'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['login'] ) ) : '';
+
+		$cookie = 'wp-resetpass-' . COOKIEHASH;
+		if ( ( '' === $chave || '' === $login ) && isset( $_COOKIE[ $cookie ] ) && 0 < strpos( wp_unslash( $_COOKIE[ $cookie ] ), ':' ) ) {
+			list( $login, $chave ) = explode( ':', sanitize_text_field( wp_unslash( $_COOKIE[ $cookie ] ) ), 2 );
+		}
+
+		$destino = home_url( '/nova-senha/' );
+		if ( '' !== $chave && '' !== $login ) {
+			$destino = add_query_arg(
+				array(
+					'key'   => rawurlencode( $chave ),
+					'login' => rawurlencode( $login ),
+				),
+				$destino
+			);
+		}
+
+		wp_safe_redirect( $destino );
 		exit;
 	}
 
@@ -627,4 +795,28 @@ function ibdmar_redireciona_login_nativo() {
 
 	wp_safe_redirect( $destino );
 	exit;
+}
+
+/**
+ * Regra de força de senha também na troca de senha nativa do WordPress
+ * (2026-10-21). O wp-login.php?action=rp/resetpass já é mandado para
+ * /nova-senha/ (acima); isto é a rede de segurança se o formulário nativo
+ * for alcançado mesmo assim (outro plugin, outra rota). O WordPress dispara
+ * este gancho também ao só abrir a tela, sem senha no pedido — aí não há o
+ * que conferir.
+ *
+ * @param WP_Error         $erros Erros da troca de senha.
+ * @param WP_User|WP_Error $user  Conta dona da chave.
+ */
+add_action( 'validate_password_reset', 'ibdmar_forca_senha_reset_nativo', 10, 2 );
+function ibdmar_forca_senha_reset_nativo( $erros, $user ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- quem confere o pedido é o wp-login.php (chave de redefinição); aqui só a regra da senha.
+	if ( ! $erros instanceof WP_Error || ! isset( $_POST['pass1'] ) || '' === $_POST['pass1'] ) {
+		return;
+	}
+
+	$erro = ibdmar_validar_forca_senha( wp_unslash( $_POST['pass1'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- senha não é sanitizada (mudaria o valor); idem.
+	if ( '' !== $erro ) {
+		$erros->add( 'ibdmar_senha_fraca', $erro );
+	}
 }

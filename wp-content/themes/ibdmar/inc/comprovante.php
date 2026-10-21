@@ -586,6 +586,101 @@ function ibdmar_comprovante_sem_oembed( $post_id ) {
 	return $post_id;
 }
 
+/**
+ * Comprovante fora da API de Mídia (/wp-json/wp/v2/media) para quem não é da
+ * equipe do painel (2026-10-21).
+ *
+ * A lista de Mídia da API mostrava, para qualquer conta logada (associado
+ * incluído), o comprovante de todo cadastro aprovado: o WordPress libera o
+ * anexo cujo post de origem está publicado, sem olhar se o tipo desse post é
+ * público. A rota inteira já sai para quem não usa o wp-admin
+ * (ibdmar_esconder_usuarios_da_api(), em inc/protecao-site.php); isto é a
+ * segunda camada, para Colaborador e Autor, que usam o wp-admin mas não o
+ * painel, e para o caso de a primeira mudar um dia.
+ *
+ * Na lista ('rest_attachment_query') saem da consulta os mesmos três casos
+ * de ibdmar_comprovante_eh_comprovante(): anexo de um 'associado', arquivo na
+ * pasta privada e anexo apontado pelo campo 'comprovante'. No item
+ * (/media/<id>, e o _embed de outras rotas) a resposta é a mesma de um ID que
+ * não existe.
+ *
+ * @param array $args Argumentos da consulta de anexos.
+ * @return array
+ */
+add_filter( 'rest_attachment_query', 'ibdmar_comprovante_fora_da_api' );
+function ibdmar_comprovante_fora_da_api( $args ) {
+	if ( ibdmar_pode_usar_painel() ) {
+		return $args;
+	}
+
+	global $wpdb;
+
+	$ibdmar_associados = get_posts(
+		array(
+			'post_type'      => 'associado',
+			'post_status'    => array_values( get_post_stati() ),
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'lang'           => '',
+			'no_found_rows'  => true,
+		)
+	);
+	if ( $ibdmar_associados ) {
+		$args['post_parent__not_in'] = array_merge(
+			isset( $args['post_parent__not_in'] ) ? (array) $args['post_parent__not_in'] : array(),
+			array_map( 'intval', $ibdmar_associados )
+		);
+	}
+
+	$ibdmar_campos = $wpdb->get_col( "SELECT pm.meta_value FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = 'comprovante' AND p.post_type = 'associado' AND pm.meta_value <> ''" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- consulta só da API de Mídia, para quem não é da equipe.
+	$ibdmar_campos = array_filter( array_map( 'intval', (array) $ibdmar_campos ) );
+	if ( $ibdmar_campos ) {
+		$args['post__not_in'] = array_merge(
+			isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(),
+			$ibdmar_campos
+		);
+	}
+
+	// _wp_attached_file é o caminho relativo a uploads/ (ex.:
+	// ibdmar-privado/abc…-comprovante.pdf). O WordPress põe % dos dois lados.
+	$ibdmar_meta = isset( $args['meta_query'] ) && is_array( $args['meta_query'] ) ? $args['meta_query'] : array();
+	$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- idem.
+		'relation' => 'AND',
+		array(
+			'key'     => '_wp_attached_file',
+			'value'   => IBDMAR_COMPROVANTE_SUBDIR . '/',
+			'compare' => 'NOT LIKE',
+		),
+	);
+	if ( $ibdmar_meta ) {
+		$args['meta_query'][] = $ibdmar_meta;
+	}
+
+	return $args;
+}
+
+/**
+ * Segunda metade de ibdmar_comprovante_fora_da_api(): um comprovante pedido
+ * pelo ID (ou embutido em outra resposta) vira "ID inválido", com o mesmo
+ * código e o mesmo texto que o WordPress usa para um ID que não existe.
+ *
+ * @param WP_REST_Response $resposta Resposta do anexo.
+ * @param WP_Post          $anexo    Anexo.
+ * @return WP_REST_Response|WP_Error
+ */
+add_filter( 'rest_prepare_attachment', 'ibdmar_comprovante_fora_da_api_item', 10, 2 );
+function ibdmar_comprovante_fora_da_api_item( $resposta, $anexo ) {
+	if ( ! $anexo instanceof WP_Post || ibdmar_pode_usar_painel() || ! ibdmar_comprovante_eh_comprovante( $anexo->ID ) ) {
+		return $resposta;
+	}
+
+	return new WP_Error(
+		'rest_post_invalid_id',
+		__( 'Invalid post ID.' ), // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- o texto do próprio WordPress, de propósito (ver acima).
+		array( 'status' => 404 )
+	);
+}
+
 /* =========================================================================
  * 5. COMPROVANTE QUE SAI DE USO — o arquivo sai junto
  * ========================================================================= */

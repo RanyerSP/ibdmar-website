@@ -51,6 +51,19 @@ if ( $ibdmar_key_invalida ) {
 				$ibdmar_key_invalida = true;
 			} else {
 				reset_password( $ibdmar_user_final, $ibdmar_senha );
+
+				// Encerra todas as sessões da conta (2026-10-21): quem pede senha
+				// nova costuma desconfiar que alguém mais tem a antiga, e uma
+				// sessão aberta com ela (outro computador, "Lembrar de mim" por
+				// 14 dias) não pode sobreviver à troca. A troca do hash da senha
+				// já invalida os cookies antigos no WordPress de hoje; apagar as
+				// sessões não depende desse detalhe e tira os registros delas do
+				// banco. Se quem troca estiver logado neste navegador, sai também,
+				// e a tela abaixo já leva para entrar com a senha nova.
+				if ( class_exists( 'WP_Session_Tokens' ) ) {
+					WP_Session_Tokens::get_instance( $ibdmar_user_final->ID )->destroy_all();
+				}
+
 				$ibdmar_ok = true;
 			}
 		}

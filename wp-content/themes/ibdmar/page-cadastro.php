@@ -39,8 +39,8 @@ $ibdmar_cadastro_erro = '';
 
 // Envios aceitos por IP dentro de uma hora (contando os com erro). Freia
 // criação de contas em massa — cada uma dispara um e-mail de confirmação — e
-// o teste em série de quais e-mails já têm conta ("Já existe uma conta com
-// este e-mail"). Ver seção 3 de inc/auth-security.php.
+// o envio em série de avisos de "tentaram se cadastrar com seu e-mail" (ver
+// abaixo). Ver seção 3 de inc/auth-security.php.
 $ibdmar_cadastro_max_por_hora = 10;
 
 if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_nonce'] ) ) {
@@ -84,8 +84,25 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 			$ibdmar_cadastro_erro = __( 'CPF inválido. Confira os números digitados.', 'ibdmar' );
 		} elseif ( ! $aceite ) {
 			$ibdmar_cadastro_erro = __( 'É preciso aceitar os termos para continuar.', 'ibdmar' );
-		} elseif ( email_exists( $email ) ) {
-			$ibdmar_cadastro_erro = __( 'Já existe uma conta com este e-mail.', 'ibdmar' );
+		} elseif ( email_exists( $email ) || username_exists( $email ) ) {
+			// E-mail que já tem conta (2026-10-21): mesma resposta de um cadastro
+			// que deu certo, sem criar nada. Até aqui a tela dizia "Já existe uma
+			// conta com este e-mail", o que confirmava, para quem testasse
+			// endereços, quem tem conta no IBDMAR. Quem é dono do e-mail recebe
+			// um aviso com o link do "Esqueci a senha" no lugar do link de
+			// confirmação (ibdmar_avisar_cadastro_repetido(), em
+			// inc/auth-security.php). username_exists() também: o login das
+			// contas do cadastro é o próprio e-mail, e uma conta antiga com esse
+			// login e outro e-mail faria wp_insert_user() falhar com uma
+			// mensagem diferente desta.
+			$ibdmar_dono = get_user_by( 'email', $email );
+			if ( ! $ibdmar_dono ) {
+				$ibdmar_dono = get_user_by( 'login', $email );
+			}
+			ibdmar_avisar_cadastro_repetido( $ibdmar_dono );
+
+			wp_safe_redirect( add_query_arg( 'ibdmar_cadastro', 'confirmar-email', $ibdmar_entrar_url ) );
+			exit;
 		} else {
 			$cpf = $cpf_vazio ? '' : ibdmar_normalizar_cpf( $cpf );
 			$user_id = wp_insert_user(
