@@ -20,6 +20,20 @@ while ( have_posts() ) :
 
 	$ibdmar_tipo_terms = get_the_terms( get_the_ID(), 'tipo_publicacao' );
 	$ibdmar_tipo_slug  = ( $ibdmar_tipo_terms && ! is_wp_error( $ibdmar_tipo_terms ) ) ? $ibdmar_tipo_terms[0]->slug : '';
+	// 2026-10-21: 'tipo_publicacao' é traduzível pelo Polylang e cada idioma
+	// tem o termo com slug próprio — um episódio em inglês não tinha slug
+	// 'podcast' e caía no ramo de Livro ("Comprar", volta pra Livros). Compara
+	// sempre pelo slug do termo do idioma padrão (mesma ideia de page-livros.php
+	// e ibdmar_pt_slug_for_ordering() em page-noticias.php).
+	if ( $ibdmar_tipo_slug && function_exists( 'pll_get_term' ) && function_exists( 'pll_default_language' ) ) {
+		$ibdmar_tipo_padrao_id = pll_get_term( $ibdmar_tipo_terms[0]->term_id, pll_default_language() );
+		if ( $ibdmar_tipo_padrao_id && (int) $ibdmar_tipo_padrao_id !== (int) $ibdmar_tipo_terms[0]->term_id ) {
+			$ibdmar_tipo_padrao = get_term( $ibdmar_tipo_padrao_id, 'tipo_publicacao' );
+			if ( $ibdmar_tipo_padrao && ! is_wp_error( $ibdmar_tipo_padrao ) ) {
+				$ibdmar_tipo_slug = $ibdmar_tipo_padrao->slug;
+			}
+		}
+	}
 
 	$ibdmar_autor           = function_exists( 'get_field' ) ? get_field( 'autor' ) : '';
 	$ibdmar_duracao         = function_exists( 'get_field' ) ? get_field( 'duracao' ) : '';
@@ -45,7 +59,7 @@ while ( have_posts() ) :
 	?>
 	<article class="ibdmar-article">
 		<div class="ibdmar-container ibdmar-article__inner">
-			<nav class="ibdmar-article__breadcrumb">
+			<nav class="ibdmar-article__breadcrumb" aria-label="<?php esc_attr_e( 'Trilha de navegação', 'ibdmar' ); ?>">
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Início', 'ibdmar' ); ?></a>
 				<span aria-hidden="true">›</span>
 				<a href="<?php echo esc_url( $ibdmar_back_url ); ?>"><?php echo esc_html( $ibdmar_back_label ); ?></a>
@@ -54,7 +68,7 @@ while ( have_posts() ) :
 			<h1 class="ibdmar-article__title">
 				<?php if ( 'podcast' === $ibdmar_tipo_slug && $ibdmar_numero_episodio ) : ?>
 					<?php
-					/* translators: %s: episode number */
+					/* translators: %s: número do episódio do podcast (EP = abreviação de "episódio"); o travessão separa do título que vem em seguida */
 					echo esc_html( sprintf( __( 'EP %s — ', 'ibdmar' ), $ibdmar_numero_episodio ) );
 					?>
 				<?php endif; ?>

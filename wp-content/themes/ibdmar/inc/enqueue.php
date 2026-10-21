@@ -141,7 +141,8 @@ function ibdmar_enqueue_assets() {
 	}
 
 	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-parceiros.php', 'page-noticias.php', 'page-rede.php', 'page-associados.php', 'page-livros.php', 'page-podcast.php', 'page-login.php', 'page-legal.php', 'page-cadastro.php', 'page-minha-area.php', 'page-esqueci-senha.php', 'page-nova-senha.php' );
-	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( 'evento' ) || is_singular( array( 'evento', 'memorial' ) ) ) {
+	// 2026-10-21: is_404() — 404.php usa o mesmo hero/seção das subpáginas.
+	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( 'evento' ) || is_singular( array( 'evento', 'memorial' ) ) || is_404() ) {
 		// subpage-hero.php (breadcrumb + título sobre foto) é usado pelas
 		// páginas de listagem e pela Galeria do Evento — mas não pelas telas
 		// de artigo/livro/episódio individuais (breadcrumb simples, sem foto).
@@ -312,4 +313,60 @@ function ibdmar_hero_bg_style( $image ) {
 	}
 
 	return esc_attr( $style );
+}
+
+/**
+ * 2026-10-21 (performance/LCP): na Home, o maior elemento da primeira tela
+ * é a foto do hero — e ela é fundo de CSS (--ibdmar-hero-bg*, ver
+ * ibdmar_hero_bg_style() acima), que o navegador só descobre depois de
+ * baixar e aplicar home.css. Um <link rel="preload"> no <head> adianta esse
+ * download para o início da página.
+ *
+ * Um preload por variante, cada um com o MESMO media query que home.css usa
+ * para escolher a foto — o navegador só baixa a que casa com a tela atual
+ * (preload com media que não casa é ignorado):
+ *  - até 767px: "<nome>-mobile.webp";
+ *  - 768–1920px em tela comum, ou 768–960px em qualquer densidade:
+ *    "<nome>-desktop.webp" (1920px);
+ *  - o resto (tela maior, ou retina acima de 960px): "<nome>.webp".
+ * Só entra a variante cujo arquivo existe (mesma regra do PHP que monta as
+ * variáveis). Safari 14–16 entende WebP mas não o image-set() com type() —
+ * lá o CSS usa o JPG e o preload do WebP (desktop) sai desperdiçado; o
+ * mobile não tem esse problema (home.css usa o -mobile.webp direto).
+ * Ao trocar o media query em home.css, trocar aqui junto.
+ */
+add_action( 'wp_head', 'ibdmar_preload_hero_home', 1 );
+function ibdmar_preload_hero_home() {
+	if ( ! is_front_page() ) {
+		return;
+	}
+	$dir   = get_template_directory() . '/assets/images/';
+	$uri   = IBDMAR_THEME_URI . '/assets/images/';
+	$image = 'hero-home.jpg'; // o mesmo de template-parts/sections/hero-home.php
+
+	$variantes = array(
+		array(
+			'file'  => preg_replace( '/\.(jpe?g|png)$/i', '-mobile.webp', $image ),
+			'media' => '(max-width: 767px)',
+		),
+		array(
+			'file'  => preg_replace( '/\.(jpe?g|png)$/i', '-desktop.webp', $image ),
+			'media' => '(min-width: 768px) and (max-width: 1920px) and (max-resolution: 1.5dppx), (min-width: 768px) and (max-width: 960px)',
+		),
+		array(
+			'file'  => preg_replace( '/\.(jpe?g|png)$/i', '.webp', $image ),
+			'media' => '(min-width: 1921px), (min-width: 961px) and (min-resolution: 1.51dppx)',
+		),
+	);
+
+	foreach ( $variantes as $variante ) {
+		if ( ! file_exists( $dir . $variante['file'] ) ) {
+			continue;
+		}
+		printf(
+			'<link rel="preload" as="image" type="image/webp" href="%1$s" media="%2$s" fetchpriority="high">' . "\n",
+			esc_url( $uri . $variante['file'] ),
+			esc_attr( $variante['media'] )
+		);
+	}
 }

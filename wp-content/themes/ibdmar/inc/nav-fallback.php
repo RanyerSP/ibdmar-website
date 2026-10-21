@@ -44,6 +44,31 @@ function ibdmar_nav_translated_url( $slug, $fallback_path, $anchor = '' ) {
 }
 
 /**
+ * 2026-10-21: mesma ideia de ibdmar_nav_translated_url(), mas para um post de
+ * um CPT (ex.: os dois Memoriais, CPT 'memorial', traduzível pelo Polylang —
+ * ver inc/polylang-integration.php). $slug é o slug do post em português;
+ * get_page_by_path() aceita qualquer post type hierárquico ou não e não passa
+ * pelo filtro de idioma do Polylang, então acha o original PT em qualquer
+ * idioma. Sem tradução, cai na permalink do original; sem o post, no caminho
+ * fixo informado.
+ */
+function ibdmar_nav_translated_post_url( $post_type, $slug, $fallback_path ) {
+	$original = get_page_by_path( $slug, OBJECT, $post_type );
+	if ( ! $original ) {
+		return home_url( $fallback_path );
+	}
+	$id = $original->ID;
+	if ( function_exists( 'pll_get_post' ) ) {
+		$translated_id = pll_get_post( $original->ID );
+		if ( $translated_id && 'publish' === get_post_status( $translated_id ) ) {
+			$id = $translated_id;
+		}
+	}
+	$url = get_permalink( $id );
+	return $url ? $url : home_url( $fallback_path );
+}
+
+/**
  * Same idea as ibdmar_nav_translated_url(), but for a taxonomy filter link
  * (?{taxonomy}={term slug}) — resolves both the listing page and the term
  * to the current language's translation via Polylang, falling back to the
@@ -95,8 +120,9 @@ function ibdmar_nav_fallback_items() {
 				array( 'label' => __( 'Fale Conosco', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'instituto', '/instituto/', 'fale-conosco' ) ),
 				array( 'label' => __( 'Parceiros', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'parceiros', '/parceiros/' ) ),
 				array( 'label' => __( 'Estatuto, Portarias e Comunicados', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'estatuto', '/estatuto/' ) ),
-				array( 'label' => __( 'Marotta Rangel Memorial', 'ibdmar' ), 'url' => home_url( '/memorial/marotta-rangel-memorial/' ) ),
-				array( 'label' => __( 'Fábio Hazin Memorial', 'ibdmar' ), 'url' => home_url( '/memorial/fabio-hazin-memorial/' ) ),
+				// 2026-10-21: Memoriais pela tradução do post (eram caminhos PT fixos).
+				array( 'label' => __( 'Marotta Rangel Memorial', 'ibdmar' ), 'url' => ibdmar_nav_translated_post_url( 'memorial', 'marotta-rangel-memorial', '/memorial/marotta-rangel-memorial/' ) ),
+				array( 'label' => __( 'Fábio Hazin Memorial', 'ibdmar' ), 'url' => ibdmar_nav_translated_post_url( 'memorial', 'fabio-hazin-memorial', '/memorial/fabio-hazin-memorial/' ) ),
 			),
 		),
 		array(

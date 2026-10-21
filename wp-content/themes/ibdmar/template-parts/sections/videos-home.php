@@ -25,14 +25,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * 2026-10-21: o carrossel pula vídeo sem 'url_youtube' (não há o que abrir),
+ * mas a contagem do cabeçalho (found_posts) e o "tem vídeo?" (have_posts())
+ * contavam esses também — "4 vídeos" com 3 cards, ou carrossel vazio em vez
+ * da mensagem de "nenhum vídeo". Agora a própria consulta só traz vídeo com
+ * o meta 'url_youtube' preenchido (o ACF grava ali a URL crua do oembed):
+ * found_posts passa a contar só o que vira card, e os 4 da Home são sempre
+ * 4 cards de verdade quando houver. O 'continue' do loop fica como guarda.
+ */
 $ibdmar_videos_query = new WP_Query(
 	array(
 		'post_type'      => 'video',
 		'posts_per_page' => 4,
 		'orderby'        => 'date',
 		'order'          => 'DESC',
+		'meta_query'     => array(
+			array(
+				'key'     => 'url_youtube',
+				'value'   => '',
+				'compare' => '!=',
+			),
+		),
 	)
 );
+$ibdmar_videos_total = (int) $ibdmar_videos_query->found_posts;
 ?>
 <section class="ibdmar-section-videos" aria-labelledby="ibdmar-home-videos">
 	<div class="ibdmar-container">
@@ -60,11 +77,16 @@ $ibdmar_videos_query = new WP_Query(
 						<?php
 						echo esc_html(
 							sprintf(
+								// 2026-10-21: _n() em vez do ternário "1 ===" (regra de
+								// plural de cada idioma vem do .po).
 								/* translators: %d: número real de vídeos publicados */
-								1 === $ibdmar_videos_query->found_posts
-									? __( '@ibdmar_bilos · %d vídeo · Canal oficial do IBDMAR', 'ibdmar' )
-									: __( '@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR', 'ibdmar' ),
-								$ibdmar_videos_query->found_posts
+								_n(
+									'@ibdmar_bilos · %d vídeo · Canal oficial do IBDMAR',
+									'@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR',
+									$ibdmar_videos_total,
+									'ibdmar'
+								),
+								$ibdmar_videos_total
 							)
 						);
 						?>
@@ -81,7 +103,7 @@ $ibdmar_videos_query = new WP_Query(
 					// format_value=false: o campo é do tipo 'oembed' do ACF, que por padrão
 					// devolve o HTML do embed já renderizado (iframe) — aqui precisamos da
 					// URL crua pra montar o link "abrir no YouTube", não o embed.
-					$ibdmar_video_url = get_field( 'url_youtube', get_the_ID(), false );
+					$ibdmar_video_url = function_exists( 'get_field' ) ? get_field( 'url_youtube', get_the_ID(), false ) : get_post_meta( get_the_ID(), 'url_youtube', true );
 					if ( ! $ibdmar_video_url ) {
 						continue;
 					}
@@ -93,7 +115,8 @@ $ibdmar_videos_query = new WP_Query(
 							<?php else : ?>
 								<?php $ibdmar_yt_thumb = ibdmar_youtube_thumbnail_url( $ibdmar_video_url ); ?>
 								<?php if ( $ibdmar_yt_thumb ) : ?>
-									<img src="<?php echo esc_url( $ibdmar_yt_thumb ); ?>" alt="" class="ibdmar-video-card__thumb-img" loading="lazy">
+									<?php // 2026-10-21: hqdefault.jpg (ibdmar_youtube_thumbnail_url()) é sempre 480x360 — width/height reservam o espaço (sem "pulo" de layout). ?>
+									<img src="<?php echo esc_url( $ibdmar_yt_thumb ); ?>" alt="" width="480" height="360" class="ibdmar-video-card__thumb-img" loading="lazy" decoding="async">
 								<?php endif; ?>
 							<?php endif; ?>
 							<span class="ibdmar-video-card__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>

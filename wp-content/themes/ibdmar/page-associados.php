@@ -38,7 +38,7 @@ for ( $ibdmar_n = 1; $ibdmar_n <= 4; $ibdmar_n++ ) {
 	}
 	$ibdmar_passos[] = array(
 		'titulo'    => $ibdmar_titulo,
-		'descricao' => get_field( "passo{$ibdmar_n}_descricao" ),
+		'descricao' => function_exists( 'get_field' ) ? get_field( "passo{$ibdmar_n}_descricao" ) : '',
 	);
 }
 
@@ -59,7 +59,7 @@ get_template_part(
 		<?php if ( $ibdmar_beneficios ) : ?>
 			<div class="ibdmar-benefit-grid">
 				<?php foreach ( $ibdmar_beneficios as $ibdmar_beneficio ) : ?>
-					<?php $ibdmar_beneficio_icone = get_field( 'icone', $ibdmar_beneficio->ID ); ?>
+					<?php $ibdmar_beneficio_icone = function_exists( 'get_field' ) ? get_field( 'icone', $ibdmar_beneficio->ID ) : ''; ?>
 					<div class="ibdmar-benefit-card">
 						<?php echo ibdmar_icon( $ibdmar_beneficio_icone ? $ibdmar_beneficio_icone : 'badge', array( 'size' => 26 ) ); ?>
 						<p class="ibdmar-benefit-card__title"><?php echo esc_html( get_the_title( $ibdmar_beneficio ) ); ?></p>
@@ -96,7 +96,8 @@ get_template_part(
 				<p class="ibdmar-cta-bar__title"><?php esc_html_e( 'Pronto para fazer parte?', 'ibdmar' ); ?></p>
 				<p class="ibdmar-cta-bar__desc"><?php esc_html_e( 'Junte-se à maior rede de Direito do Mar do Brasil.', 'ibdmar' ); ?></p>
 			</div>
-			<a href="#" class="ibdmar-btn">
+			<?php // 2026-10-21: era href="#" (botão que não levava a lugar nenhum) — vai pro Cadastro, no idioma atual. ?>
+			<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'cadastro', '/cadastro/' ) ); ?>" class="ibdmar-btn">
 				<?php esc_html_e( 'Associe-se agora', 'ibdmar' ); ?>
 			</a>
 		</div>

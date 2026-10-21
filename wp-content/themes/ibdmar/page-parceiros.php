@@ -49,8 +49,8 @@ get_template_part(
 			<div class="ibdmar-partner-grid">
 				<?php foreach ( $ibdmar_parceiros as $ibdmar_parceiro ) : ?>
 					<?php
-					$ibdmar_link      = get_field( 'link_site', $ibdmar_parceiro->ID );
-					$ibdmar_descricao = get_field( 'descricao', $ibdmar_parceiro->ID );
+					$ibdmar_link      = function_exists( 'get_field' ) ? get_field( 'link_site', $ibdmar_parceiro->ID ) : '';
+					$ibdmar_descricao = function_exists( 'get_field' ) ? get_field( 'descricao', $ibdmar_parceiro->ID ) : '';
 					?>
 					<div class="ibdmar-partner-card">
 						<div class="ibdmar-partner-card__top">

@@ -17,7 +17,10 @@ get_header();
 $ibdmar_quem_somos = function_exists( 'get_field' ) ? get_field( 'quem_somos_texto' ) : '';
 $ibdmar_historia    = function_exists( 'get_field' ) ? get_field( 'historia_texto' ) : '';
 $ibdmar_missao      = function_exists( 'get_field' ) ? get_field( 'missao_texto' ) : '';
-$ibdmar_endereco    = function_exists( 'get_field' ) ? get_field( 'contato_endereco' ) : '';
+// 2026-10-21: endereço pela mesma função do rodapé (inc/endereco.php) —
+// lia o campo cru desta página e, vazio, mostrava "A confirmar." enquanto o
+// rodapé, logo abaixo, já mostrava o endereço (cai pro PT e pro padrão).
+$ibdmar_endereco    = ibdmar_endereco();
 
 // "Pilares" (Áreas de Atuação) e Diretoria vêm de CPTs reais do backend
 // (mu-plugin do Marcelo); Conselho Fiscal e Apoios Permanentes são CPTs do
@@ -99,7 +102,7 @@ get_template_part(
 		<?php if ( ! empty( $ibdmar_pilares ) ) : ?>
 			<div class="ibdmar-pilares-grid">
 				<?php foreach ( $ibdmar_pilares as $ibdmar_pilar ) : ?>
-					<?php $ibdmar_pilar_icone = get_field( 'icone', $ibdmar_pilar->ID ); ?>
+					<?php $ibdmar_pilar_icone = function_exists( 'get_field' ) ? get_field( 'icone', $ibdmar_pilar->ID ) : ''; ?>
 					<div class="ibdmar-pilar-card">
 						<?php if ( $ibdmar_pilar_icone ) : ?>
 							<?php echo ibdmar_icon( $ibdmar_pilar_icone, array( 'size' => 26, 'class' => 'ibdmar-pilar-card__icon' ) ); ?>
@@ -127,11 +130,11 @@ get_template_part(
 					<?php endif; ?>
 					<div class="ibdmar-people-card__body">
 						<p class="ibdmar-people-card__name"><?php echo esc_html( get_the_title( $ibdmar_membro ) ); ?></p>
-						<?php $ibdmar_cargo = get_field( 'cargo', $ibdmar_membro->ID ); ?>
+						<?php $ibdmar_cargo = function_exists( 'get_field' ) ? get_field( 'cargo', $ibdmar_membro->ID ) : ''; ?>
 							<?php if ( $ibdmar_cargo ) : ?>
 								<p class="ibdmar-people-card__role"><?php echo esc_html( $ibdmar_cargo ); ?></p>
 							<?php endif; ?>
-							<?php $ibdmar_lattes = get_field( 'link_lattes', $ibdmar_membro->ID ); ?>
+							<?php $ibdmar_lattes = function_exists( 'get_field' ) ? get_field( 'link_lattes', $ibdmar_membro->ID ) : ''; ?>
 							<?php if ( $ibdmar_lattes ) : ?>
 								<a href="<?php echo esc_url( $ibdmar_lattes ); ?>" class="ibdmar-people-card__lattes" target="_blank" rel="noopener">
 									<?php esc_html_e( 'Currículo Lattes ↗', 'ibdmar' ); ?>
@@ -147,7 +150,7 @@ get_template_part(
 				<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Conselho Fiscal', 'ibdmar' ); ?></h2>
 				<div class="ibdmar-people-grid">
 					<?php foreach ( $ibdmar_conselho as $ibdmar_conselheiro ) : ?>
-						<?php $ibdmar_cf_tipo = get_field( 'tipo', $ibdmar_conselheiro->ID ); ?>
+						<?php $ibdmar_cf_tipo = function_exists( 'get_field' ) ? get_field( 'tipo', $ibdmar_conselheiro->ID ) : ''; ?>
 						<div class="ibdmar-people-card">
 							<?php if ( has_post_thumbnail( $ibdmar_conselheiro->ID ) ) : ?>
 								<?php echo ibdmar_moldura( get_post_thumbnail_id( $ibdmar_conselheiro->ID ), array( 'class' => 'ibdmar-people-card__photo', 'sizes' => '(min-width: 1280px) 342px, (min-width: 768px) 50vw, calc(100vw - 32px)', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -207,7 +210,7 @@ get_template_part(
 					<?php echo ibdmar_icon( 'map-pin', array( 'size' => 20 ) ); ?>
 					<div>
 						<strong><?php esc_html_e( 'Endereço', 'ibdmar' ); ?></strong>
-						<p><?php echo esc_html( $ibdmar_endereco ? $ibdmar_endereco : __( 'A confirmar.', 'ibdmar' ) ); ?></p>
+						<p><?php echo esc_html( $ibdmar_endereco ); ?></p>
 					</div>
 				</div>
 				<div class="ibdmar-contact-info__card">

@@ -191,3 +191,23 @@ function ibdmar_register_post_types() {
 	);
 }
 add_action( 'init', 'ibdmar_register_post_types' );
+
+/**
+ * 2026-10-21 (SEO): o sitemap nativo do WP (wp-sitemap.xml) lista todo post
+ * type público — inclusive os CPTs "de lista" e companheiros que só existem
+ * para alimentar outra página (Conselho Fiscal, Apoios, Parceiros,
+ * Documentos/Colaborações de Evento, Comunicados, Diretoria, Vídeos,
+ * Benefícios, Portarias, Áreas de Atuação, Membros da Rede). Nenhum deles
+ * tem template próprio: a URL individual cai no single.php genérico, uma
+ * página quase vazia que o Google indexava como conteúdo fino.
+ * Fica no sitemap só o que tem página de verdade — Notícias, Eventos,
+ * Publicações, Memoriais (single-*.php próprios), Páginas e o post nativo
+ * (single.php é o template dele). Lista de PERMITIDOS, não de excluídos: um
+ * CPT novo só entra no sitemap quando ganhar template e for incluído aqui.
+ * Não mexe em publicly_queryable: isso mudaria/derrubaria URLs existentes.
+ */
+add_filter( 'wp_sitemaps_post_types', 'ibdmar_sitemap_tipos_com_pagina' );
+function ibdmar_sitemap_tipos_com_pagina( $post_types ) {
+	$permitidos = array( 'page', 'post', 'noticia', 'evento', 'publicacao', 'memorial' );
+	return array_intersect_key( $post_types, array_flip( $permitidos ) );
+}

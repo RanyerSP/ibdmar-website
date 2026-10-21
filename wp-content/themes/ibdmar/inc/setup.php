@@ -86,3 +86,41 @@ function ibdmar_load_textdomain() {
 	load_theme_textdomain( 'ibdmar', get_template_directory() . '/languages' );
 }
 add_action( 'wp', 'ibdmar_load_textdomain' );
+
+/**
+ * 2026-10-21 (SEO): /noticias/page/2/, /page/3/... tinham <link
+ * rel="canonical"> apontando pra /noticias/ — o canônico do WP para páginas
+ * só conta a paginação interna do conteúdo (<!--nextpage-->, var 'page') e a
+ * de comentários, não a 'paged' que a listagem de page-noticias.php usa
+ * (paginate_links() gera /page/N/, que a regra de reescrita das páginas
+ * converte em 'paged'). Resultado: o Google tratava cada página da listagem
+ * como cópia da primeira e podia deixar de seguir as notícias mais antigas.
+ * Aqui a página N > 1 passa a ser canônica de si mesma.
+ * Reconhece o modelo atribuído (inclui as traduções do Polylang, que têm
+ * slug próprio) e, por garantia, a página de slug 'noticias' sem modelo
+ * (a hierarquia do WP também a abre com page-noticias.php).
+ */
+add_filter( 'get_canonical_url', 'ibdmar_canonical_paginacao_noticias', 10, 2 );
+function ibdmar_canonical_paginacao_noticias( $url, $post ) {
+	if ( ! $url || ! ( $post instanceof WP_Post ) || 'page' !== $post->post_type ) {
+		return $url;
+	}
+	// Só na própria requisição da listagem — get_canonical_url também roda
+	// para outros posts (ex.: og:url, REST), onde 'paged' não se aplica.
+	if ( ! is_page( $post->ID ) ) {
+		return $url;
+	}
+	$e_noticias = 'page-noticias.php' === get_page_template_slug( $post )
+		|| ( '' === get_page_template_slug( $post ) && 'noticias' === $post->post_name );
+	if ( ! $e_noticias ) {
+		return $url;
+	}
+	$paged = (int) get_query_var( 'paged' );
+	if ( $paged < 2 ) {
+		return $url;
+	}
+	// Separa uma eventual query string pra pôr /page/N/ no caminho, não nela.
+	$partes = explode( '?', $url, 2 );
+	$url    = user_trailingslashit( trailingslashit( $partes[0] ) . 'page/' . $paged, 'paged' );
+	return isset( $partes[1] ) ? $url . '?' . $partes[1] : $url;
+}
