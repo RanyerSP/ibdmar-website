@@ -118,15 +118,17 @@
 				item.classList.toggle( 'is-open', willOpen );
 				link.setAttribute( 'aria-expanded', willOpen ? 'true' : 'false' );
 
-				// No desktop o submenu também abre por :focus-within (ver
-				// header.css, 2026-10-21) — o link pai continua focado depois
-				// do clique, então fechar só tirando o .is-open não bastaria.
-				item.classList.toggle( 'is-fechado', ! willOpen && window.innerWidth >= 1280 );
+				// No desktop o submenu também abre pelo foco de teclado
+				// (.is-foco, ver header.css, 2026-10-21) — o link pai continua
+				// focado depois do Enter, então fechar só tirando o .is-open
+				// não bastaria. Com o mouse quem segura aberto é o :hover,
+				// como sempre foi.
+				item.classList.toggle( 'is-fechado', ! willOpen && window.innerWidth >= 1280 && focoDeTeclado( link ) );
 			} );
 
 			/*
 			 * Desktop, teclado (2026-10-21): o submenu passou a abrir também
-			 * quando o foco entra no item (:focus-within em header.css), pra
+			 * quando o foco de teclado entra no item (.is-foco em header.css), pra
 			 * quem navega com Tab conseguir chegar nos sublinks — antes eles
 			 * ficavam em visibility:hidden e o Tab simplesmente pulava.
 			 * O Enter no link pai continua levando à página dele.
@@ -138,9 +140,10 @@
 			 * só pelo clique.
 			 */
 			item.addEventListener( 'focusin', function ( event ) {
-				if ( window.innerWidth < 1280 ) {
+				if ( window.innerWidth < 1280 || ! focoDeTeclado( event.target ) ) {
 					return;
 				}
+				item.classList.add( 'is-foco' );
 				if ( event.target !== link ) {
 					item.classList.remove( 'is-fechado' );
 				}
@@ -153,14 +156,14 @@
 				if ( window.innerWidth < 1280 || item.contains( event.relatedTarget ) ) {
 					return;
 				}
-				item.classList.remove( 'is-fechado' );
+				item.classList.remove( 'is-fechado', 'is-foco' );
 				if ( ! item.classList.contains( 'is-open' ) ) {
 					link.setAttribute( 'aria-expanded', 'false' );
 				}
 			} );
 
 			item.addEventListener( 'mouseleave', function () {
-				if ( ! item.contains( document.activeElement ) ) {
+				if ( ! item.classList.contains( 'is-foco' ) ) {
 					item.classList.remove( 'is-fechado' );
 				}
 			} );
@@ -182,6 +185,21 @@
 			}
 		} );
 
+		/*
+		 * O foco veio do teclado? (2026-10-21) Só esse abre o submenu no
+		 * desktop: o foco que o clique de mouse deixa no link não pode
+		 * segurá-lo aberto depois que o mouse sai. Navegador sem
+		 * :focus-visible conta tudo como teclado (o submenu abre, como antes
+		 * abria só no hover, e não some para quem usa Tab).
+		 */
+		function focoDeTeclado( el ) {
+			try {
+				return el.matches( ':focus-visible' );
+			} catch ( e ) {
+				return true;
+			}
+		}
+
 		document.addEventListener( 'keydown', function ( event ) {
 			if ( event.key === 'Escape' ) {
 				var desktop = window.innerWidth >= 1280;
@@ -194,7 +212,7 @@
 					}
 
 					// Desktop (2026-10-21): o submenu aberto por :hover ou
-					// :focus-within não fecha só tirando o .is-open — o
+					// .is-foco não fecha só tirando o .is-open — o
 					// .is-fechado força o fechamento (header.css) até o foco
 					// ou o mouse saírem do item. Se o foco estava num
 					// sublink, volta pro link pai, pra não ficar preso num
