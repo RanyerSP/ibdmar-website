@@ -34,6 +34,7 @@ on:
           - traducao-rodar-fila
           - config-fuso-sao-paulo
           - traducao-registrar-base
+          - traducao-registrar-base-campos
           - privado-mover-pdfs-livros
           - privado-mover-comprovantes
       executar:
@@ -41,7 +42,7 @@ on:
         type: boolean
         default: false
       excluir:
-        description: 'Só traducao-enfileirar e traducao-registrar-base: IDs pra deixar de fora, separados por vírgula (ex.: 201,345)'
+        description: 'Só traducao-enfileirar, traducao-registrar-base e traducao-registrar-base-campos: IDs pra deixar de fora, separados por vírgula (ex.: 201,345)'
         type: string
         required: false
         default: ''
@@ -88,7 +89,7 @@ jobs:
           NID="${NID//[[:space:]]/}"
 
           case "$COMANDO" in
-            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base|privado-mover-pdfs-livros|privado-mover-comprovantes) ;;
+            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base|traducao-registrar-base-campos|privado-mover-pdfs-livros|privado-mover-comprovantes) ;;
             *) echo "::error::Comando inválido."; exit 1 ;;
           esac
           case "$EXECUTAR" in
@@ -109,8 +110,8 @@ jobs:
             echo "::error::migracao-importar-no precisa do 'nid' (ex.: 34)."
             exit 1
           fi
-          if [[ -n "$EXCLUIR" && "$COMANDO" != traducao-enfileirar && "$COMANDO" != traducao-registrar-base ]]; then
-            echo "::warning::'excluir' só vale pro traducao-enfileirar e pro traducao-registrar-base; ignorado."
+          if [[ -n "$EXCLUIR" && "$COMANDO" != traducao-enfileirar && "$COMANDO" != traducao-registrar-base && "$COMANDO" != traducao-registrar-base-campos ]]; then
+            echo "::warning::'excluir' só vale pro traducao-enfileirar, pro traducao-registrar-base e pro traducao-registrar-base-campos; ignorado."
             EXCLUIR=''
           fi
           if [[ -n "$NID" && "$COMANDO" != migracao-importar-no ]]; then

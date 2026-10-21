@@ -1289,3 +1289,16 @@ msgstr "Bonjour,\n\nNous avons reçu une demande d'inscription de cette adresse 
 
 msgid "Não foi possível enviar o e-mail de confirmação. Tente de novo mais tarde."
 msgstr "Impossible d'envoyer l'e-mail de confirmation. Réessayez plus tard."
+
+# Página de confirmação da newsletter (2026-10-21).
+msgid "Confirmar inscrição na newsletter"
+msgstr "Confirmer l'inscription à la newsletter"
+
+msgid "Falta um passo para %s receber a IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar: clique no botão abaixo."
+msgstr "Plus qu'une étape pour que %s reçoive IBDMAR à Proa, la newsletter de l'Institut brésilien du droit de la mer : cliquez sur le bouton ci-dessous."
+
+msgid "Confirmar inscrição"
+msgstr "Confirmer l'inscription"
+
+msgid "Se você não pediu esta inscrição, feche esta página: sem a confirmação, o e-mail não entra na lista."
+msgstr "Si vous n'avez pas demandé cette inscription, fermez cette page : sans confirmation, l'adresse ne sera pas ajoutée à la liste."

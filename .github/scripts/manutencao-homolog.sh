@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
+        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | traducao-registrar-base-campos | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -304,6 +304,15 @@ principal() {
             ;;
         traducao-registrar-base)
             args=(ibdmar traducao registrar-base)
+            if [ -n "$EXCLUIR" ]; then
+                args+=("--excluir=$EXCLUIR")
+            fi
+            ;;
+        # Base dos campos fixos (datas, links, arquivos, capa) das traduções
+        # de antes de 2026-10-21: sem ela, elas não acompanham mais o
+        # original nesses campos (ver mu-plugin).
+        traducao-registrar-base-campos)
+            args=(ibdmar traducao registrar-base-campos)
             if [ -n "$EXCLUIR" ]; then
                 args+=("--excluir=$EXCLUIR")
             fi
