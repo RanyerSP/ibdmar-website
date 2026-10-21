@@ -4,6 +4,7 @@ msgstr ""
 "Project-Id-Version: IBDMAR theme\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 msgid "Pular para o conteúdo"
 msgstr "Aller au contenu"
@@ -232,9 +233,6 @@ msgstr "Pagination des actualités"
 
 msgid "Nenhuma notícia encontrada nesta categoria."
 msgstr "Aucune actualité trouvée dans cette catégorie."
-
-msgid "Estatuto Social do IBDMAR — 2024"
-msgstr "Statuts de l'IBDMAR — 2024"
 
 msgid "Baixar PDF"
 msgstr "Télécharger le PDF"
@@ -783,11 +781,9 @@ msgstr "Inscrivez-vous"
 
 #: template-parts/sections/podcast-home.php:96
 msgid "Podcast oficial do IBDMAR · %d episódio no Spotify"
-msgstr "Podcast officiel de l'IBDMAR · %d épisode sur Spotify"
-
-#: template-parts/sections/podcast-home.php:97
-msgid "Podcast oficial do IBDMAR · %d episódios no Spotify"
-msgstr "Podcast officiel de l'IBDMAR · %d épisodes sur Spotify"
+msgid_plural "Podcast oficial do IBDMAR · %d episódios no Spotify"
+msgstr[0] "Podcast officiel de l'IBDMAR · %d épisode sur Spotify"
+msgstr[1] "Podcast officiel de l'IBDMAR · %d épisodes sur Spotify"
 
 #: template-parts/sections/podcast-home.php:106
 msgid "Ouvir no Spotify"
@@ -892,11 +888,9 @@ msgstr "Inactive"
 
 #: template-parts/sections/videos-home.php:65
 msgid "@ibdmar_bilos · %d vídeo · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · %d vidéo · Chaîne officielle de l'IBDMAR"
-
-#: template-parts/sections/videos-home.php:66
-msgid "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · %d vidéos · Chaîne officielle de l'IBDMAR"
+msgid_plural "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
+msgstr[0] "@ibdmar_bilos · %d vidéo · Chaîne officielle de l'IBDMAR"
+msgstr[1] "@ibdmar_bilos · %d vidéos · Chaîne officielle de l'IBDMAR"
 
 #: template-parts/sections/videos-home.php:106
 msgid "Nenhum vídeo cadastrado ainda."
@@ -1153,3 +1147,65 @@ msgstr "Autre"
 #: page-cadastro.php
 msgid "Informe o CPF. Ele é obrigatório para brasileiros."
 msgstr "Veuillez indiquer votre CPF. Il est obligatoire pour les citoyens brésiliens."
+
+# Textos novos da varredura de 2026-10-21 (404, conta, livros, cadastro,
+# privacidade, estatuto, paginação, envio de arquivos).
+msgid "Página não encontrada"
+msgstr "Page introuvable"
+
+msgid "O endereço que você acessou não existe ou foi alterado. Confira se ele foi digitado corretamente ou use os links abaixo para continuar navegando."
+msgstr "L'adresse que vous avez consultée n'existe pas ou a été modifiée. Vérifiez qu'elle a été saisie correctement ou utilisez les liens ci-dessous pour poursuivre votre navigation."
+
+msgid "Erro 404"
+msgstr "Erreur 404"
+
+msgid "Volte ao início"
+msgstr "Retour à l'accueil"
+
+msgid "Na página inicial você encontra as últimas notícias, o podcast e os vídeos do IBDMAR."
+msgstr "Sur la page d'accueil, vous trouverez les dernières actualités, le podcast et les vidéos de l'IBDMAR."
+
+msgid "← Ir para o Início"
+msgstr "← Aller à l'Accueil"
+
+msgid "Minha conta"
+msgstr "Mon compte"
+
+msgid "O PDF dos livros é exclusivo para associados com a anuidade em dia."
+msgstr "Le PDF des livres est réservé aux membres à jour de leur cotisation annuelle."
+
+msgid "Acesso restrito"
+msgstr "Accès restreint"
+
+msgid "Ir para a Minha Área"
+msgstr "Aller à Mon Espace"
+
+msgid "Tentativa de cadastro com seu e-mail — IBDMAR"
+msgstr "Tentative d'inscription avec votre e-mail — IBDMAR"
+
+msgid "Olá,\n\nAlguém tentou criar uma conta no IBDMAR com este endereço de e-mail, que já tem uma conta. Nenhuma conta nova foi criada.\n\nSe foi você, não precisa se cadastrar de novo: entre com sua senha. Se não lembra dela, peça uma nova pelo link abaixo:\n\n%s\n\nSe não foi você, ignore esta mensagem — sua conta continua como está."
+msgstr "Bonjour,\n\nQuelqu'un a essayé de créer un compte IBDMAR avec cette adresse e-mail, qui a déjà un compte. Aucun nouveau compte n'a été créé.\n\nSi c'était vous, inutile de vous inscrire à nouveau : connectez-vous avec votre mot de passe. Si vous ne vous en souvenez plus, demandez-en un nouveau via le lien ci-dessous :\n\n%s\n\nSi ce n'était pas vous, ignorez ce message — votre compte reste inchangé."
+
+msgid "Mensagens do Fale Conosco e inscrições na newsletter feitas com este e-mail antes da criação ou da confirmação desta conta não entram neste arquivo. Para recebê-las, escreva ao IBDMAR."
+msgstr "Les messages du formulaire de contact et les inscriptions à la newsletter faits avec cet e-mail avant la création ou la confirmation de ce compte ne figurent pas dans ce fichier. Pour les recevoir, écrivez à l'IBDMAR."
+
+msgid "Estatuto Social do IBDMAR — %s"
+msgstr "Statuts de l'IBDMAR — %s"
+
+msgid "PDF · %s"
+msgstr "PDF · %s"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Página anterior"
+msgstr "Page précédente"
+
+msgid "Próxima página"
+msgstr "Page suivante"
+
+msgid "Os arquivos escolhidos somam %s e o servidor aceita no máximo %s por envio. Envie menos arquivos de cada vez ou reduza as imagens."
+msgstr "Les fichiers choisis totalisent %s et le serveur accepte au maximum %s par envoi. Envoyez moins de fichiers à la fois ou réduisez les images."
+
+msgid "Nenhuma foto selecionada."
+msgstr "Aucune photo sélectionnée."

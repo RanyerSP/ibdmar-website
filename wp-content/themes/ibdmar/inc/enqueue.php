@@ -107,6 +107,12 @@ function ibdmar_enqueue_assets() {
 					// Teto real deste servidor: o JS avisa antes de enviar, em
 					// vez de o arquivo sumir em silêncio no upload.
 					'maxUpload'       => wp_max_upload_size(),
+					// Teto do envio inteiro (soma dos arquivos): acima dele o
+					// PHP descarta o formulário e a tela fica em branco
+					// (2026-10-21).
+					'postMax'         => wp_convert_hr_to_bytes( ini_get( 'post_max_size' ) ),
+					/* translators: 1: soma dos arquivos escolhidos, 2: limite do servidor por envio. */
+					'avisoEnvio'      => __( 'Os arquivos escolhidos somam %s e o servidor aceita no máximo %s por envio. Envie menos arquivos de cada vez ou reduza as imagens.', 'ibdmar' ),
 					'novaImagem'      => __( 'Nova imagem — ainda não salva', 'ibdmar' ),
 					'novasImagens'    => __( 'Novas imagens — ainda não salvas', 'ibdmar' ),
 					'arquivos'        => __( 'arquivos', 'ibdmar' ),

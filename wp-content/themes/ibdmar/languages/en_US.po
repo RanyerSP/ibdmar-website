@@ -4,6 +4,7 @@ msgstr ""
 "Project-Id-Version: IBDMAR theme\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "Pular para o conteúdo"
 msgstr "Skip to content"
@@ -229,9 +230,6 @@ msgstr "News pagination"
 
 msgid "Nenhuma notícia encontrada nesta categoria."
 msgstr "No news found in this category."
-
-msgid "Estatuto Social do IBDMAR — 2024"
-msgstr "IBDMAR Bylaws — 2024"
 
 msgid "Baixar PDF"
 msgstr "Download PDF"
@@ -780,11 +778,9 @@ msgstr "Sign up"
 
 #: template-parts/sections/podcast-home.php:96
 msgid "Podcast oficial do IBDMAR · %d episódio no Spotify"
-msgstr "IBDMAR's official podcast · %d episode on Spotify"
-
-#: template-parts/sections/podcast-home.php:97
-msgid "Podcast oficial do IBDMAR · %d episódios no Spotify"
-msgstr "IBDMAR's official podcast · %d episodes on Spotify"
+msgid_plural "Podcast oficial do IBDMAR · %d episódios no Spotify"
+msgstr[0] "IBDMAR's official podcast · %d episode on Spotify"
+msgstr[1] "IBDMAR's official podcast · %d episodes on Spotify"
 
 #: template-parts/sections/podcast-home.php:106
 msgid "Ouvir no Spotify"
@@ -889,11 +885,9 @@ msgstr "Inactive"
 
 #: template-parts/sections/videos-home.php:65
 msgid "@ibdmar_bilos · %d vídeo · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · %d video · IBDMAR's official channel"
-
-#: template-parts/sections/videos-home.php:66
-msgid "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · %d videos · IBDMAR's official channel"
+msgid_plural "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
+msgstr[0] "@ibdmar_bilos · %d video · IBDMAR's official channel"
+msgstr[1] "@ibdmar_bilos · %d videos · IBDMAR's official channel"
 
 #: template-parts/sections/videos-home.php:106
 msgid "Nenhum vídeo cadastrado ainda."
@@ -1150,3 +1144,65 @@ msgstr "Other"
 #: page-cadastro.php
 msgid "Informe o CPF. Ele é obrigatório para brasileiros."
 msgstr "Please enter your CPF. It is required for Brazilian citizens."
+
+# Textos novos da varredura de 2026-10-21 (404, conta, livros, cadastro,
+# privacidade, estatuto, paginação, envio de arquivos).
+msgid "Página não encontrada"
+msgstr "Page not found"
+
+msgid "O endereço que você acessou não existe ou foi alterado. Confira se ele foi digitado corretamente ou use os links abaixo para continuar navegando."
+msgstr "The address you tried to open does not exist or has changed. Check that it was typed correctly or use the links below to keep browsing."
+
+msgid "Erro 404"
+msgstr "Error 404"
+
+msgid "Volte ao início"
+msgstr "Back to the home page"
+
+msgid "Na página inicial você encontra as últimas notícias, o podcast e os vídeos do IBDMAR."
+msgstr "On the home page you will find IBDMAR's latest news, podcast and videos."
+
+msgid "← Ir para o Início"
+msgstr "← Go to Home"
+
+msgid "Minha conta"
+msgstr "My account"
+
+msgid "O PDF dos livros é exclusivo para associados com a anuidade em dia."
+msgstr "Book PDFs are available only to members whose annual fee is up to date."
+
+msgid "Acesso restrito"
+msgstr "Restricted access"
+
+msgid "Ir para a Minha Área"
+msgstr "Go to My Area"
+
+msgid "Tentativa de cadastro com seu e-mail — IBDMAR"
+msgstr "Sign-up attempt with your e-mail — IBDMAR"
+
+msgid "Olá,\n\nAlguém tentou criar uma conta no IBDMAR com este endereço de e-mail, que já tem uma conta. Nenhuma conta nova foi criada.\n\nSe foi você, não precisa se cadastrar de novo: entre com sua senha. Se não lembra dela, peça uma nova pelo link abaixo:\n\n%s\n\nSe não foi você, ignore esta mensagem — sua conta continua como está."
+msgstr "Hello,\n\nSomeone tried to create an IBDMAR account with this e-mail address, which already has an account. No new account was created.\n\nIf it was you, there is no need to sign up again: log in with your password. If you don't remember it, request a new one through the link below:\n\n%s\n\nIf it wasn't you, ignore this message — your account stays as it is."
+
+msgid "Mensagens do Fale Conosco e inscrições na newsletter feitas com este e-mail antes da criação ou da confirmação desta conta não entram neste arquivo. Para recebê-las, escreva ao IBDMAR."
+msgstr "Contact form messages and newsletter sign-ups made with this e-mail before this account was created or confirmed are not included in this file. To receive them, write to IBDMAR."
+
+msgid "Estatuto Social do IBDMAR — %s"
+msgstr "IBDMAR Bylaws — %s"
+
+msgid "PDF · %s"
+msgstr "PDF · %s"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Página anterior"
+msgstr "Previous page"
+
+msgid "Próxima página"
+msgstr "Next page"
+
+msgid "Os arquivos escolhidos somam %s e o servidor aceita no máximo %s por envio. Envie menos arquivos de cada vez ou reduza as imagens."
+msgstr "The selected files add up to %s and the server accepts at most %s per upload. Send fewer files at a time or make the images smaller."
+
+msgid "Nenhuma foto selecionada."
+msgstr "No photo selected."
