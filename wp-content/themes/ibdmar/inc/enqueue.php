@@ -66,9 +66,15 @@ function ibdmar_enqueue_assets() {
 			'page-admin-associado-form.php',
 			'page-admin-institucional-form.php',
 		);
-		if ( is_page_template( $ibdmar_admin_form_templates ) ) {
-			// Guarda o que foi digitado enquanto a pessoa preenche e avisa
-			// antes de sair sem salvar. Ver assets/js/admin-form-guard.js.
+		// Guarda o que foi digitado enquanto a pessoa preenche e avisa
+		// antes de sair sem salvar. Ver assets/js/admin-form-guard.js.
+		// (2026-10-21) Carregado também nas listagens (e no detalhe de
+		// Mensagem), mas lá só em modo 'somenteLimpar': o salvamento bem
+		// sucedido costuma cair na lista, e é ali que o rascunho do
+		// formulário recém-salvo precisa ser apagado. Nesse modo o script
+		// não vigia formulário nem avisa ao sair.
+		$ibdmar_admin_guard_formulario = is_page_template( $ibdmar_admin_form_templates );
+		if ( ! is_page_template( 'page-admin-login.php' ) ) {
 			wp_enqueue_script(
 				'ibdmar-admin-form-guard',
 				get_template_directory_uri() . '/assets/js/admin-form-guard.js',
@@ -80,6 +86,7 @@ function ibdmar_enqueue_assets() {
 				'ibdmar-admin-form-guard',
 				'ibdmarFormGuard',
 				array(
+					'somenteLimpar' => $ibdmar_admin_guard_formulario ? '' : '1',
 					'aviso'     => __( 'Você tem alterações nesta tela que não chegaram a ser salvas', 'ibdmar' ),
 					'restaurar' => __( 'Restaurar o que eu havia digitado', 'ibdmar' ),
 					'descartar' => __( 'Descartar', 'ibdmar' ),
@@ -92,7 +99,9 @@ function ibdmar_enqueue_assets() {
 					'dias'      => __( 'há %s dias', 'ibdmar' ),
 				)
 			);
+		}
 
+		if ( $ibdmar_admin_guard_formulario ) {
 			wp_enqueue_script(
 				'ibdmar-admin-upload-preview',
 				get_template_directory_uri() . '/assets/js/admin-upload-preview.js',

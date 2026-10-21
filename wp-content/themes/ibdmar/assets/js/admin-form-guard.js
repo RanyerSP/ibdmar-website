@@ -51,13 +51,20 @@
 	 * apagado: ao abrir o formulário de um item novo (mesma chave, post_id 0)
 	 * a faixa "Restaurar" voltava com o conteúdo do item já salvo.
 	 *
-	 * No envio guardamos a chave do rascunho em sessionStorage (só esta aba).
-	 * Na próxima tela de formulário: se a URL não traz erro, o salvamento deu
-	 * certo e o rascunho é apagado; com erro (ibdmar_erro=..., inclusive
-	 * sessão expirada, ou ibdmar_doc_status/ibdmar_colab_status=erro) ele
-	 * fica, para a faixa oferecer restaurar.
+	 * No envio guardamos a chave do rascunho em sessionStorage (só esta aba),
+	 * com carimbo de hora. O rascunho só é apagado diante de um SINAL
+	 * POSITIVO de sucesso: a tela de chegada traz ibdmar_status=salvo (ou
+	 * ibdmar_doc_status/ibdmar_colab_status=salvo), que é o que os handlers
+	 * mandam ao gravar. Ausência de erro não basta: sessão expirada que
+	 * termina em wp_die, erro fatal do PHP, queda de rede ou "Sem
+	 * permissão" nunca chegam a redirecionar, e o texto se perderia.
+	 * Sem o sinal, a marca fica (até 1 hora) para um sucesso posterior.
+	 *
+	 * O sucesso costuma cair na listagem; por isso este script também é
+	 * carregado lá, em modo 'somenteLimpar' (inc/enqueue.php).
 	 */
 	var MARCA_ENVIO = 'ibdmar-rascunho-enviado';
+	var MARCA_VALIDADE = 60 * 60 * 1000; // 1 hora
 
 	function sessao() {
 		try {
@@ -73,7 +80,7 @@
 			return;
 		}
 		try {
-			s.setItem( MARCA_ENVIO, chave );
+			s.setItem( MARCA_ENVIO, JSON.stringify( { chave: chave, em: Date.now() } ) );
 		} catch ( e ) {}
 	}
 
@@ -83,20 +90,35 @@
 			return;
 		}
 		try {
-			var chave = s.getItem( MARCA_ENVIO );
-			if ( ! chave ) {
+			var bruto = s.getItem( MARCA_ENVIO );
+			if ( ! bruto ) {
+				return;
+			}
+			var marca = null;
+			try {
+				marca = JSON.parse( bruto );
+			} catch ( e ) {}
+			if ( ! marca || ! marca.chave || Date.now() - marca.em > MARCA_VALIDADE ) {
+				// Marca velha ou ilegível: sai, mas o rascunho fica.
+				s.removeItem( MARCA_ENVIO );
+				return;
+			}
+			if ( ! /[?&]ibdmar_([a-z]+_)?status=salvo(&|$)/.test( window.location.search ) ) {
 				return;
 			}
 			s.removeItem( MARCA_ENVIO );
-			var busca = window.location.search;
-			var deuErro = /[?&]ibdmar_erro=/.test( busca ) || /[?&]ibdmar_[a-z_]*status=erro(&|$)/.test( busca );
-			if ( ! deuErro && loja ) {
-				loja.removeItem( chave );
+			if ( loja ) {
+				loja.removeItem( marca.chave );
 			}
 		} catch ( e ) {}
 	}
 
 	limparEnviado();
+
+	// Listagens: só a limpeza acima, sem vigiar formulário nem beforeunload.
+	if ( t.somenteLimpar ) {
+		return;
+	}
 
 	/**
 	 * "há 7 minutos" em vez de "9/28/2026, 9:05:52 PM": o formato absoluto sai
