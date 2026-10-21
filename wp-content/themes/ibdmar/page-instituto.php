@@ -88,7 +88,7 @@ get_template_part(
 	</div>
 </section>
 
-<section class="ibdmar-page-section">
+<section id="missao" class="ibdmar-page-section">
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Nossa Missão', 'ibdmar' ); ?></h2>
 		<div class="ibdmar-page-section__body">
@@ -235,7 +235,7 @@ if ( ! empty( $ibdmar_diretoria ) || ! empty( $ibdmar_conselho ) ) :
 </section>
 
 <?php if ( ! empty( $ibdmar_apoios ) ) : ?>
-<section class="ibdmar-page-section ibdmar-page-section--subtle">
+<section id="apoios-permanentes" class="ibdmar-page-section ibdmar-page-section--subtle">
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Apoios Permanentes', 'ibdmar' ); ?></h2>
 		<p class="ibdmar-page-section__lead"><?php esc_html_e( 'Instituições que sustentam continuamente as atividades do IBDMAR.', 'ibdmar' ); ?></p>

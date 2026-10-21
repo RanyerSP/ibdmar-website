@@ -484,7 +484,9 @@
 /* Com foto enviada: moldura de imagem inteira (inc/moldura.php).
    Sem foto: miniatura do YouTube (<img>), que continua em cover DE
    PROPÓSITO — o hqdefault.jpg é 4:3 com faixas pretas embutidas acima e
-   abaixo do vídeo 16:9; o cover corta só essas faixas, não conteúdo. */
+   abaixo do vídeo 16:9; o cover corta só essas faixas, não conteúdo.
+   (2026-10-21) Essa miniatura agora é a cópia local importada para a
+   Mídia (inc/youtube.php), não mais o arquivo em i.ytimg.com. */
 .ibdmar-video-card__thumb-img {
 	position: absolute;
 	inset: 0;
@@ -492,6 +494,16 @@
 	height: 100%;
 	object-fit: cover;
 	border-radius: 8px;
+}
+
+/* (2026-10-21) Vídeo cuja miniatura ainda não foi copiada do YouTube (vai
+   pelo WP-Cron, ver inc/youtube.php): fundo do próprio tema, sem nenhuma
+   requisição externa — o ícone de play continua por cima. */
+.ibdmar-video-card__thumb-placeholder {
+	position: absolute;
+	inset: 0;
+	border-radius: 8px;
+	background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-tile-dark) 100%);
 }
 
 .ibdmar-video-card__play {
@@ -601,4 +613,29 @@
 	.ibdmar-hero {
 		background-image: linear-gradient(0deg, rgba(16, 40, 61, 0.65) 0%, rgba(16, 40, 61, 0.4) 100%), var(--ibdmar-hero-bg-mobile, var(--ibdmar-hero-bg));
 	}
+}
+
+/* (2026-10-21) Aviso da confirmação da newsletter (double opt-in), no topo
+   da Home quando o link do e-mail volta com ?ibdmar_newsletter= — ver
+   front-page.php. Mesmas cores de sucesso/erro do aviso do Fale Conosco
+   (.ibdmar-contact-form__status, subpage.css); o fundo sólido antes do
+   color-mix() fica para navegador que não o entende. */
+.ibdmar-newsletter-aviso {
+	margin: var(--sp-16) 0;
+	padding: var(--sp-16) var(--sp-24);
+	border-left: 4px solid currentColor;
+	border-radius: 6px;
+	font: var(--text-body-emphasis);
+}
+
+.ibdmar-newsletter-aviso--sucesso {
+	background: #e4efe8;
+	background: color-mix(in srgb, var(--color-feedback-success) 12%, white);
+	color: var(--color-feedback-success);
+}
+
+.ibdmar-newsletter-aviso--erro {
+	background: #f6e5e4;
+	background: color-mix(in srgb, var(--color-feedback-error) 12%, white);
+	color: var(--color-feedback-error);
 }

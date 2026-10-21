@@ -50,8 +50,11 @@ $ibdmar_videos_query = new WP_Query(
 	)
 );
 $ibdmar_videos_total = (int) $ibdmar_videos_query->found_posts;
+// id="videos" (2026-10-21): destino do 301 das páginas individuais e do
+// arquivo do CPT 'video', que não têm template próprio (ver
+// ibdmar_cpt_destinos() em inc/post-types.php).
 ?>
-<section class="ibdmar-section-videos" aria-labelledby="ibdmar-home-videos">
+<section class="ibdmar-section-videos" id="videos" aria-labelledby="ibdmar-home-videos">
 	<div class="ibdmar-container">
 		<div class="ibdmar-section-videos__channel">
 			<div class="ibdmar-section-videos__channel-info">
@@ -110,15 +113,14 @@ $ibdmar_videos_total = (int) $ibdmar_videos_query->found_posts;
 					?>
 					<a href="<?php echo esc_url( $ibdmar_video_url ); ?>" target="_blank" rel="noopener" class="ibdmar-video-card">
 						<span class="ibdmar-video-card__thumb">
-							<?php if ( has_post_thumbnail() ) : ?>
-								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'class' => 'ibdmar-video-card__thumb-img', 'sizes' => '(min-width: 1280px) 336px, 270px', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-							<?php else : ?>
-								<?php $ibdmar_yt_thumb = ibdmar_youtube_thumbnail_url( $ibdmar_video_url ); ?>
-								<?php if ( $ibdmar_yt_thumb ) : ?>
-									<?php // 2026-10-21: hqdefault.jpg (ibdmar_youtube_thumbnail_url()) é sempre 480x360 — width/height reservam o espaço (sem "pulo" de layout). ?>
-									<img src="<?php echo esc_url( $ibdmar_yt_thumb ); ?>" alt="" width="480" height="360" class="ibdmar-video-card__thumb-img" loading="lazy" decoding="async">
-								<?php endif; ?>
-							<?php endif; ?>
+							<?php
+							// (2026-10-21, LGPD) Nada de <img> apontando para i.ytimg.com:
+							// a miniatura do YouTube agora é uma cópia local, gravada como
+							// imagem destacada do vídeo (com srcset e width/height); sem
+							// ela, fundo neutro do tema, e a cópia vai para o WP-Cron.
+							// Imagem escolhida à mão continua na moldura. Ver inc/youtube.php.
+							echo ibdmar_video_miniatura_html( get_the_ID(), '(min-width: 1280px) 336px, 270px' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML de wp_get_attachment_image()/ibdmar_moldura().
+							?>
 							<span class="ibdmar-video-card__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</span>
 						<span class="ibdmar-video-card__title"><?php the_title(); ?></span>

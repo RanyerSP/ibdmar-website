@@ -149,7 +149,16 @@ function ibdmar_enqueue_assets() {
 	$css_files['ibdmar-footer'] = '/assets/css/footer.css';
 	$css_files['ibdmar-cookie-consent'] = '/assets/css/cookie-consent.css';
 
-	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) ) {
+	// (2026-10-21) Telas que caem nos templates genéricos: single.php (post
+	// nativo, anexo e, para a equipe, rascunho de CPT sem single-*.php) usa o
+	// mesmo layout de artigo de single-noticia.php e saía sem CSS nenhum,
+	// porque noticias.css só carregava para o CPT 'noticia'; a listagem do
+	// index.php (busca, arquivos do post nativo) usa a seção/título das
+	// subpáginas e a paginação de Notícias.
+	$ibdmar_single_generico = is_single() && ! is_singular( array( 'noticia', 'evento', 'memorial', 'publicacao' ) );
+	$ibdmar_lista_generica  = ! is_singular() && ! is_front_page() && ! is_404() && ! is_post_type_archive( 'evento' );
+
+	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) || $ibdmar_single_generico ) {
 		// home.css também define o card de notícia (.ibdmar-card-noticia*),
 		// reaproveitado na listagem de Notícias e nas "relacionadas" do artigo.
 		$css_files['ibdmar-home'] = '/assets/css/home.css';
@@ -157,14 +166,14 @@ function ibdmar_enqueue_assets() {
 
 	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-parceiros.php', 'page-noticias.php', 'page-rede.php', 'page-associados.php', 'page-livros.php', 'page-podcast.php', 'page-login.php', 'page-legal.php', 'page-cadastro.php', 'page-minha-area.php', 'page-esqueci-senha.php', 'page-nova-senha.php' );
 	// 2026-10-21: is_404() — 404.php usa o mesmo hero/seção das subpáginas.
-	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( 'evento' ) || is_singular( array( 'evento', 'memorial' ) ) || is_404() ) {
+	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( 'evento' ) || is_singular( array( 'evento', 'memorial' ) ) || is_404() || $ibdmar_lista_generica ) {
 		// subpage-hero.php (breadcrumb + título sobre foto) é usado pelas
 		// páginas de listagem e pela Galeria do Evento — mas não pelas telas
 		// de artigo/livro/episódio individuais (breadcrumb simples, sem foto).
 		$css_files['ibdmar-subpage'] = '/assets/css/subpage.css';
 	}
 
-	if ( is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) ) {
+	if ( is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) || $ibdmar_single_generico || $ibdmar_lista_generica ) {
 		$css_files['ibdmar-noticias'] = '/assets/css/noticias.css';
 	}
 
@@ -245,7 +254,13 @@ function ibdmar_enqueue_assets() {
 			'endpoint'  => esc_url_raw( rest_url( 'ibdmar/v1/newsletter' ) ),
 			'lang'      => function_exists( 'pll_current_language' ) ? pll_current_language() : 'pt',
 			'sending'   => __( 'Enviando…', 'ibdmar' ),
-			'success'   => __( 'Inscrição confirmada! Obrigado.', 'ibdmar' ),
+			// (2026-10-21) Confirmação em duas etapas (double opt-in): o
+			// endpoint só cria a inscrição pendente e manda um e-mail com o
+			// link de confirmação. "Inscrição confirmada!" aqui dizia que já
+			// estava tudo certo, e quem não abrisse o e-mail nunca entraria
+			// na lista. O aviso de confirmada/link vencido, depois do clique
+			// no e-mail, fica em front-page.php.
+			'success'   => __( 'Quase lá! Enviamos um link para o seu e-mail. Clique nele para confirmar a inscrição — se não encontrar a mensagem, confira a caixa de spam.', 'ibdmar' ),
 			'error'     => __( 'Não foi possível concluir a inscrição. Tente novamente.', 'ibdmar' ),
 		)
 	);

@@ -13,9 +13,11 @@
  *
  * Newsletter: envia pro endpoint real POST /ibdmar/v1/newsletter do backend
  * (mu-plugin do Marcelo) via assets/js/newsletter.js — ver ibdmar-project
- * memory (integração 2026-08-12). O endpoint só aceita email+lang; o campo
- * "Nome completo" fica na UI (fiel ao Figma) mas não é enviado, o backend
- * não tem onde guardá-lo ainda.
+ * memory (integração 2026-08-12). Nome, e-mail e idioma são enviados desde
+ * 2026-09-29. (2026-10-21) Confirmação em duas etapas: o envio só deixa a
+ * inscrição pendente e o endpoint manda um e-mail com o link de
+ * confirmação; o aviso de "confirmada"/"link vencido" depois do clique
+ * aparece no topo da Home (front-page.php), não aqui.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
