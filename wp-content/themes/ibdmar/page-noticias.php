@@ -54,7 +54,10 @@ function ibdmar_pt_slug_for_ordering( $term ) {
 	return $term->slug;
 }
 
-$ibdmar_categorias = get_terms( array( 'taxonomy' => 'categoria_noticia', 'hide_empty' => false, 'orderby' => 'slug' ) );
+// Só editorias com notícia (2026-10-26): sem nenhuma notícia na categoria, o
+// chip levava a "Nenhuma notícia encontrada nesta categoria". Quando a equipe
+// atribuir categorias às notícias, os chips aparecem sozinhos.
+$ibdmar_categorias = get_terms( array( 'taxonomy' => 'categoria_noticia', 'hide_empty' => true, 'orderby' => 'slug' ) );
 if ( ! is_wp_error( $ibdmar_categorias ) ) {
 	usort(
 		$ibdmar_categorias,

@@ -97,7 +97,7 @@ get_header( 'blank' );
 					<input type="checkbox" name="lembrar" value="1">
 					<?php esc_html_e( 'Lembrar de mim', 'ibdmar' ); ?>
 				</label>
-				<a class="ibdmar-admin-login__forgot" href="<?php echo esc_url( home_url( '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
+				<a class="ibdmar-admin-login__forgot" href="<?php echo esc_url( ibdmar_nav_translated_url( 'esqueci-senha', '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
 			</div>
 			<button type="submit" class="ibdmar-admin-login__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>
 		</form>

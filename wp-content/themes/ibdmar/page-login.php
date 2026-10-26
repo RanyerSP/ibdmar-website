@@ -163,7 +163,7 @@ get_template_part(
 						<input type="checkbox" name="lembrar" value="1">
 						<?php esc_html_e( 'Lembrar de mim', 'ibdmar' ); ?>
 					</label>
-					<a class="ibdmar-login-card__forgot" href="<?php echo esc_url( home_url( '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
+					<a class="ibdmar-login-card__forgot" href="<?php echo esc_url( ibdmar_nav_translated_url( 'esqueci-senha', '/esqueci-senha/' ) ); ?>"><?php esc_html_e( 'Esqueci minha senha', 'ibdmar' ); ?></a>
 				</div>
 				<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Entrar', 'ibdmar' ); ?></button>
 			</form>

@@ -3387,14 +3387,26 @@ function ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma_destino)
         return null;
     }
 
-    $criado = wp_insert_term($nome_traduzido, $taxonomia);
-    if (is_wp_error($criado)) {
-        error_log("IBDMar: falha ao criar termo '{$nome_traduzido}' ({$taxonomia}/{$idioma_destino}): " . $criado->get_error_message());
-        return null;
+    // (2026-10-26) Slug próprio do idioma. Sem slug, o WordPress recusa um
+    // termo com o mesmo nome de outro da taxonomia ("term_exists"), e todo
+    // termo cujo nome não muda na tradução (Podcast; Institucional em
+    // espanhol) falhava: os episódios traduzidos ficavam sem tipo, a página
+    // Podcast de EN/ES/FR listava os episódios em português e o episódio
+    // traduzido aparecia como livro. Um termo do idioma com esse slug que
+    // tenha sobrado de uma rodada anterior é reaproveitado.
+    $slug = sanitize_title($nome_traduzido) . '-' . $idioma_destino;
+    $existente = get_term_by('slug', $slug, $taxonomia);
+    if ($existente && $idioma_destino === pll_get_term_language($existente->term_id)) {
+        $novo_termo_id = (int) $existente->term_id;
+    } else {
+        $criado = wp_insert_term($nome_traduzido, $taxonomia, ['slug' => $slug]);
+        if (is_wp_error($criado)) {
+            error_log("IBDMar: falha ao criar termo '{$nome_traduzido}' ({$taxonomia}/{$idioma_destino}): " . $criado->get_error_message());
+            return null;
+        }
+        $novo_termo_id = (int) $criado['term_id'];
+        pll_set_term_language($novo_termo_id, $idioma_destino);
     }
-
-    $novo_termo_id = $criado['term_id'];
-    pll_set_term_language($novo_termo_id, $idioma_destino);
 
     $grupo_termo = function_exists('pll_get_term_translations') ? pll_get_term_translations($termo_original->term_id) : [];
     $grupo_termo[pll_get_term_language($termo_original->term_id)] = $termo_original->term_id;
@@ -4244,6 +4256,23 @@ if (defined('WP_CLI') && WP_CLI) {
         ],
     ]);
 
+    WP_CLI::add_command('ibdmar traducao corrigir-termos', 'ibdmar_cli_traducao_corrigir_termos', [
+        'shortdesc' => 'Dá às traduções já criadas os termos (tipo de publicação, categoria) que o original tem e elas não têm.',
+        'synopsis' => [
+            [
+                'type' => 'flag',
+                'name' => 'executar',
+                'optional' => true,
+                'description' => 'Cria o termo do idioma quando falta e o atribui. Sem esta flag, só lista o que falta.',
+            ],
+            [
+                'type' => 'assoc',
+                'name' => 'excluir',
+                'optional' => true,
+                'description' => 'IDs de traduções para deixar de fora, separados por vírgula.',
+            ],
+        ],
+    ]);
     WP_CLI::add_command('ibdmar traducao registrar-base-campos', 'ibdmar_cli_traducao_registrar_base_campos', [
         'shortdesc' => 'Dá às traduções que já existiam a referência que faz a data, os links, os arquivos e a capa acompanharem o original, e já copia o que estiver diferente.',
         'synopsis' => [
@@ -4707,6 +4736,100 @@ function ibdmar_cli_traducao_registrar_base($args, $assoc_args)
  * escolhido à mão vai em --excluir e continua como está (só o que estiver
  * vazio nela é preenchido, como sem a referência).
  */
+/**
+ * (2026-10-26) wp ibdmar traducao corrigir-termos [--executar] [--excluir=<ids>]
+ *
+ * Até esta data, um termo cujo nome não muda na tradução (Podcast;
+ * Institucional em espanhol) não era criado no idioma (ver
+ * ibdmar_termo_no_idioma()), e a tradução ficava sem ele: os episódios do
+ * podcast em EN/ES/FR sem o tipo "Podcast". Para cada tradução, compara os
+ * termos das taxonomias traduzidas com os do original e atribui os que
+ * faltam, criando o termo do idioma quando ele ainda não existe (o nome passa
+ * pela tradução automática, como na criação). Só acrescenta: não tira termo
+ * que a tradução já tenha.
+ */
+function ibdmar_cli_traducao_corrigir_termos($args, $assoc_args)
+{
+    ibdmar_cli_traducao_exigir_polylang();
+
+    $executar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'executar', false);
+    $excluir = array_filter(array_map('intval', explode(',', (string) ($assoc_args['excluir'] ?? ''))));
+
+    $ids = get_posts([
+        'post_type' => ibdmar_traducao_tipos_publicos(),
+        'post_status' => ['publish', 'future', 'draft', 'pending', 'private'],
+        'lang' => '',
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'orderby' => 'ID',
+        'order' => 'ASC',
+    ]);
+
+    WP_CLI::log($executar ? '== EXECUÇÃO — atribui os termos que faltam ==' : '== SIMULAÇÃO — nada é gravado (use --executar pra valer) ==');
+
+    $contagem = ['traducoes' => 0, 'termos' => 0, 'criados' => 0, 'falhas' => 0];
+
+    foreach ($ids as $id) {
+        $idioma = pll_get_post_language($id);
+        if (!$idioma || IBDMAR_TRANSLATE_SOURCE_LANG === $idioma || in_array((int) $id, $excluir, true)) {
+            continue;
+        }
+        $original_id = pll_get_post($id, IBDMAR_TRANSLATE_SOURCE_LANG);
+        if (!$original_id || (int) $original_id === (int) $id) {
+            continue;
+        }
+        $post = get_post($id);
+
+        $faltam = [];
+        foreach (get_object_taxonomies($post->post_type) as $taxonomia) {
+            if (!pll_is_translated_taxonomy($taxonomia)) {
+                continue;
+            }
+            $tem = wp_get_post_terms($id, $taxonomia, ['fields' => 'ids']);
+            $tem = is_wp_error($tem) ? [] : array_map('intval', $tem);
+            foreach (wp_get_post_terms($original_id, $taxonomia) as $termo_original) {
+                $no_idioma = (int) pll_get_term($termo_original->term_id, $idioma);
+                if ($no_idioma && in_array($no_idioma, $tem, true)) {
+                    continue;
+                }
+                $faltam[] = [$taxonomia, $termo_original, $no_idioma];
+            }
+        }
+        if (!$faltam) {
+            continue;
+        }
+
+        $contagem['traducoes']++;
+        foreach ($faltam as [$taxonomia, $termo_original, $no_idioma]) {
+            $contagem['termos']++;
+            $acao = $no_idioma ? "termo #{$no_idioma} já existe em {$idioma}" : "termo em {$idioma} será criado";
+            if ($executar) {
+                $termo_id = $no_idioma ?: ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma);
+                if ($termo_id) {
+                    wp_set_object_terms($id, [(int) $termo_id], $taxonomia, true);
+                    if (!$no_idioma) {
+                        $contagem['criados']++;
+                    }
+                    $acao = $no_idioma ? "atribuído #{$termo_id}" : "criado e atribuído #{$termo_id}";
+                } else {
+                    $contagem['falhas']++;
+                    $acao = 'FALHOU (ver error_log: tradução do nome ou criação do termo)';
+                }
+            }
+            WP_CLI::log(sprintf('  #%-5d %s  %s  — falta %s "%s": %s', $id, $idioma, ibdmar_cli_traducao_titulo($post), $taxonomia, $termo_original->name, $acao));
+        }
+    }
+
+    WP_CLI::log('');
+    WP_CLI::log(sprintf('%d tradução(ões) com termo faltando, %d termo(s) no total.', $contagem['traducoes'], $contagem['termos']));
+    if ($executar) {
+        $mensagem = sprintf('%d termo(s) atribuído(s), %d termo(s) criado(s) no idioma, %d falha(s).', $contagem['termos'] - $contagem['falhas'], $contagem['criados'], $contagem['falhas']);
+        $contagem['falhas'] ? WP_CLI::warning($mensagem) : WP_CLI::success($mensagem);
+    } elseif ($contagem['termos']) {
+        WP_CLI::log('SIMULAÇÃO: rode de novo com --executar para atribuir.');
+    }
+}
+
 function ibdmar_cli_traducao_registrar_base_campos($args, $assoc_args)
 {
     ibdmar_cli_traducao_exigir_polylang();

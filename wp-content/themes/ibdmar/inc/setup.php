@@ -124,3 +124,51 @@ function ibdmar_canonical_paginacao_noticias( $url, $post ) {
 	$url    = user_trailingslashit( trailingslashit( $partes[0] ) . 'page/' . $paged, 'paged' );
 	return isset( $partes[1] ) ? $url . '?' . $partes[1] : $url;
 }
+
+/**
+ * Título do arquivo de eventos traduzido (2026-10-26). O rótulo do tipo vem
+ * do mu-plugin em português, e /en/evento/, /es/evento/ e /fr/evento/ saíam
+ * com <title> e og:title "Eventos". A frase já está nos .po do tema.
+ */
+add_filter( 'post_type_archive_title', 'ibdmar_titulo_arquivo_evento', 10, 2 );
+function ibdmar_titulo_arquivo_evento( $titulo, $post_type ) {
+	return 'evento' === $post_type ? __( 'Eventos', 'ibdmar' ) : $titulo;
+}
+
+/**
+ * Canonical da página inicial e do arquivo de eventos (2026-10-26). O
+ * WordPress só põe <link rel="canonical"> em post e página; a Home de cada
+ * idioma e /evento/ (com ?ano_evento= ou não) ficavam sem nenhum.
+ */
+add_action( 'wp_head', 'ibdmar_canonical_home_e_eventos', 5 );
+function ibdmar_canonical_home_e_eventos() {
+	if ( is_singular() || is_paged() ) {
+		return;
+	}
+	if ( is_front_page() ) {
+		$url = function_exists( 'pll_home_url' ) ? pll_home_url() : home_url( '/' );
+	} elseif ( is_post_type_archive( 'evento' ) ) {
+		$url = get_post_type_archive_link( 'evento' );
+	} else {
+		return;
+	}
+	if ( $url ) {
+		echo '<link rel="canonical" href="' . esc_url( $url ) . '" />' . "\n";
+	}
+}
+
+/**
+ * O feed principal (/feed/), anunciado em toda página pelo
+ * automatic-feed-links, só olhava o tipo 'post', que o site não usa: saía
+ * vazio. Passa a trazer as notícias (2026-10-26).
+ */
+add_action( 'pre_get_posts', 'ibdmar_feed_com_noticias' );
+function ibdmar_feed_com_noticias( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_feed() ) {
+		return;
+	}
+	if ( $query->is_singular() || $query->is_post_type_archive() || $query->is_tax() || $query->is_category() || $query->is_tag() || $query->is_author() || $query->is_search() || $query->is_comment_feed() ) {
+		return;
+	}
+	$query->set( 'post_type', array( 'post', 'noticia' ) );
+}

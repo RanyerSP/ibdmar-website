@@ -74,6 +74,45 @@ function ibdmar_nav_translated_post_url( $post_type, $slug, $fallback_path ) {
  * to the current language's translation via Polylang, falling back to the
  * PT page/term slug when either doesn't have one yet.
  */
+/**
+ * Tira do submenu de Notícias as editorias sem nenhuma notícia publicada no
+ * idioma da página (2026-10-26). Item sem a chave 'categoria' (ex.: "Todas
+ * as notícias") fica sempre. A contagem é a do termo no idioma (o Polylang
+ * tem um termo por idioma); sem o termo traduzido, vale o do português.
+ *
+ * @param array $itens Itens do submenu.
+ * @return array
+ */
+function ibdmar_nav_so_categorias_com_noticias( $itens ) {
+	return array_values(
+		array_filter(
+			$itens,
+			function ( $item ) {
+				if ( empty( $item['categoria'] ) ) {
+					return true;
+				}
+				$termos = get_terms(
+					array(
+						'taxonomy'   => 'categoria_noticia',
+						'slug'       => $item['categoria'],
+						'hide_empty' => false,
+						'lang'       => '',
+					)
+				);
+				if ( empty( $termos ) || is_wp_error( $termos ) ) {
+					return false;
+				}
+				$termo = $termos[0];
+				if ( function_exists( 'pll_get_term' ) ) {
+					$no_idioma = pll_get_term( $termo->term_id );
+					$termo     = $no_idioma ? get_term( $no_idioma, 'categoria_noticia' ) : $termo;
+				}
+				return $termo && ! is_wp_error( $termo ) && $termo->count > 0;
+			}
+		)
+	);
+}
+
 function ibdmar_nav_translated_term_url( $taxonomy, $pt_term_slug, $page_slug, $page_fallback_path ) {
 	$base       = ibdmar_nav_translated_url( $page_slug, $page_fallback_path );
 	$term_slug  = $pt_term_slug;
@@ -131,17 +170,19 @@ function ibdmar_nav_fallback_items() {
 			// Estrutura real do dropdown "Ver por editoria" (node 287:716) —
 			// achada só agora ao puxar o node de Notícias a fundo; resolve a
 			// dúvida que ficava aberta desde o Sprint 2 sobre esse item.
-			'children' => array(
+			// Editorias sem nenhuma notícia saem do submenu (2026-10-26), como
+			// os chips de page-noticias.php: levavam a uma lista vazia.
+			'children' => ibdmar_nav_so_categorias_com_noticias( array(
 				array( 'label' => __( 'Todas as notícias', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'noticias', '/noticias/' ) ),
-				array( 'label' => __( 'Radar Acadêmico', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'radar-academico', 'noticias', '/noticias/' ) ),
-				array( 'label' => __( 'Panorama Internacional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'panorama-internacional', 'noticias', '/noticias/' ) ),
-				array( 'label' => __( 'Panorama Nacional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'panorama-nacional', 'noticias', '/noticias/' ) ),
-				array( 'label' => __( 'Institucional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'institucional', 'noticias', '/noticias/' ) ),
-				array( 'label' => __( 'E o Mar com Isso?', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'e-o-mar-com-isso', 'noticias', '/noticias/' ) ),
-				array( 'label' => __( 'Na Agenda', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'na-agenda', 'noticias', '/noticias/' ) ),
-				array( 'label' => __( 'Entre Linhas e Ondas', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'entre-linhas-e-ondas', 'noticias', '/noticias/' ) ),
-				array( 'label' => __( 'Oceano de Oportunidades', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'oceano-de-oportunidades', 'noticias', '/noticias/' ) ),
-			),
+				array( 'label' => __( 'Radar Acadêmico', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'radar-academico', 'noticias', '/noticias/' ), 'categoria' => 'radar-academico' ),
+				array( 'label' => __( 'Panorama Internacional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'panorama-internacional', 'noticias', '/noticias/' ), 'categoria' => 'panorama-internacional' ),
+				array( 'label' => __( 'Panorama Nacional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'panorama-nacional', 'noticias', '/noticias/' ), 'categoria' => 'panorama-nacional' ),
+				array( 'label' => __( 'Institucional', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'institucional', 'noticias', '/noticias/' ), 'categoria' => 'institucional' ),
+				array( 'label' => __( 'E o Mar com Isso?', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'e-o-mar-com-isso', 'noticias', '/noticias/' ), 'categoria' => 'e-o-mar-com-isso' ),
+				array( 'label' => __( 'Na Agenda', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'na-agenda', 'noticias', '/noticias/' ), 'categoria' => 'na-agenda' ),
+				array( 'label' => __( 'Entre Linhas e Ondas', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'entre-linhas-e-ondas', 'noticias', '/noticias/' ), 'categoria' => 'entre-linhas-e-ondas' ),
+				array( 'label' => __( 'Oceano de Oportunidades', 'ibdmar' ), 'url' => ibdmar_nav_translated_term_url( 'categoria_noticia', 'oceano-de-oportunidades', 'noticias', '/noticias/' ), 'categoria' => 'oceano-de-oportunidades' ),
+			) ),
 		),
 		array(
 			'label'    => __( 'Publicações', 'ibdmar' ),

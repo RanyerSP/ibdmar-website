@@ -26,7 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $ibdmar_entrar_url  = ibdmar_nav_translated_url( 'entrar', '/entrar/' );
-$ibdmar_esqueci_url = home_url( '/esqueci-senha/' );
+// Na tela do idioma (2026-10-26), como o resto do fluxo de senha.
+$ibdmar_esqueci_url = ibdmar_nav_translated_url( 'esqueci-senha', '/esqueci-senha/' );
 
 $ibdmar_key   = isset( $_REQUEST['key'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['key'] ) ) : '';
 $ibdmar_login = isset( $_REQUEST['login'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['login'] ) ) : '';
