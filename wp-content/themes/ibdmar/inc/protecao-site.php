@@ -45,6 +45,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  * (ibdmar_validar_forca_senha()) e o nome, que o site diz que só a equipe
  * muda. Era a mesma porta que o PR #24 fechou no Perfil do wp-admin. Nada do
  * tema grava pelo /users/me; e-mail e senha mudam pelas telas do site.
+ *
+ * Mídia (/wp/v2/media e /media/<id>), 2026-10-21: também só para quem usa o
+ * wp-admin. A lista da API mostra, para qualquer conta logada, todo anexo
+ * cujo post de origem está publicado — inclusive o comprovante de pagamento
+ * de um cadastro de associado aprovado (nome do arquivo, que costuma trazer o
+ * nome de quem pagou, e o endereço dele) — e, para qualquer visitante, os
+ * PDFs dos livros, que são benefício de associado (ver
+ * ibdmar_livro_pdf_download() em inc/associado.php). Nada do tema usa essa
+ * rota fora do editor de blocos e da janela de Mídia do wp-admin; o painel
+ * (/administrativo/) envia arquivos por admin-post.php. Os comprovantes
+ * também ficam fora da rota para quem a usa sem ser da equipe do painel
+ * (ibdmar_comprovante_fora_da_api(), em inc/comprovante.php).
  */
 add_filter( 'rest_endpoints', 'ibdmar_esconder_usuarios_da_api' );
 function ibdmar_esconder_usuarios_da_api( $rotas ) {
@@ -60,6 +72,10 @@ function ibdmar_esconder_usuarios_da_api( $rotas ) {
 			unset( $rotas[ $rota ] );
 			continue;
 		}
+		if ( 0 === strpos( $rota, '/wp/v2/media' ) ) {
+			unset( $rotas[ $rota ] );
+			continue;
+		}
 		if ( 0 !== strpos( $rota, '/wp/v2/users' ) ) {
 			continue;
 		}
@@ -70,6 +86,30 @@ function ibdmar_esconder_usuarios_da_api( $rotas ) {
 		unset( $rotas[ $rota ] );
 	}
 	return $rotas;
+}
+
+/**
+ * O endereço do PDF do livro sai da API de publicações (/wp/v2/publicacao)
+ * para quem não usa o wp-admin (2026-10-21). O grupo de campos do ACF da
+ * Publicação está na REST (show_in_rest no mu-plugin), e o campo
+ * 'arquivo_pdf' entregava a qualquer visitante o arquivo que a página Livros
+ * só mostra a associado com anuidade em dia. O editor de blocos (quem usa o
+ * wp-admin) continua vendo o campo.
+ *
+ * @param WP_REST_Response $resposta Resposta da publicação.
+ * @return WP_REST_Response
+ */
+add_filter( 'rest_prepare_publicacao', 'ibdmar_publicacao_sem_pdf_na_api' );
+function ibdmar_publicacao_sem_pdf_na_api( $resposta ) {
+	if ( ibdmar_usa_wp_admin() || ! $resposta instanceof WP_REST_Response ) {
+		return $resposta;
+	}
+	$dados = $resposta->get_data();
+	if ( isset( $dados['acf'] ) && is_array( $dados['acf'] ) && array_key_exists( 'arquivo_pdf', $dados['acf'] ) ) {
+		unset( $dados['acf']['arquivo_pdf'] );
+		$resposta->set_data( $dados );
+	}
+	return $resposta;
 }
 
 /**

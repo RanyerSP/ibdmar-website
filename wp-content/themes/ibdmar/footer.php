@@ -13,9 +13,11 @@
  *
  * Newsletter: envia pro endpoint real POST /ibdmar/v1/newsletter do backend
  * (mu-plugin do Marcelo) via assets/js/newsletter.js — ver ibdmar-project
- * memory (integração 2026-08-12). O endpoint só aceita email+lang; o campo
- * "Nome completo" fica na UI (fiel ao Figma) mas não é enviado, o backend
- * não tem onde guardá-lo ainda.
+ * memory (integração 2026-08-12). Nome, e-mail e idioma são enviados desde
+ * 2026-09-29. (2026-10-21) Confirmação em duas etapas: o envio só deixa a
+ * inscrição pendente e o endpoint manda um e-mail com o link de
+ * confirmação; o aviso de "confirmada"/"link vencido" depois do clique
+ * aparece no topo da Home (front-page.php), não aqui.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -143,8 +145,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 					&copy; <?php echo esc_html( gmdate( 'Y' ) ); ?> IBDMAR | BILOS — <?php esc_html_e( 'Todos os direitos reservados.', 'ibdmar' ); ?>
 				</p>
 				<nav class="ibdmar-footer__lgpd" aria-label="<?php esc_attr_e( 'Links legais', 'ibdmar' ); ?>">
-					<a href="<?php echo esc_url( home_url( '/politica-de-privacidade/' ) ); ?>"><?php esc_html_e( 'Política de Privacidade', 'ibdmar' ); ?></a>
-					<a href="<?php echo esc_url( home_url( '/termos-de-uso/' ) ); ?>"><?php esc_html_e( 'Termos de Uso', 'ibdmar' ); ?></a>
+					<?php // 2026-10-21: páginas legais no idioma atual (eram caminhos PT fixos), como os demais links do site. ?>
+					<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'politica-de-privacidade', '/politica-de-privacidade/' ) ); ?>"><?php esc_html_e( 'Política de Privacidade', 'ibdmar' ); ?></a>
+					<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'termos-de-uso', '/termos-de-uso/' ) ); ?>"><?php esc_html_e( 'Termos de Uso', 'ibdmar' ); ?></a>
 					<a href="#" id="ibdmar-cookie-preferences-link"><?php esc_html_e( 'Preferências de cookies (LGPD)', 'ibdmar' ); ?></a>
 				</nav>
 			</div>

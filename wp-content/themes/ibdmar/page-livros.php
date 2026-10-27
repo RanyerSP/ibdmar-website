@@ -89,24 +89,45 @@ get_template_part(
 					// Staff (ibdmar_pode_usar_painel()) também tem acesso direto, sem
 					// precisar de cadastro de associado — mesmo nível de acesso do
 					// usuário ativo (Ranyer, 2026-08-22, mesmo dia). Quem não se
-					// qualifica vê "Entrar" no lugar, não o link direto.
-					$ibdmar_pode_baixar = false;
-					if ( $ibdmar_pdf && is_user_logged_in() ) {
-						if ( ibdmar_pode_usar_painel() ) {
-							$ibdmar_pode_baixar = true;
-						} else {
-							$ibdmar_associado_atual = ibdmar_get_associado_post( get_current_user_id() );
-							if ( $ibdmar_associado_atual ) {
-								$ibdmar_badge_atual = ibdmar_associado_status_badge( $ibdmar_associado_atual );
-								$ibdmar_pode_baixar = 'ativa' === $ibdmar_badge_atual['class'];
-							}
-						}
-					}
+					// qualifica vê "Entrar" no lugar.
+					//
+					// Desde 2026-10-21 a regra mora em ibdmar_pode_baixar_livros()
+					// (inc/associado.php), e o botão leva ao download protegido
+					// (ibdmar_livro_pdf_url()), que confere a mesma regra antes de
+					// entregar o arquivo. Antes o botão era o endereço do arquivo em
+					// uploads/, que abria para qualquer um que o tivesse. Desde a
+					// mesma data o arquivo em si também sai do caminho público, para
+					// uploads/ibdmar-privado/livros/ (ibdmar_livro_pdf_para_privado(),
+					// em inc/associado.php); $ibdmar_pdf, a URL que o ACF devolve, só
+					// diz aqui se o livro tem PDF e nunca vai para a tela.
+					$ibdmar_pode_baixar = $ibdmar_pdf && ibdmar_pode_baixar_livros();
 					?>
 					<article class="ibdmar-book-card">
 						<div class="ibdmar-book-card__media">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php the_post_thumbnail( 'ibdmar-book-cover' ); ?>
+								<?php
+								// (2026-10-27) Era the_post_thumbnail( 'ibdmar-book-cover' ),
+								// um recorte 670x1005: nenhum outro tamanho tem a mesma
+								// proporção, então o WordPress não montava srcset, e a capa
+								// enviada antes de o tamanho existir saía no PNG original
+								// (0,7–1,15 MB cada no homolog). Agora a fonte é um tamanho
+								// sem corte, com srcset de todos os tamanhos da capa (entre
+								// eles o 'ibdmar-400', do tamanho do card, inc/setup.php) e sizes
+								// com a largura real do card na grade de publicacoes.css (4
+								// colunas a partir de 1280px, 2 a partir de 768px, 1 abaixo;
+								// container de até 1440px úteis, 24px de margem e de
+								// espaço entre os cards). O enquadramento 3:4 pelo rodapé
+								// continua no CSS (object-fit). Ao mudar a grade, mudar o
+								// sizes junto.
+								echo wp_get_attachment_image(
+									get_post_thumbnail_id(),
+									'large',
+									false,
+									array(
+										'sizes' => '(min-width: 1488px) 342px, (min-width: 1280px) calc((100vw - 120px) / 4), (min-width: 768px) calc((100vw - 72px) / 2), calc(100vw - 48px)',
+									)
+								);
+								?>
 							<?php else : ?>
 								<span class="ibdmar-book-card__placeholder" aria-hidden="true"></span>
 							<?php endif; ?>
@@ -120,7 +141,7 @@ get_template_part(
 							<?php if ( $ibdmar_link || $ibdmar_pdf ) : ?>
 								<div class="ibdmar-book-card__actions">
 									<?php if ( $ibdmar_pdf && $ibdmar_pode_baixar ) : ?>
-										<a href="<?php echo esc_url( $ibdmar_pdf ); ?>" class="ibdmar-btn ibdmar-btn--secondary" download>
+										<a href="<?php echo esc_url( ibdmar_livro_pdf_url( get_the_ID() ) ); ?>" class="ibdmar-btn ibdmar-btn--secondary" download>
 											<?php esc_html_e( 'Baixar PDF', 'ibdmar' ); ?>
 										</a>
 									<?php elseif ( $ibdmar_pdf ) : ?>

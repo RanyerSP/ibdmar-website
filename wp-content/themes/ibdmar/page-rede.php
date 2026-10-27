@@ -59,9 +59,9 @@ get_template_part(
 			<div class="ibdmar-rede-grid">
 				<?php foreach ( $ibdmar_membros_rede as $ibdmar_membro ) : ?>
 					<?php
-					$ibdmar_pais      = get_field( 'pais', $ibdmar_membro->ID );
-					$ibdmar_descricao = get_field( 'descricao', $ibdmar_membro->ID );
-					$ibdmar_link      = get_field( 'link_site', $ibdmar_membro->ID );
+					$ibdmar_pais      = function_exists( 'get_field' ) ? get_field( 'pais', $ibdmar_membro->ID ) : '';
+					$ibdmar_descricao = function_exists( 'get_field' ) ? get_field( 'descricao', $ibdmar_membro->ID ) : '';
+					$ibdmar_link      = function_exists( 'get_field' ) ? get_field( 'link_site', $ibdmar_membro->ID ) : '';
 					?>
 					<div class="ibdmar-rede-card">
 						<div class="ibdmar-rede-card__top">

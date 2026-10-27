@@ -117,6 +117,74 @@
 
 				item.classList.toggle( 'is-open', willOpen );
 				link.setAttribute( 'aria-expanded', willOpen ? 'true' : 'false' );
+
+				// No desktop o submenu também abre pelo foco de teclado
+				// (.is-foco, ver header.css, 2026-10-21) — o link pai continua
+				// focado depois do Enter, então fechar só tirando o .is-open
+				// não bastaria. Com o mouse quem segura aberto é o :hover,
+				// como sempre foi.
+				item.classList.toggle( 'is-fechado', ! willOpen && window.innerWidth >= 1280 && focoDeTeclado( link ) );
+			} );
+
+			/*
+			 * Desktop, teclado (2026-10-21): o submenu passou a abrir também
+			 * quando o foco de teclado entra no item (.is-foco em header.css), pra
+			 * quem navega com Tab conseguir chegar nos sublinks — antes eles
+			 * ficavam em visibility:hidden e o Tab simplesmente pulava.
+			 * O Enter no link pai continua levando à página dele.
+			 * Aqui só se mantém o aria-expanded em dia com o que está na tela
+			 * e se limpa o .is-fechado (Esc, ver keydown abaixo):
+			 *  - foco entrou num sublink: o submenu volta a abrir;
+			 *  - foco saiu do item inteiro: zera o estado pra próxima vez.
+			 * Abaixo de 1280px nada disso roda — o acordeão do mobile segue
+			 * só pelo clique.
+			 */
+			item.addEventListener( 'focusin', function ( event ) {
+				if ( window.innerWidth < 1280 || ! focoDeTeclado( event.target ) ) {
+					return;
+				}
+				item.classList.add( 'is-foco' );
+				if ( event.target !== link ) {
+					item.classList.remove( 'is-fechado' );
+				}
+
+				// Shift+Tab (2026-10-21): o foco chegou no link pai vindo de
+				// algo DEPOIS do item (o próximo item do menu, o botão
+				// seguinte). Na ordem do documento, quem vem antes daquele
+				// elemento é o último sublink — mas ele estava escondido e o
+				// navegador pulou direto pro pai. Abre e leva o foco até ele;
+				// o próximo Shift+Tab sobe pelos sublinks até o pai.
+				var veio = event.relatedTarget;
+				if (
+					event.target === link && veio && ! item.contains( veio ) &&
+					( item.compareDocumentPosition( veio ) & Node.DOCUMENT_POSITION_FOLLOWING ) &&
+					! item.classList.contains( 'is-fechado' )
+				) {
+					var sublinks = item.querySelectorAll( '.ibdmar-nav__submenu a[href]' );
+					if ( sublinks.length ) {
+						sublinks[ sublinks.length - 1 ].focus();
+						return;
+					}
+				}
+				if ( ! item.classList.contains( 'is-fechado' ) ) {
+					link.setAttribute( 'aria-expanded', 'true' );
+				}
+			} );
+
+			item.addEventListener( 'focusout', function ( event ) {
+				if ( window.innerWidth < 1280 || item.contains( event.relatedTarget ) ) {
+					return;
+				}
+				item.classList.remove( 'is-fechado', 'is-foco' );
+				if ( ! item.classList.contains( 'is-open' ) ) {
+					link.setAttribute( 'aria-expanded', 'false' );
+				}
+			} );
+
+			item.addEventListener( 'mouseleave', function () {
+				if ( ! item.classList.contains( 'is-foco' ) ) {
+					item.classList.remove( 'is-fechado' );
+				}
 			} );
 		} );
 
@@ -136,13 +204,43 @@
 			}
 		} );
 
+		/*
+		 * O foco veio do teclado? (2026-10-21) Só esse abre o submenu no
+		 * desktop: o foco que o clique de mouse deixa no link não pode
+		 * segurá-lo aberto depois que o mouse sai. Navegador sem
+		 * :focus-visible conta tudo como teclado (o submenu abre, como antes
+		 * abria só no hover, e não some para quem usa Tab).
+		 */
+		function focoDeTeclado( el ) {
+			try {
+				return el.matches( ':focus-visible' );
+			} catch ( e ) {
+				return true;
+			}
+		}
+
 		document.addEventListener( 'keydown', function ( event ) {
 			if ( event.key === 'Escape' ) {
+				var desktop = window.innerWidth >= 1280;
+
 				parents.forEach( function ( item ) {
 					item.classList.remove( 'is-open' );
 					var link = item.querySelector( ':scope > .ibdmar-nav__link' );
 					if ( link ) {
 						link.setAttribute( 'aria-expanded', 'false' );
+					}
+
+					// Desktop (2026-10-21): o submenu aberto por :hover ou
+					// .is-foco não fecha só tirando o .is-open — o
+					// .is-fechado força o fechamento (header.css) até o foco
+					// ou o mouse saírem do item. Se o foco estava num
+					// sublink, volta pro link pai, pra não ficar preso num
+					// link que acabou de sumir.
+					if ( desktop && ( item.matches( ':hover' ) || item.contains( document.activeElement ) ) ) {
+						item.classList.add( 'is-fechado' );
+						if ( link && item.contains( document.activeElement ) && document.activeElement !== link ) {
+							link.focus();
+						}
 					}
 				} );
 				closeMobileMenu( true );

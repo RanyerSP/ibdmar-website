@@ -91,11 +91,18 @@ $ibdmar_episodios = new WP_Query(
 						<?php
 						echo esc_html(
 							sprintf(
+								// 2026-10-21: _n() em vez do ternário "1 ===" — o
+								// ternário só serve pra regra de plural do português;
+								// idiomas com outras regras (ou com o zero no
+								// singular, como o francês) precisam do plural do .po.
 								/* translators: %d: número real de episódios publicados */
-								1 === $ibdmar_episodios->found_posts
-									? __( 'Podcast oficial do IBDMAR · %d episódio no Spotify', 'ibdmar' )
-									: __( 'Podcast oficial do IBDMAR · %d episódios no Spotify', 'ibdmar' ),
-								$ibdmar_episodios->found_posts
+								_n(
+									'Podcast oficial do IBDMAR · %d episódio no Spotify',
+									'Podcast oficial do IBDMAR · %d episódios no Spotify',
+									(int) $ibdmar_episodios->found_posts,
+									'ibdmar'
+								),
+								(int) $ibdmar_episodios->found_posts
 							)
 						);
 						?>
@@ -111,9 +118,10 @@ $ibdmar_episodios = new WP_Query(
 			<div class="ibdmar-section-podcast__carousel">
 				<?php while ( $ibdmar_episodios->have_posts() ) : $ibdmar_episodios->the_post(); ?>
 					<?php
-					$ibdmar_duracao   = get_field( 'duracao' );
-					$ibdmar_numero_ep = get_field( 'numero_episodio' );
-					$ibdmar_link_card = get_field( 'link_spotify' ) ?: IBDMAR_SPOTIFY_PODCAST_URL;
+					// 2026-10-21: guarda de ACF, mesmo padrão de page-podcast.php.
+					$ibdmar_duracao   = function_exists( 'get_field' ) ? get_field( 'duracao' ) : '';
+					$ibdmar_numero_ep = function_exists( 'get_field' ) ? get_field( 'numero_episodio' ) : '';
+					$ibdmar_link_card = ( function_exists( 'get_field' ) ? get_field( 'link_spotify' ) : '' ) ?: IBDMAR_SPOTIFY_PODCAST_URL;
 					?>
 					<a href="<?php echo esc_url( $ibdmar_link_card ); ?>" target="_blank" rel="noopener" class="ibdmar-podcast-card">
 						<span class="ibdmar-podcast-card__thumb">
@@ -132,6 +140,7 @@ $ibdmar_episodios = new WP_Query(
 								<span class="ibdmar-podcast-card__source">
 									<?php
 									if ( $ibdmar_numero_ep ) {
+										/* translators: %s: número do episódio do podcast (EP = abreviação de "episódio") */
 										echo esc_html( sprintf( __( 'EP %s', 'ibdmar' ), $ibdmar_numero_ep ) );
 										echo $ibdmar_duracao ? ' · ' . esc_html( $ibdmar_duracao ) : '';
 									} else {

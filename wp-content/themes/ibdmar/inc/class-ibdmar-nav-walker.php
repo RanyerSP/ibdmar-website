@@ -37,6 +37,33 @@ class IBDMAR_Nav_Walker extends Walker_Nav_Menu {
 			'href'  => ! empty( $item->url ) ? $item->url : '#',
 			'class' => 0 === $depth ? 'ibdmar-nav__link' : 'ibdmar-nav__sublink',
 		);
+
+		/**
+		 * 2026-10-21: o walker ignorava o que a equipe marca no item em
+		 * Aparência > Menus — "Abrir em nova aba" (target), XFN (rel) e o
+		 * atributo de título. Agora repassa os três; com target="_blank" o rel
+		 * ganha "noopener" (a aba aberta não consegue mexer nesta via
+		 * window.opener), como os links externos do fallback (nav-fallback.php).
+		 */
+		if ( ! empty( $item->target ) ) {
+			$atts['target'] = $item->target;
+		}
+		$rel = ! empty( $item->xfn ) ? preg_split( '/\s+/', trim( $item->xfn ) ) : array();
+		if ( '_blank' === ( $item->target ?? '' ) && ! in_array( 'noopener', $rel, true ) ) {
+			$rel[] = 'noopener';
+		}
+		if ( $rel ) {
+			$atts['rel'] = implode( ' ', $rel );
+		}
+		if ( ! empty( $item->attr_title ) ) {
+			$atts['title'] = $item->attr_title;
+		}
+		// 2026-10-21 (acessibilidade): item da página atual anuncia "página
+		// atual" no leitor de tela (o WP já calcula $item->current).
+		if ( ! empty( $item->current ) ) {
+			$atts['aria-current'] = 'page';
+		}
+
 		if ( $has_children ) {
 			$atts['aria-haspopup'] = 'true';
 			$atts['aria-expanded'] = 'false';
@@ -44,7 +71,10 @@ class IBDMAR_Nav_Walker extends Walker_Nav_Menu {
 
 		$attributes = '';
 		foreach ( $atts as $key => $value ) {
-			$attributes .= ' ' . $key . '="' . esc_attr( $value ) . '"';
+			// 2026-10-21: href passa por esc_url() (esc_attr() deixava passar
+			// esquema "javascript:" de um link personalizado do menu).
+			$value       = 'href' === $key ? esc_url( $value ) : esc_attr( $value );
+			$attributes .= ' ' . $key . '="' . $value . '"';
 		}
 
 		$output .= '<a' . $attributes . '>';

@@ -21,6 +21,15 @@
 	--ibdmar-footer-muted: rgba(255, 255, 255, 0.72);
 }
 
+/* 2026-10-21 (acessibilidade): anel de foco branco no fundo azul-marinho.
+   O padrão (#3d8a8a, base.css) dava 3,73:1 aqui — passa no mínimo de 3:1,
+   mas fica apagado perto do resto do rodapé; branco dá 15,08:1. Mesma troca
+   das seções Podcast/Vídeos da Home (home.css). O input da newsletter é
+   branco, mas o contorno fica 2px fora dele (outline-offset), sobre o azul. */
+.ibdmar-footer :focus-visible {
+	outline-color: var(--color-text-inverse);
+}
+
 .ibdmar-footer__main-inner {
 	display: flex;
 	flex-wrap: wrap;
@@ -251,6 +260,12 @@
 .ibdmar-mapa--escuro .ibdmar-mapa__btn:hover,
 .ibdmar-mapa--escuro .ibdmar-mapa__btn:focus-visible {
 	background: rgba(255, 255, 255, 0.08);
+}
+
+/* Anel de foco por dentro (ver .ibdmar-mapa__btn:focus-visible em base.css):
+   branco sobre o fundo do botão em foco, 10,23:1 (2026-10-21). */
+.ibdmar-mapa--escuro .ibdmar-mapa__btn:focus-visible {
+	outline-color: var(--color-text-inverse);
 }
 
 .ibdmar-mapa--escuro .ibdmar-mapa__btn svg {

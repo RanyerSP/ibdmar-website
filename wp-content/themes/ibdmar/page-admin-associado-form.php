@@ -175,6 +175,11 @@ get_header( 'blank' );
 								<input type="radio" name="situacao" value="publish" <?php checked( $ibdmar_situacao, 'publish' ); ?>>
 								<span><?php esc_html_e( 'Aprovado', 'ibdmar' ); ?></span>
 							</label>
+							<?php // (2026-10-21) Inativa = draft (inc/associado.php); sem esta opção não havia como inativar pelo painel. ?>
+							<label class="ibdmar-admin__pill-option">
+								<input type="radio" name="situacao" value="draft" <?php checked( $ibdmar_situacao, 'draft' ); ?>>
+								<span><?php esc_html_e( 'Inativa', 'ibdmar' ); ?></span>
+							</label>
 						</div>
 					</div>
 

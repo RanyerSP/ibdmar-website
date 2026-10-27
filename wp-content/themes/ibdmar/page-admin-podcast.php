@@ -19,7 +19,10 @@ if ( ! ibdmar_pode_usar_painel() ) {
 
 $ibdmar_current_user = wp_get_current_user();
 
-$ibdmar_search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+// (2026-10-21) 'busca', não 's': 's' é query var pública do WordPress —
+// com ela na URL a consulta principal da página vira uma busca e a tela
+// do painel pode cair em 404.
+$ibdmar_search = isset( $_GET['busca'] ) ? sanitize_text_field( wp_unslash( $_GET['busca'] ) ) : '';
 
 $ibdmar_query_args = array(
 	'post_type'      => 'publicacao',
@@ -69,7 +72,7 @@ get_header( 'blank' );
 		<?php endif; ?>
 
 		<form class="ibdmar-admin__toolbar" method="get" action="<?php echo esc_url( home_url( '/administrativo/podcast/' ) ); ?>">
-			<input type="search" name="s" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar episódio…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
+			<input type="search" name="busca" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar episódio…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
 			<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--ghost"><?php esc_html_e( 'Filtrar', 'ibdmar' ); ?></button>
 			<a class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__toolbar-cta" href="<?php echo esc_url( home_url( '/administrativo/podcast/formulario/' ) ); ?>"><?php esc_html_e( '+ Novo Episódio', 'ibdmar' ); ?></a>
 		</form>

@@ -54,7 +54,10 @@ function ibdmar_pt_slug_for_ordering( $term ) {
 	return $term->slug;
 }
 
-$ibdmar_categorias = get_terms( array( 'taxonomy' => 'categoria_noticia', 'hide_empty' => false, 'orderby' => 'slug' ) );
+// Só editorias com notícia (2026-10-26): sem nenhuma notícia na categoria, o
+// chip levava a "Nenhuma notícia encontrada nesta categoria". Quando a equipe
+// atribuir categorias às notícias, os chips aparecem sozinhos.
+$ibdmar_categorias = get_terms( array( 'taxonomy' => 'categoria_noticia', 'hide_empty' => true, 'orderby' => 'slug' ) );
 if ( ! is_wp_error( $ibdmar_categorias ) ) {
 	usort(
 		$ibdmar_categorias,
@@ -118,7 +121,8 @@ $ibdmar_noticias_query = new WP_Query( $ibdmar_query_args );
 				<?php
 				while ( $ibdmar_noticias_query->have_posts() ) :
 					$ibdmar_noticias_query->the_post();
-					get_template_part( 'template-parts/components/card-noticia', null, array( 'post' => get_post() ) );
+					// heading_level 2: logo abaixo do h1 do hero (sem h2 no meio).
+					get_template_part( 'template-parts/components/card-noticia', null, array( 'post' => get_post(), 'heading_level' => 2 ) );
 				endwhile;
 				wp_reset_postdata();
 				?>
@@ -130,8 +134,11 @@ $ibdmar_noticias_query = new WP_Query( $ibdmar_query_args );
 					array(
 						'total'     => $ibdmar_noticias_query->max_num_pages,
 						'current'   => $ibdmar_paged,
-						'prev_text' => ibdmar_icon( 'arrow-right', array( 'size' => 14, 'class' => 'ibdmar-pagination__prev-icon' ) ),
-						'next_text' => ibdmar_icon( 'arrow-right', array( 'size' => 14 ) ),
+						// 2026-10-21 (acessibilidade): os links Anterior/Próxima eram só
+						// o ícone (aria-hidden) — leitor de tela anunciava "link" sem
+						// nome. O texto vai num .screen-reader-text (base.css).
+						'prev_text' => ibdmar_icon( 'arrow-right', array( 'size' => 14, 'class' => 'ibdmar-pagination__prev-icon' ) ) . '<span class="screen-reader-text">' . esc_html__( 'Página anterior', 'ibdmar' ) . '</span>',
+						'next_text' => ibdmar_icon( 'arrow-right', array( 'size' => 14 ) ) . '<span class="screen-reader-text">' . esc_html__( 'Próxima página', 'ibdmar' ) . '</span>',
 						'type'      => 'list',
 					)
 				);

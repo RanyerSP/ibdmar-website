@@ -194,14 +194,33 @@ add_filter('wp_mail_from_name', function () {
  * depende desta lista — o navegador não checa CORS nesse caso. Por isso o
  * Local (ibdmar-local.local) não precisa estar aqui.
  * As portas de dev (5173 Vite, 3000 genérico) facilitam desenvolvimento local.
+ *
+ * (2026-10-21) As portas de dev só entram fora de produção. Até aqui valiam
+ * também no homolog e no domínio final, com Allow-Credentials: qualquer
+ * página servida em localhost:3000/5173 na máquina de quem está logado no
+ * site (um projeto qualquer de dev, por exemplo) lia a REST API com a sessão
+ * dessa pessoa. wp_get_environment_type() vem do WP_ENVIRONMENT_TYPE do
+ * wp-config.php; sem ele, o WordPress assume 'production'.
+ *
+ * (2026-10-21) Também quando o endereço do site termina em ".local", o
+ * padrão do Local (by Flywheel) — ibdmar-local.local, na máquina de
+ * desenvolvimento. O Local não define WP_ENVIRONMENT_TYPE, e as portas de dev
+ * ficavam de fora até alguém lembrar de editar o wp-config.php de lá. ".local"
+ * é reservado para a rede local (RFC 6762) e não existe na internet: o
+ * homolog e o domínio final nunca caem nesta regra.
  */
-define('IBDMAR_CORS_ORIGINS', [
+$ibdmar_cors_origens = [
     'https://ibdmar.org',
     'https://www.ibdmar.org',
     'https://homolog.ibdmar.org',
-    'http://localhost:3000',
-    'http://localhost:5173',
-]);
+];
+$ibdmar_cors_host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+if (in_array(wp_get_environment_type(), ['local', 'development'], true) || '.local' === substr($ibdmar_cors_host, -6)) {
+    $ibdmar_cors_origens[] = 'http://localhost:3000';
+    $ibdmar_cors_origens[] = 'http://localhost:5173';
+}
+define('IBDMAR_CORS_ORIGINS', $ibdmar_cors_origens);
+unset($ibdmar_cors_origens, $ibdmar_cors_host);
 
 function ibdmar_enviar_headers_cors()
 {
@@ -466,8 +485,13 @@ add_action('init', function () {
         'show_in_rest' => false,
         'menu_icon' => 'dashicons-email',
         'supports' => ['title'],
+        // (2026-10-21) 'edit_posts' => 'edit_others_posts', pelo mesmo motivo
+        // do `associado` acima: sem isso o menu "Assinantes da Newsletter",
+        // com o e-mail de cada assinante no título, abria para Colaborador e
+        // Autor. Fica só para Editor e Administrador.
         'capabilities' => [
             'create_posts' => 'do_not_allow',
+            'edit_posts' => 'edit_others_posts',
         ],
         'map_meta_cap' => true,
     ]);
@@ -846,6 +870,45 @@ add_action('wp_authenticate_application_password_errors', function ($error, $use
 // ENDPOINT: ASSINATURA DE NEWSLETTER
 // ============================================================
 
+/**
+ * (2026-10-21) Confirmação por e-mail (double opt-in) e prova do
+ * consentimento. Até aqui o POST publicava a inscrição na hora, para qualquer
+ * endereço: qualquer pessoa inscrevia o e-mail de outra, e nada mostrava quem
+ * consentiu, quando, nem com qual Política de Privacidade à frente. Pelo
+ * Art. 8º, §2º da LGPD, provar o consentimento é obrigação do IBDMAR (o mesmo
+ * motivo do registro de aceite do cadastro, no tema, inc/consentimento.php).
+ *
+ * Agora:
+ *   1. O POST grava a inscrição como 'pending' (na lista do wp-admin sai
+ *      "— Pendente", e a coluna "Confirmação" diz desde quando), com a prova
+ *      do consentimento na meta 'consentimento' (hora, IP, navegador, idioma
+ *      e versão da Política de Privacidade, ver
+ *      ibdmar_newsletter_registro_consentimento()) e o hash de um token novo.
+ *   2. Manda para o endereço um link que vale IBDMAR_NEWSLETTER_VALIDADE,
+ *      depois de responder (ver ibdmar_newsletter_enviar_fila()).
+ *   3. O link abre uma página com o botão "Confirmar inscrição"; o botão
+ *      publica a inscrição, grava a meta 'confirmacao' (hora e IP) e leva à
+ *      página inicial no idioma da inscrição com
+ *      ?ibdmar_newsletter=confirmada, ou =invalida se o link não vale mais
+ *      (ver ibdmar_confirmar_newsletter()).
+ *   4. A limpeza diária apaga de vez a inscrição que ficou pendente por mais
+ *      de IBDMAR_NEWSLETTER_LIMPEZA desde o último e-mail.
+ *
+ * Inscrito é só quem está 'publish'. A pendente não recebe a newsletter, mas
+ * é dado pessoal do mesmo jeito: a exportação e a exclusão de dados do tema
+ * (inc/privacidade.php) já buscam em todos os status.
+ *
+ * As inscrições publicadas antes desta data não têm 'consentimento' nem
+ * 'confirmacao'; a coluna mostra "Sem confirmação registrada".
+ */
+define('IBDMAR_NEWSLETTER_VALIDADE', 7 * DAY_IN_SECONDS);
+define('IBDMAR_NEWSLETTER_LIMPEZA', 30 * DAY_IN_SECONDS);
+// Intervalo mínimo entre dois e-mails de confirmação para o mesmo endereço,
+// para o formulário não virar um jeito de encher a caixa de alguém (o limite
+// por IP continua valendo antes disto). Mesmo intervalo do reenvio da
+// confirmação do cadastro (IBDMAR_EMAIL_REENVIO_INTERVALO, no tema).
+define('IBDMAR_NEWSLETTER_REENVIO_INTERVALO', 15 * MINUTE_IN_SECONDS);
+
 add_action('rest_api_init', function () {
     register_rest_route('ibdmar/v1', '/newsletter', [
         'methods' => 'POST',
@@ -886,40 +949,472 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
         $lang = 'pt';
     }
 
-    $ja_inscrito = get_posts([
+    // (2026-10-21) Também as pendentes, que ainda esperam a confirmação. Se
+    // houver as duas (dois pedidos no mesmo instante, um deles já
+    // confirmado), vale a confirmada.
+    $existentes = get_posts([
         'post_type' => 'assinante_newsletter',
         'title' => $email,
-        'post_status' => 'publish',
-        'posts_per_page' => 1,
-        'fields' => 'ids',
+        'post_status' => ['publish', 'pending'],
+        'posts_per_page' => -1,
     ]);
-    if (!empty($ja_inscrito)) {
+    $confirmadas = wp_list_filter($existentes, ['post_status' => 'publish']);
+    $existente = $confirmadas ? reset($confirmadas) : ($existentes[0] ?? null);
+
+    if ($existente && 'publish' === $existente->post_status) {
         // Já inscrito: responde igual a uma inscrição nova. Até 2026-09-29
         // respondia 409 "Este e-mail já está inscrito", o que deixava qualquer
-        // um descobrir se um endereço assina a newsletter.
+        // um descobrir se um endereço assina a newsletter. (2026-10-21) E não
+        // manda e-mail nenhum: a inscrição já está confirmada.
         return ['success' => true];
     }
 
-    $post_id = wp_insert_post([
-        'post_type' => 'assinante_newsletter',
-        'post_title' => $email,
-        'post_status' => 'publish',
-        'meta_input' => [
-            'email' => $email,
-            // O formulário do rodapé sempre pediu o nome, mas até 2026-09-29
-            // o script não o enviava e ele se perdia.
-            'nome' => $nome,
-            'idioma' => $lang,
-            'data_inscricao' => current_time('mysql'),
-        ],
-    ], true);
+    if ($existente) {
+        // (2026-10-21) Pendente: pediu de novo (o primeiro e-mail não chegou,
+        // ou o link venceu). Vai um link novo, que derruba o anterior, no
+        // máximo um a cada IBDMAR_NEWSLETTER_REENVIO_INTERVALO. Dentro do
+        // intervalo, a resposta é a mesma, sem e-mail.
+        if (get_transient('ibdmar_newsletter_reenvio_' . $existente->ID)) {
+            return ['success' => true];
+        }
+        $post_id = $existente->ID;
+        update_post_meta($post_id, 'nome', wp_slash($nome));
+        update_post_meta($post_id, 'idioma', $lang);
+    } else {
+        // (2026-10-21) wp_slash(): wp_insert_post() e o meta_input tiram uma
+        // camada de barras do que recebem (esperam dados no formato de $_POST).
+        // Sem isso, um nome com "\" perdia a barra.
+        // (2026-10-21) 'pending' até a confirmação, e com a post_date_gmt
+        // explícita: num post 'pending' sem ela o WordPress grava
+        // 0000-00-00, e a exportação da Minha Área (tema,
+        // ibdmar_privacidade_registro_da_conta()) compara essa data.
+        $agora_gmt = current_time('mysql', true);
+        $post_id = wp_insert_post(wp_slash([
+            'post_type' => 'assinante_newsletter',
+            'post_title' => $email,
+            'post_status' => 'pending',
+            'post_date' => get_date_from_gmt($agora_gmt),
+            'post_date_gmt' => $agora_gmt,
+            'meta_input' => [
+                'email' => $email,
+                // O formulário do rodapé sempre pediu o nome, mas até 2026-09-29
+                // o script não o enviava e ele se perdia.
+                'nome' => $nome,
+                'idioma' => $lang,
+                'data_inscricao' => current_time('mysql'),
+            ],
+        ]), true);
 
-    if (is_wp_error($post_id)) {
-        return new WP_Error('erro_ao_salvar', 'Não foi possível salvar a inscrição.', ['status' => 500]);
+        if (is_wp_error($post_id)) {
+            return new WP_Error('erro_ao_salvar', 'Não foi possível salvar a inscrição.', ['status' => 500]);
+        }
     }
+
+    // A prova vale para o pedido cujo link vai no e-mail: num reenvio, ela é
+    // regravada junto com o link novo.
+    update_post_meta($post_id, 'consentimento', wp_slash(ibdmar_newsletter_registro_consentimento($lang)));
+
+    // (2026-10-21, revisão) O e-mail sai depois que a resposta foi embora
+    // (ver ibdmar_newsletter_enviar_fila()), e a resposta é a mesma em todos
+    // os casos. Antes, só a inscrição nova ou pendente esperava o servidor de
+    // e-mail (segundos) e só ela podia voltar com erro 500 se o envio
+    // falhasse: pelo tempo ou pelo erro, quem testasse endereços sabia quais
+    // já estavam confirmados. Falha de envio vai para o error_log.
+    ibdmar_newsletter_agendar_confirmacao($post_id, $email);
 
     return ['success' => true];
 }
+
+/**
+ * (2026-10-21) IP de quem fez o pedido: o ibdmar_client_ip() do tema
+ * (inc/auth-security.php, que lê só REMOTE_ADDR — ver lá por quê), ou o
+ * mesmo cálculo se o tema não estiver ativo. Só é chamada dentro de ganchos,
+ * quando o tema já carregou (os mu-plugins carregam antes dele).
+ */
+function ibdmar_newsletter_ip()
+{
+    if (function_exists('ibdmar_client_ip')) {
+        return ibdmar_client_ip();
+    }
+
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : 'desconhecido';
+}
+
+/**
+ * (2026-10-21) Prova do consentimento de uma inscrição, no mesmo formato do
+ * registro de aceite do cadastro (ibdmar_registrar_aceite(), no tema
+ * inc/consentimento.php: data, data_gmt, idioma, ip, origem, documentos),
+ * mais o navegador. A função do tema em si não serve, porque grava no
+ * usuário, e a newsletter não tem conta; as que ela usa para achar a
+ * Política de Privacidade no idioma da inscrição (ibdmar_aceite_pagina()) e a
+ * revisão com o texto aceito (ibdmar_aceite_revisao()) são reaproveitadas.
+ * Sem o tema, fica a página portuguesa e o md5 do texto, sem a revisão.
+ *
+ * Só a Política de Privacidade: é o que o checkbox do rodapé ("Li e aceito a
+ * Política de Privacidade", footer.php) cobre.
+ */
+function ibdmar_newsletter_registro_consentimento($lang)
+{
+    $slug = 'politica-de-privacidade';
+    $pagina = function_exists('ibdmar_aceite_pagina') ? ibdmar_aceite_pagina($slug, $lang) : get_page_by_path($slug);
+
+    $documento = [
+        'titulo' => $pagina ? get_the_title($pagina) : __('Política de Privacidade', 'ibdmar'),
+        'id' => $pagina ? (int) $pagina->ID : 0,
+        'versao' => $pagina ? $pagina->post_modified : '',
+    ];
+    if ($pagina) {
+        $documento['idioma'] = function_exists('pll_get_post_language') ? (string) pll_get_post_language($pagina->ID) : '';
+        $documento['md5'] = md5((string) $pagina->post_content);
+        $documento['revisao'] = function_exists('ibdmar_aceite_revisao') ? ibdmar_aceite_revisao($pagina) : 0;
+    }
+
+    // Até 255 bytes: basta para identificar o navegador, e o cabeçalho vem de
+    // quem faz o pedido, do tamanho que ele quiser. (2026-10-21, revisão)
+    // mb_strcut() e não substr(): o corte no meio de uma letra acentuada
+    // deixava UTF-8 inválido, e o banco recusava a meta inteira (a prova do
+    // consentimento não era gravada). Sem mbstring, o mb_substr() do
+    // WordPress corta por letra.
+    $navegador = sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    $navegador = function_exists('mb_strcut') ? mb_strcut($navegador, 0, 255, 'UTF-8') : mb_substr($navegador, 0, 255);
+
+    return [
+        'data' => current_time('mysql'),
+        'data_gmt' => current_time('mysql', true),
+        'idioma' => $lang,
+        'ip' => ibdmar_newsletter_ip(),
+        'navegador' => $navegador,
+        'origem' => 'newsletter',
+        'documentos' => [$slug => $documento],
+    ];
+}
+
+/**
+ * (2026-10-21) Locale do WordPress (en_US, fr_FR...) de um idioma do
+ * Polylang pelo slug (en, fr...). Vazio sem Polylang ou slug desconhecido.
+ */
+function ibdmar_newsletter_locale($slug)
+{
+    if ('' === $slug || !function_exists('pll_languages_list')) {
+        return '';
+    }
+    $slugs = pll_languages_list(['fields' => 'slug']);
+    $locales = pll_languages_list(['fields' => 'locale']);
+    $i = array_search($slug, (array) $slugs, true);
+
+    return false === $i || empty($locales[$i]) ? '' : (string) $locales[$i];
+}
+
+/**
+ * (2026-10-21) Gera um token novo para a inscrição (o anterior deixa de
+ * valer), guarda só o hash dele e a hora, e manda o link de confirmação.
+ * Mesmo esquema e mesmo estilo de e-mail (texto simples) da confirmação do
+ * cadastro (ibdmar_iniciar_verificacao_email(), no tema). Devolve false se o
+ * wp_mail() falhou.
+ *
+ * (2026-10-21, revisão) O link aponta para a página inicial no idioma da
+ * inscrição (ibdmar_newsletter_inicio()): a página de confirmação (ver
+ * ibdmar_newsletter_pagina_confirmar()) sai no idioma do endereço.
+ */
+function ibdmar_newsletter_enviar_confirmacao($post_id, $email)
+{
+    $token = wp_generate_password(32, false);
+    update_post_meta($post_id, '_ibdmar_newsletter_token', wp_hash($token));
+    update_post_meta($post_id, '_ibdmar_newsletter_token_em', time());
+
+    $link = add_query_arg(
+        [
+            'ibdmar_confirmar_newsletter' => rawurlencode($token),
+            'id' => (int) $post_id,
+        ],
+        ibdmar_newsletter_inicio((string) get_post_meta($post_id, 'idioma', true))
+    );
+
+    // (2026-10-21) No idioma em que a pessoa se inscreveu. Na API REST o tema
+    // ainda não carregou as traduções (ibdmar_load_textdomain() roda no
+    // gancho 'wp', que a API não dispara), então o e-mail saía sempre em
+    // português: aqui troca o idioma e carrega o .mo do tema só para montar a
+    // mensagem, e desfaz em seguida.
+    $locale = ibdmar_newsletter_locale((string) get_post_meta($post_id, 'idioma', true));
+    $trocou = $locale && function_exists('switch_to_locale') && switch_to_locale($locale);
+    unload_textdomain('ibdmar');
+    if ($locale) {
+        load_textdomain('ibdmar', get_template_directory() . '/languages/' . $locale . '.mo');
+    }
+
+    $assunto = __('Confirme sua inscrição na newsletter — IBDMAR', 'ibdmar');
+    $corpo = sprintf(
+        /* translators: 1: link de confirmação, 2: número de dias que o link vale */
+        __("Olá,\n\nRecebemos um pedido para inscrever este e-mail na IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar. Para confirmar, clique no link abaixo (ele vale por %2\$d dias):\n\n%1\$s\n\nSe você não fez este pedido, ignore esta mensagem: sem a confirmação, este e-mail não entra na lista.", 'ibdmar'),
+        esc_url_raw($link),
+        (int) (IBDMAR_NEWSLETTER_VALIDADE / DAY_IN_SECONDS)
+    );
+
+    unload_textdomain('ibdmar');
+    if ($trocou) {
+        restore_previous_locale();
+    }
+
+    return (bool) wp_mail($email, $assunto, $corpo);
+}
+
+/**
+ * (2026-10-21, revisão) Página inicial no idioma $idioma (slug do Polylang),
+ * ou a do idioma padrão sem Polylang ou com idioma desconhecido.
+ */
+function ibdmar_newsletter_inicio($idioma)
+{
+    if (function_exists('pll_home_url') && function_exists('pll_languages_list') && in_array($idioma, pll_languages_list(), true)) {
+        return pll_home_url($idioma);
+    }
+
+    return home_url('/');
+}
+
+/**
+ * (2026-10-21, revisão) Põe o e-mail de confirmação na fila do fim do pedido
+ * (ibdmar_newsletter_enviar_fila()). O intervalo de reenvio começa a contar
+ * aqui, e não depois do envio: dois pedidos seguidos não mandam dois e-mails.
+ */
+function ibdmar_newsletter_agendar_confirmacao($post_id, $email)
+{
+    set_transient('ibdmar_newsletter_reenvio_' . (int) $post_id, 1, IBDMAR_NEWSLETTER_REENVIO_INTERVALO);
+    $GLOBALS['ibdmar_newsletter_fila'][(int) $post_id] = $email;
+}
+
+/**
+ * (2026-10-21, revisão) Manda os e-mails da fila no fim do pedido, depois de
+ * entregar a resposta: fastcgi_finish_request() (PHP-FPM) ou
+ * litespeed_finish_request() (LiteSpeed, o servidor da Hostinger) fecham a
+ * conexão com o navegador, e o PHP segue para falar com o servidor de e-mail
+ * (até 15 s, ver phpmailer_init no topo do arquivo) sem ninguém esperando.
+ * Sem nenhuma das duas (o servidor embutido do PHP, por exemplo), o envio
+ * acontece ali mesmo, como antes. Pelo WP-Cron, não: ele só roda numa visita
+ * seguinte (ou, com DISABLE_WP_CRON, quando o cron do servidor chamar), e o
+ * link podia demorar a chegar para quem acabou de pedir.
+ *
+ * Prioridade 1000: depois do wp_ob_end_flush_all() do WordPress (1), que
+ * esvazia os buffers de saída. Envio que falhou vai para o error_log e libera
+ * o intervalo de reenvio, para um novo pedido tentar de novo na hora.
+ */
+add_action('shutdown', 'ibdmar_newsletter_enviar_fila', 1000);
+
+function ibdmar_newsletter_enviar_fila()
+{
+    $fila = $GLOBALS['ibdmar_newsletter_fila'] ?? [];
+    $GLOBALS['ibdmar_newsletter_fila'] = [];
+    if (!$fila) {
+        return;
+    }
+
+    ignore_user_abort(true);
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } elseif (function_exists('litespeed_finish_request')) {
+        litespeed_finish_request();
+    }
+
+    foreach ($fila as $post_id => $email) {
+        if (!ibdmar_newsletter_enviar_confirmacao($post_id, $email)) {
+            delete_transient('ibdmar_newsletter_reenvio_' . (int) $post_id);
+            error_log("IBDMar: falha ao enviar o e-mail de confirmação da newsletter (inscrição {$post_id}).");
+        }
+    }
+}
+
+/**
+ * (2026-10-21) Clique no link de confirmação
+ * (/?ibdmar_confirmar_newsletter=<token>&id=<post>). Em template_redirect,
+ * para o Polylang já ter montado os endereços por idioma (pll_home_url()) e o
+ * tema já ter carregado as traduções (ibdmar_load_textdomain(), no gancho
+ * 'wp', que roda antes), e na prioridade 1, antes do redirect_canonical() do
+ * WordPress (10).
+ *
+ * (2026-10-21, revisão) Abrir o link (GET) não confirma mais nada: mostra uma
+ * página com o botão "Confirmar inscrição", e só o envio desse botão (POST,
+ * com o mesmo token e id) publica a inscrição. Os filtros de e-mail das
+ * empresas (Safe Links da Microsoft, Proofpoint...) abrem cada link da
+ * mensagem antes da pessoa, e com o GET confirmando, qualquer inscrição feita
+ * com o e-mail de outra pessoa numa empresa assim se confirmava sozinha — e a
+ * prova gravada era o IP do filtro. Sem formulário de nonce: o segredo é o
+ * próprio token.
+ *
+ * Link certo e no prazo: GET mostra a página, POST publica e grava
+ * 'confirmacao'. O hash do token fica depois da confirmação, de propósito: um
+ * segundo clique no mesmo link cai de novo em "confirmada", e não em
+ * "inválida". Link errado, vencido, de inscrição apagada ou de uma pendente
+ * que recebeu link mais novo: "invalida" — pedir de novo pelo rodapé manda
+ * outro link.
+ *
+ * (2026-10-21, revisão) O idioma da inscrição só decide o destino quando o
+ * token confere. Com token errado, o destino é a página inicial no idioma do
+ * próprio endereço aberto: antes, ir para /en/ ou /fr/ dizia, a quem
+ * testasse IDs com qualquer token, quais eram inscrições e em que idioma.
+ */
+add_action('template_redirect', 'ibdmar_confirmar_newsletter', 1);
+
+function ibdmar_confirmar_newsletter()
+{
+    $por_post = 'POST' === ($_SERVER['REQUEST_METHOD'] ?? '') && isset($_POST['ibdmar_confirmar_newsletter']);
+    if (!$por_post && !isset($_GET['ibdmar_confirmar_newsletter'])) {
+        return;
+    }
+    $dados = $por_post ? $_POST : $_GET;
+
+    $token = sanitize_text_field(wp_unslash($dados['ibdmar_confirmar_newsletter']));
+    $post = get_post(absint($dados['id'] ?? 0));
+    if ($post && 'assinante_newsletter' !== $post->post_type) {
+        $post = null;
+    }
+
+    $hash = $post ? (string) get_post_meta($post->ID, '_ibdmar_newsletter_token', true) : '';
+    $token_confere = '' !== $token && '' !== $hash && hash_equals($hash, wp_hash($token));
+
+    // Nenhum cache guarda esta resposta: cada link tem de chegar ao PHP.
+    nocache_headers();
+
+    if ($token_confere && 'publish' === $post->post_status) {
+        ibdmar_newsletter_redirecionar('confirmada', (string) get_post_meta($post->ID, 'idioma', true));
+    }
+
+    $no_prazo = $token_confere
+        && 'pending' === $post->post_status
+        && time() - (int) get_post_meta($post->ID, '_ibdmar_newsletter_token_em', true) <= IBDMAR_NEWSLETTER_VALIDADE;
+    if (!$no_prazo) {
+        ibdmar_newsletter_redirecionar('invalida', function_exists('pll_current_language') ? (string) pll_current_language() : '');
+    }
+
+    if (!$por_post) {
+        ibdmar_newsletter_pagina_confirmar($post, $token);
+        exit;
+    }
+
+    update_post_meta($post->ID, 'confirmacao', [
+        'data' => current_time('mysql'),
+        'data_gmt' => current_time('mysql', true),
+        'ip' => ibdmar_newsletter_ip(),
+    ]);
+    wp_publish_post($post);
+
+    ibdmar_newsletter_redirecionar('confirmada', (string) get_post_meta($post->ID, 'idioma', true));
+}
+
+/** Leva à página inicial no $idioma com ?ibdmar_newsletter=$aviso (o aviso sai em front-page.php, no tema). */
+function ibdmar_newsletter_redirecionar($aviso, $idioma)
+{
+    wp_safe_redirect(add_query_arg('ibdmar_newsletter', $aviso, ibdmar_newsletter_inicio($idioma)), 303);
+    exit;
+}
+
+/**
+ * (2026-10-21, revisão) A página do GET: cabeçalho e rodapé do site, o
+ * endereço que vai ser inscrito e o botão que confirma (POST para a página
+ * inicial do idioma da inscrição, de novo com token e id). Fora dos
+ * buscadores e de qualquer cache.
+ */
+function ibdmar_newsletter_pagina_confirmar($post, $token)
+{
+    if (!defined('DONOTCACHEPAGE')) {
+        define('DONOTCACHEPAGE', true);
+    }
+    add_filter('wp_robots', 'wp_robots_no_robots');
+    add_filter('pre_get_document_title', function () {
+        return __('Confirmar inscrição na newsletter', 'ibdmar') . ' – IBDMAR';
+    });
+
+    get_header();
+    ?>
+    <section class="ibdmar-container" style="padding-block: var(--sp-48);">
+        <h1><?php esc_html_e('Confirmar inscrição na newsletter', 'ibdmar'); ?></h1>
+        <p>
+            <?php
+            printf(
+                /* translators: %s: e-mail que vai ser inscrito */
+                esc_html__('Falta um passo para %s receber a IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar: clique no botão abaixo.', 'ibdmar'),
+                '<strong>' . esc_html($post->post_title) . '</strong>'
+            );
+            ?>
+        </p>
+        <form method="post" action="<?php echo esc_url(ibdmar_newsletter_inicio((string) get_post_meta($post->ID, 'idioma', true))); ?>">
+            <input type="hidden" name="ibdmar_confirmar_newsletter" value="<?php echo esc_attr($token); ?>">
+            <input type="hidden" name="id" value="<?php echo (int) $post->ID; ?>">
+            <button type="submit" class="ibdmar-btn ibdmar-btn--primary"><?php esc_html_e('Confirmar inscrição', 'ibdmar'); ?></button>
+        </form>
+        <p><?php esc_html_e('Se você não pediu esta inscrição, feche esta página: sem a confirmação, o e-mail não entra na lista.', 'ibdmar'); ?></p>
+    </section>
+    <?php
+    get_footer();
+}
+
+// (2026-10-21) Limpeza diária das inscrições que nunca foram confirmadas
+// (ver o cabeçalho da seção). Evento próprio, e não o retry diário da
+// tradução, porque aquele sai da agenda com IBDMAR_TRADUCAO_DESATIVADA.
+add_action('init', function () {
+    if (!wp_next_scheduled('ibdmar_evento_limpar_newsletter_pendente')) {
+        wp_schedule_event(time(), 'daily', 'ibdmar_evento_limpar_newsletter_pendente');
+    }
+});
+
+add_action('ibdmar_evento_limpar_newsletter_pendente', 'ibdmar_limpar_newsletter_pendente');
+
+function ibdmar_limpar_newsletter_pendente()
+{
+    $limite = time() - IBDMAR_NEWSLETTER_LIMPEZA;
+
+    // Pelo post_date_gmt (a primeira inscrição) só se escolhe as candidatas;
+    // quem decide é a hora do último e-mail: um reenvio no 29º dia ainda tem
+    // o link valendo.
+    $candidatas = get_posts([
+        'post_type' => 'assinante_newsletter',
+        'post_status' => 'pending',
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'date_query' => [['column' => 'post_date_gmt', 'before' => gmdate('Y-m-d H:i:s', $limite)]],
+    ]);
+
+    foreach ($candidatas as $post_id) {
+        if ((int) get_post_meta($post_id, '_ibdmar_newsletter_token_em', true) > $limite) {
+            continue;
+        }
+        // De vez, sem lixeira: é dado pessoal de quem não confirmou.
+        wp_delete_post($post_id, true);
+    }
+}
+
+// (2026-10-21) Coluna "Confirmação" na lista do wp-admin (o item Newsletter
+// do painel abre esta lista): quem é inscrito de verdade e desde quando.
+add_filter('manage_assinante_newsletter_posts_columns', function ($colunas) {
+    $colunas['ibdmar_confirmacao'] = __('Confirmação', 'ibdmar');
+
+    return $colunas;
+});
+
+add_action('manage_assinante_newsletter_posts_custom_column', function ($coluna, $post_id) {
+    if ('ibdmar_confirmacao' !== $coluna) {
+        return;
+    }
+
+    if ('publish' === get_post_status($post_id)) {
+        $confirmacao = get_post_meta($post_id, 'confirmacao', true);
+        echo esc_html(
+            is_array($confirmacao) && !empty($confirmacao['data_gmt'])
+                /* translators: %s: data e hora da confirmação */
+                ? sprintf(__('Confirmada em %s', 'ibdmar'), wp_date('d/m/Y H:i', strtotime($confirmacao['data_gmt'] . ' UTC')))
+                : __('Sem confirmação registrada', 'ibdmar')
+        );
+        return;
+    }
+
+    $enviado_em = (int) get_post_meta($post_id, '_ibdmar_newsletter_token_em', true);
+    echo esc_html(
+        $enviado_em
+            /* translators: %s: data e hora do último e-mail de confirmação */
+            ? sprintf(__('Aguardando confirmação (link enviado em %s)', 'ibdmar'), wp_date('d/m/Y H:i', $enviado_em))
+            : __('Aguardando confirmação', 'ibdmar')
+    );
+}, 10, 2);
 
 // ============================================================
 // LINKS ANTIGOS DO DRUPAL (/site/...) — redirects e limpeza do conteúdo
@@ -1791,21 +2286,25 @@ function ibdmar_cli_importar_no($args, $assoc_args)
         // ele tiraria do corpo o que o Drupal já tinha filtrado e publicado
         // (iframe de vídeo, por exemplo) — mesmo motivo do links-drupal.
         // kses_init() devolve os filtros como estavam.
-        kses_remove_filters();
-        $post_id = wp_insert_post([
-            'post_type' => 'noticia',
-            'post_status' => 'publish',
-            'post_title' => $no['titulo'],
-            'post_content' => $corpo,
-            'post_excerpt' => $no['resumo_corpo'],
-            'post_date' => $data_local,
-            'post_date_gmt' => $data_gmt,
-            'meta_input' => [
-                '_ibdmar_drupal_nid' => (string) $nid,
-                '_ibdmar_drupal_tipo' => 'noticias',
-            ],
-        ], true);
-        kses_init();
+        // (2026-10-21) Via ibdmar_sem_kses(), que devolve os filtros mesmo se
+        // algo no meio lançar exceção; e com wp_slash(), porque
+        // wp_insert_post() tira uma camada de barras do que recebe — uma "\"
+        // no corpo do Drupal sumia.
+        $post_id = ibdmar_sem_kses(function () use ($no, $corpo, $data_local, $data_gmt, $nid) {
+            return wp_insert_post(wp_slash([
+                'post_type' => 'noticia',
+                'post_status' => 'publish',
+                'post_title' => $no['titulo'],
+                'post_content' => $corpo,
+                'post_excerpt' => $no['resumo_corpo'],
+                'post_date' => $data_local,
+                'post_date_gmt' => $data_gmt,
+                'meta_input' => [
+                    '_ibdmar_drupal_nid' => (string) $nid,
+                    '_ibdmar_drupal_tipo' => 'noticias',
+                ],
+            ]), true);
+        });
 
         if (is_wp_error($post_id)) {
             $problemas[] = "nó {$nid}: " . $post_id->get_error_message();
@@ -2030,6 +2529,9 @@ function ibdmar_drupal_ler_noticia(array $resposta, $nid)
  *       e-mail institucional (um define() no wp-config.php tem prioridade).
  *   define('IBDMAR_TRADUCAO_DESATIVADA', true); // desliga a pipeline
  *       inteira sem precisar mexer em código.
+ *   (2026-10-27) Filtro ibdmar_traducao_glossario — nomes com tradução
+ *       fixa por idioma, ou que ficam como estão (ver
+ *       ibdmar_traducao_glossario()).
  *
  * A tradução roda de forma assíncrona via WP-Cron, não no próprio request de
  * publicar: com o chunking de 500 chars, traduzir um post_content longo pra
@@ -2051,6 +2553,145 @@ define('IBDMAR_MYMEMORY_LIMITE_CHARS', 500);
 // inteira como uma frase só.
 define('IBDMAR_MYMEMORY_TAGS_INLINE', ['a', 'strong', 'b', 'em', 'i', 'span', 'sup', 'sub', 'u', 'mark', 'small', 'abbr', 'code', 'br', 'q', 'cite', 'time']);
 
+// (2026-10-21) Quantos posts o retry diário processa por rodada (em cada uma
+// das duas filas, criação e atualização), e quantas rodadas seguidas um post
+// pode falhar antes de sair da fila. Antes a fila inteira rodava de uma vez
+// (um único cron com dezenas de posts × dezenas de chamadas HTTP, que o
+// servidor corta no meio), e um post com falha permanente era tentado todo
+// dia para sempre. O que passa do lote fica marcado para a rodada seguinte;
+// o que passa do limite de tentativas continua marcado (aparece na Auditoria
+// de Tradução) e volta para a fila com "Traduzir agora" ou com
+// `wp ibdmar traducao enfileirar --executar`.
+define('IBDMAR_TRADUCAO_LOTE_RETRY', 5);
+define('IBDMAR_TRADUCAO_MAX_TENTATIVAS', 5);
+
+/**
+ * (2026-10-21) Roda $callback sem os filtros do kses e os devolve no fim,
+ * mesmo se algo no meio lançar exceção. No WP-Cron e no WP-CLI não há
+ * usuário com unfiltered_html, e o kses tiraria do texto traduzido o que o
+ * original publicado tem (iframe de vídeo, por exemplo) — o conteúdo vem do
+ * próprio original, que já passou pelo filtro de quem o publicou.
+ * kses_init() recoloca os filtros só se o usuário atual não tiver
+ * unfiltered_html, ou seja, deixa como estava.
+ */
+function ibdmar_sem_kses($callback)
+{
+    kses_remove_filters();
+    try {
+        return $callback();
+    } finally {
+        kses_init();
+    }
+}
+
+/**
+ * (2026-10-21) Trava por post original, para duas rodadas não traduzirem o
+ * mesmo post ao mesmo tempo (o evento de publicar, o retry diário, a
+ * atualização e o "Traduzir agora" podem coincidir — o WP-Cron dispara a
+ * cada visita, e cada rodada leva minutos com dezenas de chamadas à API).
+ * Sem ela, as duas viam "EN não existe" e criavam duas traduções em inglês.
+ * A trava expira em 10 minutos sem renovação, caso a rodada que a pegou
+ * tenha morrido sem soltar (timeout do PHP, por exemplo); quem a tem
+ * renova a cada chamada à API (ver ibdmar_traducao_renovar_travas()).
+ *
+ * (2026-10-21, revisão) A trava guarda "<token>|<hora>", e só quem tem o
+ * token renova ou solta: antes, uma rodada que passasse dos 10 minutos e
+ * tivesse a trava tomada por outra soltava, no fim, a trava da outra. A
+ * disputa é um INSERT IGNORE direto na wp_options (o option_name é chave
+ * única), que o banco garante atômico — add_option() lê antes de gravar e
+ * pode deixar duas rodadas passarem juntas. Lida e gravada sem o cache de
+ * opções do WordPress de propósito, pelo mesmo motivo. Devolve o token, ou
+ * false se outra rodada tem a trava.
+ */
+function ibdmar_traducao_travar($post_id)
+{
+    global $wpdb;
+
+    $nome = 'ibdmar_trad_trava_' . (int) $post_id;
+    $token = wp_generate_password(20, false);
+    $inserir = function () use ($wpdb, $nome, $token) {
+        return 1 === (int) $wpdb->query($wpdb->prepare(
+            "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+            $nome,
+            $token . '|' . time()
+        ));
+    };
+
+    if (!$inserir()) {
+        $valor = (string) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $nome));
+        $desde = (int) substr(strrchr($valor, '|') ?: '', 1);
+        if ('' !== $valor && time() - $desde < 10 * MINUTE_IN_SECONDS) {
+            return false;
+        }
+
+        // Trava velha: apaga só se ainda for a mesma que foi lida (outra
+        // rodada pode ter tomado nesse meio tempo) e disputa de novo.
+        $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $nome, $valor));
+        if (!$inserir()) {
+            return false;
+        }
+    }
+
+    $GLOBALS['ibdmar_traducao_travas'][(int) $post_id] = $token;
+
+    return $token;
+}
+
+function ibdmar_traducao_destravar($post_id, $token)
+{
+    global $wpdb;
+
+    if (!$token) {
+        return;
+    }
+
+    $wpdb->query($wpdb->prepare(
+        "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value LIKE %s",
+        'ibdmar_trad_trava_' . (int) $post_id,
+        $wpdb->esc_like($token . '|') . '%'
+    ));
+    unset($GLOBALS['ibdmar_traducao_travas'][(int) $post_id]);
+}
+
+/**
+ * (2026-10-21, revisão) Renova as travas que esta rodada tem (só as dela,
+ * pelo token), no máximo uma vez por minuto, ou sempre com $agora. Chamada
+ * antes de cada pedaço mandado à MyMemory: um post longo vira dezenas de
+ * chamadas, e renovar só a cada idioma deixava a trava vencer no meio.
+ */
+function ibdmar_traducao_renovar_travas($agora = false)
+{
+    global $wpdb;
+    static $ultima = 0;
+
+    if (empty($GLOBALS['ibdmar_traducao_travas']) || (!$agora && time() - $ultima < MINUTE_IN_SECONDS)) {
+        return;
+    }
+    $ultima = time();
+
+    foreach ($GLOBALS['ibdmar_traducao_travas'] as $post_id => $token) {
+        $wpdb->query($wpdb->prepare(
+            "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value LIKE %s",
+            $token . '|' . time(),
+            'ibdmar_trad_trava_' . (int) $post_id,
+            $wpdb->esc_like($token . '|') . '%'
+        ));
+    }
+}
+
+/**
+ * (2026-10-21) Conta mais uma rodada com falha na meta $meta do post e
+ * devolve true quando chegou ao limite (IBDMAR_TRADUCAO_MAX_TENTATIVAS) —
+ * a partir daí o retry diário deixa o post de lado.
+ */
+function ibdmar_traducao_contar_tentativa($post_id, $meta)
+{
+    $tentativas = (int) get_post_meta($post_id, $meta, true) + 1;
+    update_post_meta($post_id, $meta, $tentativas);
+
+    return $tentativas >= IBDMAR_TRADUCAO_MAX_TENTATIVAS;
+}
+
 /**
  * Campos ACF de texto livre a traduzir, por post type — além de
  * post_title/post_content, sempre traduzidos. Fora desta lista (número,
@@ -2062,13 +2703,30 @@ define('IBDMAR_MYMEMORY_TAGS_INLINE', ['a', 'strong', 'b', 'em', 'i', 'span', 's
  */
 function ibdmar_campos_acf_traduziveis($post_type)
 {
+    // (2026-10-21) Entraram os campos de texto do tema
+    // (inc/acf-fields.php), que até aqui eram copiados em português: o
+    // conteúdo do Memorial, o parceiro, e nas páginas o "Sobre a Rede", os 4
+    // passos de "Como se associar" e a introdução do Estatuto. Ficam de fora,
+    // como os do plugin (autor, local, pais): nomes e endereços
+    // (citacao_atribuicao, contato_endereco) e o "ano" do evento. No Memorial
+    // vão os dois subtítulos: o painel passou a gravar o `subtitulo` do tema,
+    // mas os memoriais antigos ainda têm o `subtitulo_memorial` do plugin.
+    // Os wysiwyg passam pelo mesmo ibdmar_traduzir_texto() do post_content,
+    // que traduz só o texto e mantém o HTML.
     $mapa = [
         'noticia' => ['resumo'],
         'diretoria' => ['cargo'],
-        'memorial' => ['subtitulo_memorial'],
+        'memorial' => ['subtitulo_memorial', 'subtitulo', 'texto_homenagem', 'trajetoria_texto', 'legado_texto', 'citacao_texto'],
         'publicacao' => ['edicao_volume'],
         'membro_rede' => ['descricao'],
-        'page' => ['quem_somos_texto', 'historia_texto', 'missao_texto', 'hero_tagline', 'hero_titulo', 'hero_desc'],
+        'parceiro' => ['descricao'],
+        'page' => [
+            'quem_somos_texto', 'historia_texto', 'missao_texto', 'hero_tagline', 'hero_titulo', 'hero_desc',
+            'sobre_rede_texto',
+            'passo1_titulo', 'passo1_descricao', 'passo2_titulo', 'passo2_descricao',
+            'passo3_titulo', 'passo3_descricao', 'passo4_titulo', 'passo4_descricao',
+            'estatuto_intro_texto',
+        ],
     ];
 
     return $mapa[$post_type] ?? [];
@@ -2155,6 +2813,16 @@ function ibdmar_executar_traducao_automatica($post_id)
  * não exista mais.
  */
 add_action('init', function () {
+    // (2026-10-21) Com a pipeline desligada, o evento sai da agenda em vez
+    // de continuar agendado (antes ele seguia disparando todo dia, só para
+    // sair logo na primeira linha). Religando, volta a ser agendado aqui.
+    if (defined('IBDMAR_TRADUCAO_DESATIVADA') && IBDMAR_TRADUCAO_DESATIVADA) {
+        if (wp_next_scheduled('ibdmar_evento_retry_traducoes_pendentes')) {
+            wp_clear_scheduled_hook('ibdmar_evento_retry_traducoes_pendentes');
+        }
+        return;
+    }
+
     if (!wp_next_scheduled('ibdmar_evento_retry_traducoes_pendentes')) {
         wp_schedule_event(time(), 'daily', 'ibdmar_evento_retry_traducoes_pendentes');
     }
@@ -2168,11 +2836,14 @@ function ibdmar_retry_traducoes_pendentes()
         return;
     }
 
+    // (2026-10-21) No máximo IBDMAR_TRADUCAO_LOTE_RETRY posts por fila e por
+    // rodada, e só os que ainda não esgotaram as tentativas (ver a
+    // definição das constantes). O resto continua marcado para amanhã.
     $posts_pendentes = get_posts([
         'post_type' => 'any',
         'post_status' => 'publish',
-        'meta_key' => '_ibdmar_traducao_pendente',
-        'posts_per_page' => -1,
+        'meta_query' => ibdmar_traducao_meta_query_fila('_ibdmar_traducao_pendente', '_ibdmar_traducao_tentativas'),
+        'posts_per_page' => IBDMAR_TRADUCAO_LOTE_RETRY,
         'fields' => 'ids',
     ]);
 
@@ -2184,14 +2855,31 @@ function ibdmar_retry_traducoes_pendentes()
     $sincronizacoes_pendentes = get_posts([
         'post_type' => 'any',
         'post_status' => 'publish',
-        'meta_key' => '_ibdmar_sincronizacao_pendente',
-        'posts_per_page' => -1,
+        'meta_query' => ibdmar_traducao_meta_query_fila('_ibdmar_sincronizacao_pendente', '_ibdmar_sincronizacao_tentativas'),
+        'posts_per_page' => IBDMAR_TRADUCAO_LOTE_RETRY,
         'fields' => 'ids',
     ]);
 
     foreach ($sincronizacoes_pendentes as $post_id) {
         ibdmar_sincronizar_traducoes($post_id);
     }
+}
+
+/**
+ * (2026-10-21) Filtro do retry diário: posts com a marca $meta_pendente e
+ * menos de IBDMAR_TRADUCAO_MAX_TENTATIVAS rodadas com falha ($meta_tentativas).
+ */
+function ibdmar_traducao_meta_query_fila($meta_pendente, $meta_tentativas)
+{
+    return [
+        'relation' => 'AND',
+        ['key' => $meta_pendente, 'compare' => 'EXISTS'],
+        [
+            'relation' => 'OR',
+            ['key' => $meta_tentativas, 'compare' => 'NOT EXISTS'],
+            ['key' => $meta_tentativas, 'value' => IBDMAR_TRADUCAO_MAX_TENTATIVAS, 'compare' => '<', 'type' => 'NUMERIC'],
+        ],
+    ];
 }
 
 /**
@@ -2204,62 +2892,189 @@ function ibdmar_executar_traducao_agendada($post_id)
 {
     $post = get_post($post_id);
 
-    if (!$post || !function_exists('pll_get_post_language') || pll_get_post_language($post_id) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
-        return;
+    if (!$post || !function_exists('pll_get_post_language')) {
+        return null;
     }
 
-    $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post_id) : [];
-    $grupo[IBDMAR_TRANSLATE_SOURCE_LANG] = $post_id;
-
-    // Marca ANTES de chamar a API, com os idiomas que vão ser tentados; o
-    // fim desta função atualiza ou apaga a marca. Assim, se a rodada for
-    // cortada no meio (um post longo vira dezenas de chamadas), o post
-    // continua na fila do retry diário. Muito provavelmente foi um corte
-    // desses, somado ao código de antes do PR #22 (que apagava a marca a cada
-    // idioma traduzido), que tirou da fila as notícias 293 (ES/FR) e 295 (FR)
-    // em 28 e 30/09, sem registro de falha. Sem esta marca prévia, um post
-    // recém-publicado (que ainda não tem marca) cairia no mesmo buraco mesmo
-    // com o código atual.
-    $idiomas_sem_traducao = array_filter(IBDMAR_TRANSLATE_TARGET_LANGS, function ($idioma) use ($grupo) {
-        return empty($grupo[$idioma]);
-    });
-    if ($idiomas_sem_traducao) {
-        update_post_meta($post_id, '_ibdmar_traducao_pendente', implode(', ', $idiomas_sem_traducao));
-    }
-
-    $faltando = [];
-
-    foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
-        if (!empty($grupo[$idioma_destino])) {
-            continue; // já existe tradução (manual ou de uma rodada anterior) — não sobrescreve.
-        }
-
-        $novo_post_id = ibdmar_criar_traducao_post($post, $idioma_destino);
-
-        if ($novo_post_id) {
-            $grupo[$idioma_destino] = $novo_post_id;
-            pll_save_post_translations($grupo);
-        } else {
-            $faltando[] = $idioma_destino;
-        }
-    }
-
-    // A marca de pendência (que o retry diário e a tela Auditoria de Tradução
-    // leem) só sai quando TODOS os idiomas existem. Até 2026-09-29 ela era
-    // gravada e apagada idioma a idioma, dentro de ibdmar_criar_traducao_post():
-    // se o EN falhasse e o ES desse certo logo depois, o sucesso do ES apagava
-    // a marca, e o EN nunca mais era tentado de novo sozinho.
-    if ($faltando) {
-        update_post_meta($post_id, '_ibdmar_traducao_pendente', implode(', ', $faltando));
-    } else {
+    // (2026-10-21, revisão) Fora do idioma de origem (ou sem idioma), ou de
+    // um tipo que o Polylang não traduz: não há o que traduzir, e a marca
+    // de pendência sai. Antes ela ficava, e com o lote de 5 do retry diário
+    // esses posts ocupavam a fila para sempre sem nunca rodar.
+    if (pll_get_post_language($post_id) !== IBDMAR_TRANSLATE_SOURCE_LANG || !pll_is_translated_post_type($post->post_type)) {
         delete_post_meta($post_id, '_ibdmar_traducao_pendente');
+        delete_post_meta($post_id, '_ibdmar_traducao_tentativas');
+        return null;
     }
+
+    // (2026-10-21) Uma rodada por original de cada vez (ver
+    // ibdmar_traducao_travar()). Quem chegou depois sai sem fazer nada: a
+    // rodada em andamento já cuida da marca de pendência, e o que ela não
+    // conseguir fica para o retry diário. Devolve false para o "Traduzir
+    // agora" avisar quem clicou.
+    // (2026-10-21, revisão) E reagenda para daqui a 10 minutos, como a
+    // atualização faz: se a outra rodada for de um caminho diferente (a
+    // atualização, por exemplo), ela não cria os idiomas que faltam.
+    $trava = ibdmar_traducao_travar($post_id);
+    if (!$trava) {
+        error_log("IBDMar: tradução do post {$post_id} já em andamento em outra rodada; reagendada para daqui a 10 minutos.");
+        if (!wp_next_scheduled('ibdmar_evento_traduzir_post', [$post_id])) {
+            wp_schedule_single_event(time() + 10 * MINUTE_IN_SECONDS, 'ibdmar_evento_traduzir_post', [$post_id]);
+        }
+        return false;
+    }
+
+    try {
+        $grupo = function_exists('pll_get_post_translations') ? pll_get_post_translations($post_id) : [];
+        $grupo[IBDMAR_TRANSLATE_SOURCE_LANG] = $post_id;
+
+        // (2026-10-21) Tradução que ficou pela metade numa rodada que morreu
+        // (rascunho já ligado ao grupo, ainda com a marca
+        // _ibdmar_traducao_em_criacao, ver ibdmar_criar_traducao_post()): sai
+        // e é criada de novo. Sem isso, o idioma contaria como existente e o
+        // rascunho ficaria assim para sempre.
+        // (2026-10-21, revisão) Só se ninguém mexeu nele desde a criação: a
+        // marca guarda o post_modified_gmt de quando nasceu, e o post tem de
+        // continuar rascunho e sem _edit_last (quem edita pelo wp-admin
+        // grava essa meta). Vai para a lixeira, não é apagado de vez. Se
+        // alguém mexeu, a pessoa assumiu: a marca sai e o post fica.
+        foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
+            $existente = (int) ($grupo[$idioma_destino] ?? 0);
+            if (!$existente) {
+                continue;
+            }
+
+            $criado_em = get_post_meta($existente, '_ibdmar_traducao_em_criacao', true);
+            if ('' !== (string) $criado_em) {
+                if (
+                    'draft' === get_post_status($existente)
+                    && get_post_field('post_modified_gmt', $existente) === $criado_em
+                    && !get_post_meta($existente, '_edit_last', true)
+                ) {
+                    error_log("IBDMar: tradução incompleta {$existente} ('{$idioma_destino}') do post {$post_id}, de uma rodada que não terminou, foi para a lixeira; vai ser criada de novo.");
+                    wp_trash_post($existente);
+                    // Na lixeira o post continua no grupo do Polylang; sai
+                    // dele para o idioma voltar a contar como faltando.
+                    unset($grupo[$idioma_destino]);
+                    pll_save_post_translations($grupo);
+                } else {
+                    error_log("IBDMar: tradução incompleta {$existente} ('{$idioma_destino}') do post {$post_id} foi editada por uma pessoa; fica como está.");
+                    delete_post_meta($existente, '_ibdmar_traducao_em_criacao');
+                }
+                continue;
+            }
+
+            // (2026-10-21, revisão) Só a tradução que nasceu rascunho porque o
+            // original era rascunho (marca _ibdmar_publicar_com_original) é
+            // publicada junto com ele — não uma que alguém voltou para
+            // rascunho de propósito. E com a data do original agora
+            // publicado: a do rascunho podia estar zerada, e o WordPress
+            // usaria a data de hoje.
+            if (
+                'publish' === $post->post_status
+                && 'draft' === get_post_status($existente)
+                && get_post_meta($existente, '_ibdmar_publicar_com_original', true)
+            ) {
+                $publicado = ibdmar_sem_kses(function () use ($existente, $post) {
+                    return wp_update_post(wp_slash([
+                        'ID' => $existente,
+                        'post_status' => 'publish',
+                        'post_date' => $post->post_date,
+                        'post_date_gmt' => $post->post_date_gmt,
+                        'edit_date' => true,
+                    ]), true);
+                });
+                if (!is_wp_error($publicado)) {
+                    delete_post_meta($existente, '_ibdmar_publicar_com_original');
+                }
+            }
+        }
+
+        // Marca ANTES de chamar a API, com os idiomas que vão ser tentados; o
+        // fim desta função atualiza ou apaga a marca. Assim, se a rodada for
+        // cortada no meio (um post longo vira dezenas de chamadas), o post
+        // continua na fila do retry diário. Muito provavelmente foi um corte
+        // desses, somado ao código de antes do PR #22 (que apagava a marca a cada
+        // idioma traduzido), que tirou da fila as notícias 293 (ES/FR) e 295 (FR)
+        // em 28 e 30/09, sem registro de falha. Sem esta marca prévia, um post
+        // recém-publicado (que ainda não tem marca) cairia no mesmo buraco mesmo
+        // com o código atual.
+        $idiomas_sem_traducao = array_filter(IBDMAR_TRANSLATE_TARGET_LANGS, function ($idioma) use ($grupo) {
+            return empty($grupo[$idioma]);
+        });
+        if ($idiomas_sem_traducao) {
+            update_post_meta($post_id, '_ibdmar_traducao_pendente', implode(', ', $idiomas_sem_traducao));
+        }
+
+        $faltando = [];
+
+        foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma_destino) {
+            if (!empty($grupo[$idioma_destino])) {
+                continue; // já existe tradução (manual ou de uma rodada anterior) — não sobrescreve.
+            }
+
+            // (2026-10-21) O vínculo com o grupo (pll_save_post_translations)
+            // é gravado lá dentro, logo depois de criar o post, e não mais
+            // aqui no fim (ver ibdmar_criar_traducao_post()). A trava é
+            // renovada a cada idioma (e a cada chamada à API, ver
+            // ibdmar_traducao_renovar_travas()).
+            ibdmar_traducao_renovar_travas(true);
+            $novo_post_id = ibdmar_criar_traducao_post($post, $idioma_destino, $grupo);
+
+            if ($novo_post_id) {
+                $grupo[$idioma_destino] = $novo_post_id;
+            } else {
+                $faltando[] = $idioma_destino;
+            }
+        }
+
+        // A marca de pendência (que o retry diário e a tela Auditoria de Tradução
+        // leem) só sai quando TODOS os idiomas existem. Até 2026-09-29 ela era
+        // gravada e apagada idioma a idioma, dentro de ibdmar_criar_traducao_post():
+        // se o EN falhasse e o ES desse certo logo depois, o sucesso do ES apagava
+        // a marca, e o EN nunca mais era tentado de novo sozinho.
+        if ($faltando) {
+            update_post_meta($post_id, '_ibdmar_traducao_pendente', implode(', ', $faltando));
+
+            // (2026-10-21) Conta a rodada com falha. No limite, o retry
+            // diário para de tentar (a marca continua, para a Auditoria de
+            // Tradução mostrar o post) e o Log de Tradução registra.
+            if (ibdmar_traducao_contar_tentativa($post_id, '_ibdmar_traducao_tentativas')) {
+                error_log("IBDMar: post {$post_id} falhou em " . IBDMAR_TRADUCAO_MAX_TENTATIVAS . ' rodadas de tradução seguidas; o retry diário deixa de tentar.');
+                ibdmar_registrar_log_traducao($post, implode(', ', $faltando), 'falha', sprintf(
+                    __('Falhou em %d rodadas seguidas; o retry diário deixou de tentar. Use "Traduzir agora" para tentar de novo.', 'ibdmar'),
+                    IBDMAR_TRADUCAO_MAX_TENTATIVAS
+                ));
+            }
+        } else {
+            delete_post_meta($post_id, '_ibdmar_traducao_pendente');
+            delete_post_meta($post_id, '_ibdmar_traducao_tentativas');
+        }
+    } finally {
+        ibdmar_traducao_destravar($post_id, $trava);
+    }
+
+    return true;
 }
 
-function ibdmar_criar_traducao_post($post_original, $idioma_destino)
+/**
+ * (2026-10-21) Ordem nova: o post traduzido nasce como rascunho, já com
+ * idioma e vínculo com o original, recebe imagem, termos e campos, e só no
+ * fim é publicado (se o original estiver publicado). Até aqui ele nascia
+ * publicado, sem idioma, e só era ligado ao original pelo chamador depois de
+ * mais chamadas à API (termos, campos ACF): nesse intervalo, um post em
+ * português (idioma padrão) com o texto em inglês ficava no ar, e se a
+ * rodada morresse no meio (timeout, cota), ficava para sempre — solto, sem
+ * vínculo, e a próxima rodada criava outro.
+ *
+ * $grupo é o grupo de traduções do original como está agora; o vínculo do
+ * post novo é gravado nele aqui dentro.
+ */
+function ibdmar_criar_traducao_post($post_original, $idioma_destino, $grupo = [])
 {
-    $titulo_traduzido = ibdmar_traduzir_texto($post_original->post_title, $idioma_destino);
-    $conteudo_traduzido = ibdmar_traduzir_texto($post_original->post_content, $idioma_destino);
+    $titulo_parcial = false;
+    $conteudo_parcial = false;
+    $titulo_traduzido = ibdmar_traduzir_texto($post_original->post_title, $idioma_destino, $titulo_parcial);
+    $conteudo_traduzido = ibdmar_traduzir_texto($post_original->post_content, $idioma_destino, $conteudo_parcial);
 
     // A marca de pendência é cuidada por quem chama
     // (ibdmar_executar_traducao_agendada()), que vê todos os idiomas juntos.
@@ -2274,15 +3089,30 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
     // vindas do Drupal como as mais recentes, porque foram as últimas a
     // passar pela fila. As que já nasceram assim são corrigidas com
     // `wp ibdmar traducao corrigir-datas` (mais abaixo).
-    $novo_post_id = wp_insert_post([
-        'post_type' => $post_original->post_type,
-        'post_title' => $titulo_traduzido,
-        'post_content' => $conteudo_traduzido,
-        'post_status' => 'publish',
-        'post_author' => $post_original->post_author,
-        'post_date' => $post_original->post_date,
-        'post_date_gmt' => $post_original->post_date_gmt,
-    ], true);
+    // (2026-10-21) Sem kses e com wp_slash(), ver ibdmar_sem_kses(): rodando
+    // no WP-Cron o kses tirava da tradução o iframe de vídeo do original, e
+    // wp_insert_post() tira uma camada de barras do que recebe.
+    $novo_post_id = ibdmar_sem_kses(function () use ($post_original, $titulo_traduzido, $conteudo_traduzido) {
+        return wp_insert_post(wp_slash([
+            'post_type' => $post_original->post_type,
+            'post_title' => $titulo_traduzido,
+            'post_content' => $conteudo_traduzido,
+            'post_status' => 'draft',
+            'post_author' => $post_original->post_author,
+            'post_date' => $post_original->post_date,
+            'post_date_gmt' => $post_original->post_date_gmt,
+            // Sai no fim desta função; se ficar, a rodada morreu no meio
+            // (ver ibdmar_executar_traducao_agendada()). O valor de verdade
+            // (post_modified_gmt) é gravado logo abaixo.
+            'meta_input' => ['_ibdmar_traducao_em_criacao' => 1],
+        ]), true);
+    });
+
+    // (2026-10-21, revisão) Hora em que o rascunho nasceu, para a limpeza de
+    // rodadas mortas saber se alguém mexeu nele depois.
+    if (!is_wp_error($novo_post_id)) {
+        update_post_meta($novo_post_id, '_ibdmar_traducao_em_criacao', get_post_field('post_modified_gmt', $novo_post_id));
+    }
 
     if (is_wp_error($novo_post_id)) {
         error_log("IBDMar: falha ao criar post traduzido ('{$idioma_destino}') a partir de {$post_original->ID}: " . $novo_post_id->get_error_message());
@@ -2294,6 +3124,13 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
     // reverte o termo pro idioma ainda-padrão do post silenciosamente
     // (gotcha documentado e já sofrido em IDM-106).
     pll_set_post_language($novo_post_id, $idioma_destino);
+
+    // (2026-10-21) Vínculo logo em seguida, antes de qualquer outra chamada
+    // à API: se a rodada morrer daqui em diante, a próxima já encontra este
+    // idioma no grupo e não cria outro.
+    $grupo[IBDMAR_TRANSLATE_SOURCE_LANG] = $post_original->ID;
+    $grupo[$idioma_destino] = $novo_post_id;
+    pll_save_post_translations($grupo);
 
     $thumbnail_id = get_post_thumbnail_id($post_original->ID);
     if ($thumbnail_id) {
@@ -2309,6 +3146,14 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
         update_post_meta($novo_post_id, '_wp_page_template', $modelo_pagina);
     }
 
+    // (2026-10-21) O que não deu para traduzir nesta rodada, para o log
+    // registrar "parcial" em vez de "sucesso" (antes a falha era silenciosa).
+    // (2026-10-27) Título e texto com algum trecho que ficou em português
+    // (resposta estragada, ver ibdmar_traduzir_texto()) entram como os
+    // campos ACF que falharam: a atualização os refaz no retry diário.
+    $termos_falhos = [];
+    $campos_falhos = array_keys(array_filter(['post_title' => $titulo_parcial, 'post_content' => $conteudo_parcial]));
+
     foreach (get_object_taxonomies($post_original->post_type) as $taxonomia) {
         if (!function_exists('pll_is_translated_taxonomy') || !pll_is_translated_taxonomy($taxonomia)) {
             continue;
@@ -2318,6 +3163,8 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
             $termo_id_destino = ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma_destino);
             if ($termo_id_destino) {
                 wp_set_object_terms($novo_post_id, [(int) $termo_id_destino], $taxonomia, true);
+            } else {
+                $termos_falhos[] = $termo_original->name;
             }
         }
     }
@@ -2334,7 +3181,15 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
         // HTML do player no lugar do link.
         foreach ((get_fields($post_original->ID, false) ?: []) as $nome_campo => $valor) {
             if (in_array($nome_campo, $campos_traduziveis, true) && is_string($valor) && $valor !== '') {
-                $valor_traduzido = ibdmar_traduzir_texto($valor, $idioma_destino);
+                $campo_parcial = false;
+                $valor_traduzido = ibdmar_traduzir_texto($valor, $idioma_destino, $campo_parcial);
+                if (null === $valor_traduzido || $campo_parcial) {
+                    // Fica o português por enquanto (melhor que o campo
+                    // vazio na página), marcado para a atualização refazer.
+                    // (2026-10-27) Com tradução parcial, fica o que foi
+                    // traduzido, com o trecho estragado em português.
+                    $campos_falhos[] = 'acf:' . $nome_campo;
+                }
                 update_field($nome_campo, $valor_traduzido ?? $valor, $novo_post_id);
             } else {
                 update_field($nome_campo, $valor, $novo_post_id);
@@ -2342,13 +3197,78 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino)
         }
     }
 
+    // (2026-10-21) O laço acima copia o ID cru de um campo que aponta para
+    // outro post (o documento em inglês apontava para o evento em
+    // português). A cópia dos campos que não são texto troca pela tradução
+    // daquele post, quando existe (ver ibdmar_copiar_campos_fixos()).
+    // (2026-10-21, revisão) Antes, a referência: o que acabou de ser copiado
+    // do original conta como gravado pela cópia, e a tradução passa a
+    // acompanhar o original nesses campos.
+    ibdmar_campos_fixos_gravar_base($novo_post_id, $post_original);
+    ibdmar_copiar_campos_fixos($post_original->ID);
+
     update_post_meta($novo_post_id, '_ibdmar_auto_traduzido', 1);
 
     // Referência de cada campo, para a tradução acompanhar as mudanças do
     // original (ver ibdmar_sincronizar_traducoes()).
-    ibdmar_traducao_gravar_base($post_original->ID, $novo_post_id);
+    // (2026-10-21) Os campos que falharam ganham referência "falhou" (ver
+    // ibdmar_traducao_gravar_base()), que a atualização refaz; e o original
+    // entra na fila dela (_ibdmar_sincronizacao_pendente), que o retry
+    // diário roda. Antes gravava a referência do português como se fosse a
+    // tradução, e o campo nunca mais era tentado.
+    ibdmar_traducao_gravar_base($post_original->ID, $novo_post_id, null, $campos_falhos);
+    if ($campos_falhos) {
+        update_post_meta($post_original->ID, '_ibdmar_sincronizacao_pendente', 1);
+    }
 
-    ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'sucesso', '', $novo_post_id);
+    // Publica só agora, com tudo no lugar, e só se o original estiver
+    // publicado ("Traduzir agora" num rascunho deixa a tradução em rascunho).
+    // wp_update_post() repassa o texto pelo kses de novo, daí o
+    // ibdmar_sem_kses() aqui também.
+    if ('publish' === $post_original->post_status) {
+        $publicado = ibdmar_sem_kses(function () use ($novo_post_id, $post_original) {
+            return wp_update_post(wp_slash([
+                'ID' => $novo_post_id,
+                'post_status' => 'publish',
+                'post_date' => $post_original->post_date,
+                'post_date_gmt' => $post_original->post_date_gmt,
+                'edit_date' => true,
+            ]), true);
+        });
+
+        if (is_wp_error($publicado)) {
+            // Sem publicar, o rascunho ligado ao grupo faria a próxima rodada
+            // achar que este idioma já existe. Sai inteiro, e o idioma volta
+            // para a fila.
+            error_log("IBDMar: falha ao publicar a tradução {$novo_post_id} ('{$idioma_destino}') de {$post_original->ID}: " . $publicado->get_error_message());
+            ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'falha', $publicado->get_error_message());
+            wp_delete_post($novo_post_id, true);
+            return null;
+        }
+    }
+
+    delete_post_meta($novo_post_id, '_ibdmar_traducao_em_criacao');
+
+    // (2026-10-21, revisão) Ficou rascunho só porque o original é rascunho:
+    // marca para ser publicada quando ele for (ver
+    // ibdmar_executar_traducao_agendada()).
+    if ('publish' !== $post_original->post_status) {
+        update_post_meta($novo_post_id, '_ibdmar_publicar_com_original', 1);
+    }
+
+    if ($termos_falhos || $campos_falhos) {
+        $partes = [];
+        if ($campos_falhos) {
+            $partes[] = sprintf(__('campos em português até a próxima tentativa: %s', 'ibdmar'), implode(', ', array_map('ibdmar_traducao_rotulo_campo', $campos_falhos)));
+        }
+        if ($termos_falhos) {
+            $partes[] = sprintf(__('termos não traduzidos (ficaram sem atribuir, conferir à mão): %s', 'ibdmar'), implode(', ', $termos_falhos));
+        }
+        error_log("IBDMar: tradução {$novo_post_id} ('{$idioma_destino}') de {$post_original->ID} criada com falhas — " . implode('; ', $partes));
+        ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'parcial', sprintf(__('Tradução criada, mas incompleta: %s.', 'ibdmar'), implode('; ', $partes)), $novo_post_id);
+    } else {
+        ibdmar_registrar_log_traducao($post_original, $idioma_destino, 'sucesso', '', $novo_post_id);
+    }
 
     return $novo_post_id;
 }
@@ -2383,7 +3303,10 @@ add_action('admin_menu', function () {
     add_management_page(
         __('Log de Tradução IBDMar', 'ibdmar'),
         __('Log de Tradução', 'ibdmar'),
-        'edit_posts',
+        // (2026-10-21) 'edit_others_posts' (Editor e Administrador), a mesma
+        // regra do painel; com 'edit_posts' a página abria para Colaborador e
+        // Autor, com títulos e links de posts de outras pessoas.
+        'edit_others_posts',
         'ibdmar-log-traducao',
         'ibdmar_renderizar_pagina_log_traducao'
     );
@@ -2391,7 +3314,7 @@ add_action('admin_menu', function () {
 
 function ibdmar_renderizar_pagina_log_traducao()
 {
-    if (!current_user_can('edit_posts')) {
+    if (!current_user_can('edit_others_posts')) {
         wp_die(esc_html__('Sem permissão.', 'ibdmar'));
     }
 
@@ -2400,7 +3323,7 @@ function ibdmar_renderizar_pagina_log_traducao()
     <div class="wrap">
         <h1><?php esc_html_e('Log de Tradução IBDMar', 'ibdmar'); ?></h1>
         <p>
-            <?php esc_html_e('Últimas tentativas de tradução automática, mais recente primeiro — cobre o disparo ao publicar, o "Traduzir agora" manual e a atualização das traduções quando o original muda. "Desatualizada" quer dizer que o original mudou, mas a tradução tinha sido editada por uma pessoa e não foi sobrescrita: confira e ajuste à mão. Guarda as últimas 200 entradas.', 'ibdmar'); ?>
+            <?php esc_html_e('Últimas tentativas de tradução automática, mais recente primeiro — cobre o disparo ao publicar, o "Traduzir agora" manual e a atualização das traduções quando o original muda. "Desatualizada" quer dizer que o original mudou, mas a tradução tinha sido editada por uma pessoa e não foi sobrescrita: confira e ajuste à mão. "Parcial" quer dizer que a tradução foi criada, mas algum campo ficou em português (a atualização tenta de novo) ou algum termo ficou sem atribuir (conferir à mão). Guarda as últimas 200 entradas.', 'ibdmar'); ?>
         </p>
         <table class="widefat striped">
             <thead>
@@ -2429,11 +3352,14 @@ function ibdmar_renderizar_pagina_log_traducao()
                         </td>
                         <td><?php echo esc_html(strtoupper($entrada['idioma'])); ?></td>
                         <td>
-                            <?php if (in_array($entrada['status'], ['sucesso', 'atualizada', 'desatualizada'], true)) : ?>
+                            <?php if (in_array($entrada['status'], ['sucesso', 'atualizada', 'desatualizada', 'parcial'], true)) : ?>
                                 <?php if ('sucesso' === $entrada['status']) : ?>
                                     <span style="color:#1a7f37;">✓ <?php esc_html_e('Sucesso', 'ibdmar'); ?></span>
                                 <?php elseif ('atualizada' === $entrada['status']) : ?>
                                     <span style="color:#1a7f37;">↻ <?php esc_html_e('Atualizada', 'ibdmar'); ?></span>
+                                <?php elseif ('parcial' === $entrada['status']) : ?>
+                                    <?php // (2026-10-21) Tradução criada com campos ou termos que falharam (ver ibdmar_criar_traducao_post()). ?>
+                                    <span style="color:#9a6700;">! <?php esc_html_e('Parcial', 'ibdmar'); ?></span>
                                 <?php else : ?>
                                     <span style="color:#9a6700;">! <?php esc_html_e('Desatualizada', 'ibdmar'); ?></span>
                                 <?php endif; ?>
@@ -2467,19 +3393,36 @@ function ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma_destino)
         return $termo_id_destino;
     }
 
-    $nome_traduzido = ibdmar_traduzir_texto($termo_original->name, $idioma_destino);
-    if ($nome_traduzido === null) {
+    // (2026-10-27) Nome que voltou estragado e ficou em português conta como
+    // falha: o termo criado aqui é reaproveitado para sempre, e um termo em
+    // inglês com nome em português não seria corrigido por ninguém. Sem
+    // termo, o Log de Tradução manda conferir à mão.
+    $nome_parcial = false;
+    $nome_traduzido = ibdmar_traduzir_texto($termo_original->name, $idioma_destino, $nome_parcial);
+    if ($nome_traduzido === null || $nome_parcial) {
         return null;
     }
 
-    $criado = wp_insert_term($nome_traduzido, $taxonomia);
-    if (is_wp_error($criado)) {
-        error_log("IBDMar: falha ao criar termo '{$nome_traduzido}' ({$taxonomia}/{$idioma_destino}): " . $criado->get_error_message());
-        return null;
+    // (2026-10-26) Slug próprio do idioma. Sem slug, o WordPress recusa um
+    // termo com o mesmo nome de outro da taxonomia ("term_exists"), e todo
+    // termo cujo nome não muda na tradução (Podcast; Institucional em
+    // espanhol) falhava: os episódios traduzidos ficavam sem tipo, a página
+    // Podcast de EN/ES/FR listava os episódios em português e o episódio
+    // traduzido aparecia como livro. Um termo do idioma com esse slug que
+    // tenha sobrado de uma rodada anterior é reaproveitado.
+    $slug = sanitize_title($nome_traduzido) . '-' . $idioma_destino;
+    $existente = get_term_by('slug', $slug, $taxonomia);
+    if ($existente && $idioma_destino === pll_get_term_language($existente->term_id)) {
+        $novo_termo_id = (int) $existente->term_id;
+    } else {
+        $criado = wp_insert_term($nome_traduzido, $taxonomia, ['slug' => $slug]);
+        if (is_wp_error($criado)) {
+            error_log("IBDMar: falha ao criar termo '{$nome_traduzido}' ({$taxonomia}/{$idioma_destino}): " . $criado->get_error_message());
+            return null;
+        }
+        $novo_termo_id = (int) $criado['term_id'];
+        pll_set_term_language($novo_termo_id, $idioma_destino);
     }
-
-    $novo_termo_id = $criado['term_id'];
-    pll_set_term_language($novo_termo_id, $idioma_destino);
 
     $grupo_termo = function_exists('pll_get_term_translations') ? pll_get_term_translations($termo_original->term_id) : [];
     $grupo_termo[pll_get_term_language($termo_original->term_id)] = $termo_original->term_id;
@@ -2543,9 +3486,20 @@ function ibdmar_handle_traduzir_agora()
         wp_die(esc_html__('Este post não está no idioma de origem — nada a traduzir.', 'ibdmar'));
     }
 
+    // (2026-10-21) Clicar é pedir de novo: zera as rodadas com falha, e o
+    // post volta para a fila do retry diário se ainda faltar algo.
+    delete_post_meta($post_id, '_ibdmar_traducao_tentativas');
+
     // Mesma rotina do disparo automático (antes era uma cópia do laço dela),
     // para a marca de pendência seguir a mesma regra nos dois caminhos.
-    ibdmar_executar_traducao_agendada($post_id);
+    // (2026-10-21) false = outra rodada (cron) está traduzindo este post agora.
+    if (false === ibdmar_executar_traducao_agendada($post_id)) {
+        wp_die(
+            esc_html__('Este post já está sendo traduzido agora (pela tradução automática). Espere alguns minutos e confira o Log de Tradução.', 'ibdmar'),
+            '',
+            ['back_link' => true]
+        );
+    }
 
     wp_safe_redirect(wp_get_referer() ?: admin_url('edit.php?post_type=' . $post->post_type));
     exit;
@@ -2577,7 +3531,9 @@ function ibdmar_handle_traduzir_agora()
  * `wp ibdmar traducao registrar-base`, que deixa o título de fora de
  * propósito: título traduzido à máquina é o que mais se corrige à mão.
  *
- * Endereço (slug), data, autor, imagem e campos que não são texto não mudam.
+ * Endereço (slug), data e autor não mudam. A imagem destacada e os campos que
+ * não são texto (data do evento, link, PDF...) acompanham o original desde
+ * 2026-10-21, na hora e sem a MyMemory (ver a seção seguinte).
  * Se a cota da MyMemory acabar no meio, o original fica marcado
  * (_ibdmar_sincronizacao_pendente) e o retry diário tenta de novo.
  */
@@ -2614,8 +3570,15 @@ function ibdmar_traducao_campos_texto($post_id)
  * Grava na tradução a referência dos campos indicados (todos, sem $campos),
  * lida do banco depois de gravar: o que a máquina gerou pode ter passado
  * pelos filtros do WordPress, e é o valor gravado que se compara depois.
+ *
+ * (2026-10-21) Os campos de $falhos (tradução falhou, ficou o português)
+ * ganham 'origem' vazia, que nunca bate com o md5 do original: a
+ * atualização (ibdmar_sincronizar_traducoes()) os vê como "o original
+ * mudou" e, como o 'gerado' bate com o que está gravado, como não editados
+ * por uma pessoa — e os traduz de novo. Sem referência nenhuma não
+ * funcionaria: campo sem referência e com texto conta como editado à mão.
  */
-function ibdmar_traducao_gravar_base($original_id, $traducao_id, $campos = null)
+function ibdmar_traducao_gravar_base($original_id, $traducao_id, $campos = null, $falhos = [])
 {
     $originais = ibdmar_traducao_campos_texto($original_id);
     $traduzidos = ibdmar_traducao_campos_texto($traducao_id);
@@ -2628,7 +3591,7 @@ function ibdmar_traducao_gravar_base($original_id, $traducao_id, $campos = null)
             continue;
         }
         $base[$campo] = [
-            'origem' => md5($valor),
+            'origem' => in_array($campo, $falhos, true) ? '' : md5($valor),
             'gerado' => md5($traduzidos[$campo] ?? ''),
         ];
     }
@@ -2652,9 +3615,21 @@ function ibdmar_traducao_rotulo_campo($campo)
 // As marcas da tradução automática são de cada post. Com "Campos
 // personalizados" ligado na sincronização do Polylang, ele copiaria a
 // referência de uma tradução para o original e para as outras.
-add_filter('pll_copy_post_metas', function ($metas) {
-    return array_values(array_diff((array) $metas, ['_ibdmar_trad_base', '_ibdmar_auto_traduzido', '_ibdmar_traducao_pendente', '_ibdmar_sincronizacao_pendente']));
-});
+// (2026-10-21) Também os campos ACF traduzíveis do tipo (e a meta "_<nome>"
+// que o ACF grava ao lado de cada um, com a chave do campo): cada idioma tem
+// o próprio texto. Sem isso, com a sincronização ligada, a tradução de um
+// campo gravada aqui em inglês era copiada pelo Polylang de volta para o
+// original em português e para o espanhol e o francês.
+add_filter('pll_copy_post_metas', function ($metas, $sync = false, $from = 0) {
+    $fora = ['_ibdmar_trad_base', '_ibdmar_auto_traduzido', '_ibdmar_traducao_pendente', '_ibdmar_sincronizacao_pendente', '_ibdmar_traducao_tentativas', '_ibdmar_sincronizacao_tentativas', '_ibdmar_traducao_em_criacao', '_ibdmar_publicar_com_original', '_ibdmar_campos_fixos_base'];
+
+    foreach (ibdmar_campos_acf_traduziveis(get_post_type($from)) as $nome) {
+        $fora[] = $nome;
+        $fora[] = '_' . $nome;
+    }
+
+    return array_values(array_diff((array) $metas, $fora));
+}, 10, 3);
 
 add_action('save_post', 'ibdmar_agendar_sincronizacao_traducoes', 99, 3);
 
@@ -2684,6 +3659,10 @@ function ibdmar_agendar_sincronizacao_traducoes($post_id, $post, $update)
         return; // ainda sem tradução: quem cria é a tradução ao publicar.
     }
 
+    // (2026-10-21) Salvar de novo é uma versão nova do original: zera as
+    // rodadas com falha da atualização anterior.
+    delete_post_meta($post_id, '_ibdmar_sincronizacao_tentativas');
+
     // Um minuto, como na tradução ao publicar: os formulários do painel
     // gravam os campos ACF depois de salvar o post.
     if (!wp_next_scheduled('ibdmar_evento_sincronizar_traducoes', [$post_id])) {
@@ -2710,9 +3689,34 @@ function ibdmar_sincronizar_traducoes($post_id)
         return;
     }
 
+    // (2026-10-21) Mesma trava da criação (ver ibdmar_traducao_travar()):
+    // duas atualizações juntas, ou uma junto com a criação dos idiomas que
+    // faltam, gravariam por cima uma da outra. Ocupado: fica marcado e
+    // tenta de novo em 10 minutos (e, se não der, no retry diário).
+    $trava = ibdmar_traducao_travar($post_id);
+    if (!$trava) {
+        update_post_meta($post_id, '_ibdmar_sincronizacao_pendente', 1);
+        if (!wp_next_scheduled('ibdmar_evento_sincronizar_traducoes', [$post_id])) {
+            wp_schedule_single_event(time() + 10 * MINUTE_IN_SECONDS, 'ibdmar_evento_sincronizar_traducoes', [$post_id]);
+        }
+        return;
+    }
+
+    try {
+        ibdmar_sincronizar_traducoes_com_trava($post);
+    } finally {
+        ibdmar_traducao_destravar($post_id, $trava);
+    }
+}
+
+/** O trabalho de ibdmar_sincronizar_traducoes(), já com a trava do original. */
+function ibdmar_sincronizar_traducoes_com_trava($post)
+{
+    $post_id = $post->ID;
     $grupo = pll_get_post_translations($post_id);
     $originais = ibdmar_traducao_campos_texto($post_id);
     $falhou = false;
+    $incompleta = false;
 
     foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma) {
         $traducao_id = (int) ($grupo[$idioma] ?? 0);
@@ -2728,6 +3732,7 @@ function ibdmar_sincronizar_traducoes($post_id)
         $atuais = ibdmar_traducao_campos_texto($traducao_id);
         $novos = [];
         $preservados = [];
+        $parciais = [];
 
         foreach ($originais as $campo => $valor) {
             $hash_origem = md5($valor);
@@ -2763,18 +3768,28 @@ function ibdmar_sincronizar_traducoes($post_id)
                 continue;
             }
 
-            $traduzido = '' === trim($valor) ? $valor : ibdmar_traduzir_texto($valor, $idioma);
+            $parcial = false;
+            $traduzido = '' === trim($valor) ? $valor : ibdmar_traduzir_texto($valor, $idioma, $parcial);
             if (null === $traduzido) {
                 $falhou = true;
                 continue;
             }
             $novos[$campo] = $traduzido;
+            // (2026-10-27) Gravado com o trecho estragado em português, mas
+            // com a referência de campo que falhou (ver
+            // ibdmar_traducao_gravar_base()), para a próxima rodada refazer.
+            if ($parcial) {
+                $parciais[] = $campo;
+            }
         }
 
         if ($novos) {
             $dados = array_intersect_key($novos, ['post_title' => 1, 'post_content' => 1]);
             if ($dados) {
-                $atualizado = wp_update_post(wp_slash(['ID' => $traducao_id] + $dados), true);
+                // (2026-10-21) Sem kses, como na criação (ver ibdmar_sem_kses()).
+                $atualizado = ibdmar_sem_kses(function () use ($traducao_id, $dados) {
+                    return wp_update_post(wp_slash(['ID' => $traducao_id] + $dados), true);
+                });
                 if (is_wp_error($atualizado)) {
                     $falhou = true;
                     ibdmar_registrar_log_traducao($post, $idioma, 'falha', $atualizado->get_error_message(), $traducao_id);
@@ -2792,12 +3807,22 @@ function ibdmar_sincronizar_traducoes($post_id)
         // marca "avisado" junto com a referência antiga.
         update_post_meta($traducao_id, '_ibdmar_trad_base', $base);
         if ($novos) {
-            ibdmar_traducao_gravar_base($post_id, $traducao_id, array_keys($novos));
+            ibdmar_traducao_gravar_base($post_id, $traducao_id, array_keys($novos), $parciais);
             ibdmar_registrar_log_traducao(
                 $post,
                 $idioma,
                 'atualizada',
                 sprintf(__('O original mudou: %s.', 'ibdmar'), implode(', ', array_map('ibdmar_traducao_rotulo_campo', array_keys($novos)))),
+                $traducao_id
+            );
+        }
+        if ($parciais) {
+            $incompleta = true;
+            ibdmar_registrar_log_traducao(
+                $post,
+                $idioma,
+                'parcial',
+                sprintf(__('Parte do texto ficou em português (%s): a tradução automática devolveu o trecho estragado. O retry diário tenta de novo.', 'ibdmar'), implode(', ', array_map('ibdmar_traducao_rotulo_campo', $parciais))),
                 $traducao_id
             );
         }
@@ -2812,14 +3837,514 @@ function ibdmar_sincronizar_traducoes($post_id)
         }
     }
 
-    if ($falhou) {
-        error_log("IBDMar: atualização das traduções do post {$post_id} incompleta; o retry diário tenta de novo.");
-        ibdmar_registrar_log_traducao($post, implode(', ', IBDMAR_TRANSLATE_TARGET_LANGS), 'falha', __('Atualização da tradução incompleta (MyMemory sem resposta ou sem cota). O retry diário tenta de novo.', 'ibdmar'));
+    // (2026-10-27) Campo gravado com trecho em português ($incompleta) fica
+    // na fila e conta rodada como a falha da API: se a MyMemory devolver
+    // sempre o mesmo trecho estragado, o retry desiste no limite de
+    // tentativas, em vez de tentar todo dia para sempre.
+    if ($falhou || $incompleta) {
+        if ($falhou) {
+            error_log("IBDMar: atualização das traduções do post {$post_id} incompleta; o retry diário tenta de novo.");
+            ibdmar_registrar_log_traducao($post, implode(', ', IBDMAR_TRANSLATE_TARGET_LANGS), 'falha', __('Atualização da tradução incompleta (MyMemory sem resposta ou sem cota). O retry diário tenta de novo.', 'ibdmar'));
+        }
         update_post_meta($post_id, '_ibdmar_sincronizacao_pendente', 1);
+
+        // (2026-10-21) Rodadas com falha contadas como na criação: no limite,
+        // o retry diário para de tentar. Salvar o original de novo zera a
+        // conta (ibdmar_agendar_sincronizacao_traducoes()).
+        if (ibdmar_traducao_contar_tentativa($post_id, '_ibdmar_sincronizacao_tentativas')) {
+            error_log("IBDMar: atualização das traduções do post {$post_id} falhou em " . IBDMAR_TRADUCAO_MAX_TENTATIVAS . ' rodadas seguidas; o retry diário deixa de tentar.');
+            ibdmar_registrar_log_traducao($post, implode(', ', IBDMAR_TRANSLATE_TARGET_LANGS), 'falha', sprintf(
+                __('Atualização falhou em %d rodadas seguidas; o retry diário deixou de tentar. Salve o original de novo para tentar outra vez.', 'ibdmar'),
+                IBDMAR_TRADUCAO_MAX_TENTATIVAS
+            ));
+        }
     } else {
         delete_post_meta($post_id, '_ibdmar_sincronizacao_pendente');
+        delete_post_meta($post_id, '_ibdmar_sincronizacao_tentativas');
     }
 }
+
+/**
+ * (2026-10-27) Pede que os campos $campos da tradução $traducao_id sejam
+ * traduzidos de novo a partir do original em português, na próxima rodada
+ * da atualização das traduções: o retry diário
+ * (ibdmar_evento_retry_traducoes_pendentes, que chama
+ * ibdmar_sincronizar_traducoes() para cada original marcado), ou antes, se
+ * alguém salvar o original. Existe para o tema oferecer "traduzir de novo"
+ * numa tradução automática que saiu errada (um nome traduzido antes do
+ * glossário, uma tag <x id="1"/> que vazou da MyMemory) sem apagar a
+ * tradução nem mexer nos outros campos. Não chama a MyMemory aqui.
+ *
+ * Usa a mesma marca de quando a tradução de um campo falha (ver
+ * ibdmar_traducao_gravar_base()): referência com 'origem' vazia, que nunca
+ * bate com o original, e 'gerado' igual ao que está gravado agora. A
+ * atualização vê o campo como "o original mudou" e "ninguém editou" e o
+ * traduz de novo, por cima do que estiver nele, inclusive de uma correção
+ * feita à mão nesse campo (é o que foi pedido). O original entra na fila
+ * (_ibdmar_sincronizacao_pendente) com as rodadas com falha zeradas
+ * (_ibdmar_sincronizacao_tentativas), como ao salvar o original.
+ *
+ * Os outros campos seguem a regra de sempre da atualização: o que uma
+ * pessoa editou fica. Numa tradução que nunca teve referência (feita à mão,
+ * ou automática de antes de 2026-10-09), só os campos pedidos passam a ser
+ * acompanhados; os outros recebem a marca "avisado" da versão atual do
+ * original, a mesma que a atualização dá a um campo sem referência, e ficam
+ * como estão nesta rodada, mesmo vazios.
+ *
+ * Com a pipeline desligada (IBDMAR_TRADUCAO_DESATIVADA) a marca fica
+ * esperando; com o original em rascunho, a fila só o pega depois de
+ * publicado.
+ *
+ * @param int      $traducao_id ID da TRADUÇÃO (post em en, es ou fr ligado
+ *                              pelo Polylang a um original em português),
+ *                              não do original.
+ * @param string[] $campos      Nomes como a referência (_ibdmar_trad_base)
+ *                              os guarda: 'post_title', 'post_content' e
+ *                              'acf:<nome>' para os campos ACF de
+ *                              ibdmar_campos_acf_traduziveis() ('resumo'
+ *                              sozinho vale como 'acf:resumo'). Campo que a
+ *                              tradução automática não traduz é ignorado,
+ *                              como 'post_excerpt'.
+ * @return bool true se ao menos um campo ficou marcado. false se o post não
+ *              é tradução de um original em português, se o original está
+ *              fora da tradução automática
+ *              (ibdmar_traducao_motivo_exclusao()), se nenhum campo vale, ou
+ *              se outra rodada está traduzindo esse original agora (dá para
+ *              tentar de novo em alguns minutos).
+ */
+function ibdmar_traducao_forcar_ressincronizar($traducao_id, array $campos = ['post_title', 'post_content'])
+{
+    $traducao_id = (int) $traducao_id;
+
+    if (!$traducao_id || !get_post($traducao_id) || !function_exists('pll_get_post_language') || !function_exists('pll_get_post_translations')) {
+        return false;
+    }
+
+    $grupo = pll_get_post_translations($traducao_id);
+    $original_id = (int) ($grupo[IBDMAR_TRANSLATE_SOURCE_LANG] ?? 0);
+    $original = $original_id ? get_post($original_id) : null;
+    if (
+        !in_array(pll_get_post_language($traducao_id), IBDMAR_TRANSLATE_TARGET_LANGS, true)
+        || !$original
+        || $original_id === $traducao_id
+        || '' !== ibdmar_traducao_motivo_exclusao($original)
+    ) {
+        return false;
+    }
+
+    $originais = ibdmar_traducao_campos_texto($original_id);
+    $marcar = [];
+    foreach ($campos as $campo) {
+        $campo = (string) $campo;
+        if (0 !== strpos($campo, 'post_') && 0 !== strpos($campo, 'acf:')) {
+            $campo = 'acf:' . $campo;
+        }
+        if (array_key_exists($campo, $originais) && !in_array($campo, $marcar, true)) {
+            $marcar[] = $campo;
+        }
+    }
+    if (!$marcar) {
+        return false;
+    }
+
+    // Mesma trava da criação e da atualização (ver ibdmar_traducao_travar()):
+    // uma atualização em andamento leu a referência no começo e a grava de
+    // volta no fim, por cima desta marca, e ainda tiraria o original da fila.
+    $trava = ibdmar_traducao_travar($original_id);
+    if (!$trava) {
+        error_log("IBDMar: pedido para traduzir de novo a tradução {$traducao_id} recusado: o original {$original_id} está sendo traduzido agora em outra rodada.");
+        return false;
+    }
+
+    try {
+        $base = get_post_meta($traducao_id, '_ibdmar_trad_base', true);
+        if (!is_array($base)) {
+            $base = [];
+            foreach ($originais as $campo => $valor) {
+                if (!in_array($campo, $marcar, true)) {
+                    $base[$campo] = ['avisado' => md5($valor)];
+                }
+            }
+            update_post_meta($traducao_id, '_ibdmar_trad_base', $base);
+        }
+
+        ibdmar_traducao_gravar_base($original_id, $traducao_id, $marcar, $marcar);
+        update_post_meta($original_id, '_ibdmar_sincronizacao_pendente', 1);
+        delete_post_meta($original_id, '_ibdmar_sincronizacao_tentativas');
+    } finally {
+        ibdmar_traducao_destravar($original_id, $trava);
+    }
+
+    return true;
+}
+
+// ============================================================
+// TRADUÇÕES — CAMPOS QUE NÃO SÃO TEXTO ACOMPANHAM O ORIGINAL
+// ============================================================
+
+/**
+ * (2026-10-21) A seção acima só refaz o que é texto. Data, link de inscrição,
+ * PDF, número, seleção e a imagem destacada eram copiados uma vez, quando a
+ * tradução nascia (ibdmar_criar_traducao_post()), e nunca mais: o evento que
+ * mudava de data em português continuava com a data velha em inglês,
+ * espanhol e francês. Não depende da sincronização do próprio Polylang
+ * (Idiomas → Configurações); se ela for ligada, esta cópia encontra os
+ * valores já iguais e não grava nada.
+ *
+ * Agora, cada vez que o original em português é gravado, esses campos vão
+ * para todas as traduções, na hora: é só copiar, sem a MyMemory, então vale
+ * também com IBDMAR_TRADUCAO_DESATIVADA. São os campos ACF dos grupos do post
+ * com tipo em IBDMAR_TRADUCAO_TIPOS_COPIADOS, fora os de
+ * ibdmar_campos_acf_traduziveis(), e a imagem destacada (_thumbnail_id). Sem
+ * o ACF, os campos deste arquivo (ibdmar_campos_fixos_conhecidos()).
+ *
+ * Dois caminhos, porque o painel não passa pelo ACF:
+ *   - acf/save_post, prioridade 20 (o ACF grava os valores na 10): a tela de
+ *     edição do wp-admin.
+ *   - added/updated/deleted_post_meta: o painel (/administrativo/) grava os
+ *     campos com update_field() e a capa com set_post_thumbnail() depois de
+ *     salvar o post, e o editor de blocos grava a imagem destacada depois do
+ *     save_post; nada disso dispara o acf/save_post. A meta que muda marca o
+ *     post, e a cópia roda uma vez no fim do pedido (shutdown), com tudo já
+ *     gravado.
+ *
+ * Campo que aponta para outro post (IBDMAR_TRADUCAO_TIPOS_COM_POST): na
+ * tradução, aponta para a tradução daquele post no mesmo idioma, quando ela
+ * existe (o documento de evento em inglês aponta para o evento em inglês);
+ * senão, para o mesmo post. Arquivo e imagem vão com o mesmo ID, como na
+ * criação da tradução.
+ *
+ * Valor igual não é regravado. Campo que o original nunca gravou (sem a
+ * meta) fica como está na tradução. Gravar a tradução não dispara nada de
+ * volta (ibdmar_campos_fixos_em_copia()): só o original em português é
+ * copiado, e update_field() e set_post_thumbnail() não disparam o save_post
+ * da atualização de texto.
+ *
+ * (2026-10-21, revisão) Valor escolhido para uma tradução fica. Há campos
+ * que a equipe pode querer diferentes por idioma: o PDF da edição em inglês,
+ * o link de inscrição do formulário em inglês, o vídeo dublado, uma capa
+ * própria. Antes, salvar o original passava por cima de todos, e o original
+ * sem capa tirava a capa da tradução. Agora cada tradução guarda, por campo,
+ * o md5 do último valor que esta cópia gravou nela (meta
+ * _ibdmar_campos_fixos_base, ver ibdmar_campos_fixos_deve_copiar()). O campo
+ * só é copiado se ainda tem esse valor, ou seja, se ninguém o trocou à mão
+ * depois. Sem referência para o campo, só se a tradução o tem vazio. A capa
+ * segue a mesma regra, inclusive para sair. A criação da tradução
+ * (ibdmar_criar_traducao_post()) grava a referência; as traduções que já
+ * existiam ganham a sua com `wp ibdmar traducao registrar-base-campos`.
+ */
+define('IBDMAR_TRADUCAO_TIPOS_COPIADOS', [
+    'date_picker', 'date_time_picker', 'time_picker', 'url', 'email', 'number', 'range',
+    'select', 'radio', 'button_group', 'checkbox', 'true_false', 'file', 'image', 'link',
+    'page_link', 'post_object', 'relationship', 'color_picker',
+    // O link do YouTube do Vídeo (url_youtube): o ACF guarda só o endereço.
+    'oembed',
+]);
+define('IBDMAR_TRADUCAO_TIPOS_COM_POST', ['post_object', 'relationship', 'page_link']);
+
+/**
+ * Liga/desliga (com $ligar) e informa se a cópia está gravando nas
+ * traduções agora. Enquanto está, as metas que mudam não marcam nada.
+ */
+function ibdmar_campos_fixos_em_copia($ligar = null)
+{
+    static $em_copia = false;
+
+    if (null !== $ligar) {
+        $em_copia = (bool) $ligar;
+    }
+
+    return $em_copia;
+}
+
+/**
+ * Campos deste arquivo que não são texto, por tipo de post: nome => tipo. Só
+ * quando o ACF não está ativo para dizer quais são (com ele, valem os grupos
+ * de cada post, inclusive os do tema).
+ */
+function ibdmar_campos_fixos_conhecidos($post_type)
+{
+    $mapa = [
+        'noticia' => ['tempo_leitura' => 'number'],
+        'diretoria' => ['link_lattes' => 'url', 'ordem' => 'number'],
+        'publicacao' => ['link_externo' => 'url', 'numero_episodio' => 'number', 'link_youtube' => 'url', 'link_spotify' => 'url', 'arquivo_pdf' => 'file'],
+        'video' => ['url_youtube' => 'oembed'],
+        'evento' => ['data_inicio' => 'date_picker', 'data_fim' => 'date_picker', 'link_inscricao' => 'url'],
+        'area_atuacao' => ['ordem' => 'number'],
+        'beneficio_associado' => ['ordem' => 'number'],
+        'portaria' => ['data_publicacao' => 'date_picker', 'arquivo_pdf' => 'file'],
+        'membro_rede' => ['link_site' => 'url'],
+    ];
+
+    return $mapa[$post_type] ?? [];
+}
+
+/**
+ * Campos do post a copiar: nome => ['key' => chave do campo ACF ('' sem o
+ * ACF), 'tipo' => tipo do campo].
+ */
+function ibdmar_campos_fixos_do_post($post)
+{
+    $traduziveis = ibdmar_campos_acf_traduziveis($post->post_type);
+    $campos = [];
+
+    if (function_exists('acf_get_field_groups') && function_exists('acf_get_fields')) {
+        foreach (acf_get_field_groups(['post_id' => $post->ID]) as $grupo) {
+            foreach ((acf_get_fields($grupo) ?: []) as $campo) {
+                if (
+                    empty($campo['name'])
+                    || in_array($campo['name'], $traduziveis, true)
+                    || !in_array($campo['type'] ?? '', IBDMAR_TRADUCAO_TIPOS_COPIADOS, true)
+                ) {
+                    continue;
+                }
+                $campos[$campo['name']] = ['key' => (string) $campo['key'], 'tipo' => $campo['type']];
+            }
+        }
+
+        return $campos;
+    }
+
+    foreach (ibdmar_campos_fixos_conhecidos($post->post_type) as $nome => $tipo) {
+        if (!in_array($nome, $traduziveis, true)) {
+            $campos[$nome] = ['key' => '', 'tipo' => $tipo];
+        }
+    }
+
+    return $campos;
+}
+
+/**
+ * ID (ou lista de IDs) de post trocado pela tradução no $idioma, quando ela
+ * existe. O que não é ID (o endereço de um arquivo, no page_link) e o post
+ * sem tradução, ou de um tipo que o Polylang não traduz, ficam como estão.
+ */
+function ibdmar_campos_fixos_post_no_idioma($valor, $idioma)
+{
+    if (is_array($valor)) {
+        return array_map(function ($item) use ($idioma) {
+            return ibdmar_campos_fixos_post_no_idioma($item, $idioma);
+        }, $valor);
+    }
+
+    if (!is_numeric($valor) || !(int) $valor || !function_exists('pll_get_post')) {
+        return $valor;
+    }
+
+    $traduzido = pll_get_post((int) $valor, $idioma);
+
+    return $traduzido ? (string) $traduzido : $valor;
+}
+
+/**
+ * Valor do campo no original, pronto para a tradução no $idioma. Bruto, como
+ * está no banco: é o que update_field() espera (ver o comentário em
+ * ibdmar_criar_traducao_post()), com os IDs de post trocados pela tradução.
+ */
+function ibdmar_campos_fixos_valor_para($original_id, $nome, $campo, $idioma)
+{
+    $valor = get_post_meta($original_id, $nome, true);
+
+    return in_array($campo['tipo'], IBDMAR_TRADUCAO_TIPOS_COM_POST, true) ? ibdmar_campos_fixos_post_no_idioma($valor, $idioma) : $valor;
+}
+
+/**
+ * (2026-10-21, revisão) md5 de um valor de campo, para a referência por
+ * tradução. Normaliza antes: o banco devolve "55" e o ID trocado pela
+ * tradução vem como número; sem meta, vazio e lista vazia contam como ''.
+ */
+function ibdmar_campos_fixos_normalizar($valor)
+{
+    if (is_array($valor)) {
+        return $valor ? array_map('ibdmar_campos_fixos_normalizar', $valor) : '';
+    }
+
+    return null === $valor || false === $valor ? '' : (string) $valor;
+}
+
+function ibdmar_campos_fixos_hash($valor)
+{
+    return md5(serialize(ibdmar_campos_fixos_normalizar($valor)));
+}
+
+/**
+ * (2026-10-21, revisão) A tradução ainda segue o original neste campo? Sim se
+ * o valor atual é o último que a cópia gravou ($hash_base), ou, sem
+ * referência para o campo, se está vazio. Não: alguém escolheu outro valor
+ * para esta tradução.
+ */
+function ibdmar_campos_fixos_deve_copiar($hash_base, $valor_atual)
+{
+    if (null === $hash_base) {
+        return '' === ibdmar_campos_fixos_normalizar($valor_atual);
+    }
+
+    return $hash_base === ibdmar_campos_fixos_hash($valor_atual);
+}
+
+/**
+ * (2026-10-21, revisão) Grava como referência da tradução os valores que ela
+ * tem agora, como se a cópia os tivesse gravado: a partir daí ela acompanha o
+ * original. Usada na criação da tradução (que acabou de copiar tudo do
+ * original) e pelo `wp ibdmar traducao registrar-base-campos`. Só os campos
+ * ainda sem referência: a cópia já grava a de cada campo que encontra igual
+ * ao original, e essa continua valendo.
+ */
+function ibdmar_campos_fixos_gravar_base($traducao_id, $post_original, $somente = null)
+{
+    $base = get_post_meta($traducao_id, '_ibdmar_campos_fixos_base', true);
+    $base = is_array($base) ? $base : [];
+
+    $nomes = ibdmar_campos_fixos_sem_base($traducao_id, $post_original);
+    // (2026-10-27) Com $somente, só esses campos ganham referência (o
+    // --so-iguais do registrar-base-campos: os que hoje são iguais ao
+    // original). Um campo sem referência e com valor na tradução não é
+    // copiado (ibdmar_campos_fixos_deve_copiar()): fica como está.
+    if (is_array($somente)) {
+        $nomes = array_values(array_intersect($nomes, $somente));
+    }
+
+    foreach ($nomes as $nome) {
+        $base[$nome] = '_thumbnail_id' === $nome
+            ? ibdmar_campos_fixos_hash(get_post_thumbnail_id($traducao_id) ?: '')
+            : ibdmar_campos_fixos_hash(metadata_exists('post', $traducao_id, $nome) ? get_post_meta($traducao_id, $nome, true) : '');
+    }
+
+    update_post_meta($traducao_id, '_ibdmar_campos_fixos_base', $base);
+}
+
+/** Campos do original (e '_thumbnail_id') que ainda não têm referência na tradução. */
+function ibdmar_campos_fixos_sem_base($traducao_id, $post_original)
+{
+    $base = get_post_meta($traducao_id, '_ibdmar_campos_fixos_base', true);
+    $nomes = array_merge(array_keys(ibdmar_campos_fixos_do_post($post_original)), ['_thumbnail_id']);
+
+    return array_values(array_diff($nomes, array_keys(is_array($base) ? $base : [])));
+}
+
+/** Copia os campos que não são texto do original em português para as traduções. */
+function ibdmar_copiar_campos_fixos($post_id)
+{
+    if (ibdmar_campos_fixos_em_copia() || !function_exists('pll_get_post_language') || !function_exists('pll_get_post_translations')) {
+        return;
+    }
+
+    $post = get_post($post_id);
+    if (!$post || wp_is_post_revision($post) || wp_is_post_autosave($post) || 'auto-draft' === $post->post_status) {
+        return;
+    }
+
+    // Só o original: salvar uma tradução não mexe nas outras nem no original.
+    if (!pll_is_translated_post_type($post->post_type) || pll_get_post_language($post->ID) !== IBDMAR_TRANSLATE_SOURCE_LANG) {
+        return;
+    }
+
+    $grupo = pll_get_post_translations($post->ID);
+    unset($grupo[IBDMAR_TRANSLATE_SOURCE_LANG]);
+    if (!$grupo) {
+        return;
+    }
+
+    $campos = ibdmar_campos_fixos_do_post($post);
+    $capa = (int) get_post_thumbnail_id($post->ID);
+
+    ibdmar_campos_fixos_em_copia(true);
+    try {
+        foreach ($grupo as $idioma => $traducao_id) {
+            $traducao_id = (int) $traducao_id;
+            if (!$traducao_id || $traducao_id === $post->ID) {
+                continue;
+            }
+
+            // (2026-10-21, revisão) Referência do que a cópia gravou nesta
+            // tradução (ver o cabeçalho da seção). Valor igual ao do original
+            // também vira referência: a partir daí, a tradução o acompanha.
+            $base = get_post_meta($traducao_id, '_ibdmar_campos_fixos_base', true);
+            $base = is_array($base) ? $base : [];
+            $base_antes = $base;
+
+            foreach ($campos as $nome => $campo) {
+                if (!metadata_exists('post', $post->ID, $nome)) {
+                    continue;
+                }
+
+                $valor = ibdmar_campos_fixos_valor_para($post->ID, $nome, $campo, $idioma);
+                $atual =metadata_exists('post', $traducao_id, $nome) ? get_post_meta($traducao_id, $nome, true) : '';
+                $hash = ibdmar_campos_fixos_hash($valor);
+                if (ibdmar_campos_fixos_hash($atual) === $hash) {
+                    $base[$nome] = $hash;
+                    continue;
+                }
+                if (!ibdmar_campos_fixos_deve_copiar($base[$nome] ?? null, $atual)) {
+                    continue; // valor próprio desta tradução.
+                }
+
+                $gravou = '' !== $campo['key'] && function_exists('update_field')
+                    ? update_field($campo['key'], $valor, $traducao_id)
+                    : update_post_meta($traducao_id, $nome, wp_slash($valor));
+                if ($gravou) {
+                    $base[$nome] = $hash;
+                }
+            }
+
+            // A capa pela mesma regra: só sai da tradução se ela ainda tem a
+            // capa que a cópia pôs lá.
+            $capa_atual = (int) get_post_thumbnail_id($traducao_id);
+            $hash = ibdmar_campos_fixos_hash($capa ?: '');
+            if (ibdmar_campos_fixos_hash($capa_atual ?: '') === $hash) {
+                $base['_thumbnail_id'] = $hash;
+            } elseif (ibdmar_campos_fixos_deve_copiar($base['_thumbnail_id'] ?? null, $capa_atual ?: '')) {
+                if ($capa ? set_post_thumbnail($traducao_id, $capa) : delete_post_thumbnail($traducao_id)) {
+                    $base['_thumbnail_id'] = $hash;
+                }
+            }
+
+            if ($base !== $base_antes) {
+                update_post_meta($traducao_id, '_ibdmar_campos_fixos_base', $base);
+            }
+        }
+    } finally {
+        ibdmar_campos_fixos_em_copia(false);
+    }
+}
+
+add_action('acf/save_post', function ($post_id) {
+    if (!is_numeric($post_id)) {
+        return; // 'options', 'user_1', 'term_5'...: não é post.
+    }
+
+    ibdmar_copiar_campos_fixos((int) $post_id);
+    // As metas que o ACF acabou de gravar já foram copiadas; o que mudar
+    // depois disto, no mesmo pedido, marca o post de novo.
+    unset($GLOBALS['ibdmar_campos_fixos_fila'][(int) $post_id]);
+}, 20);
+
+/**
+ * Marca o post cuja meta mudou, para a cópia no fim do pedido. Meta com "_"
+ * na frente é do WordPress ou a referência que o ACF grava ao lado de cada
+ * campo (a chave dele); a exceção é a imagem destacada.
+ */
+function ibdmar_campos_fixos_marcar($meta_ids, $post_id, $meta_key)
+{
+    if (ibdmar_campos_fixos_em_copia() || ('_thumbnail_id' !== $meta_key && 0 === strpos((string) $meta_key, '_'))) {
+        return;
+    }
+
+    $GLOBALS['ibdmar_campos_fixos_fila'][(int) $post_id] = true;
+}
+
+foreach (['added_post_meta', 'updated_post_meta', 'deleted_post_meta'] as $gancho_meta) {
+    add_action($gancho_meta, 'ibdmar_campos_fixos_marcar', 10, 3);
+}
+
+add_action('shutdown', function () {
+    $fila = array_keys($GLOBALS['ibdmar_campos_fixos_fila'] ?? []);
+    $GLOBALS['ibdmar_campos_fixos_fila'] = [];
+
+    foreach ($fila as $post_id) {
+        ibdmar_copiar_campos_fixos($post_id);
+    }
+});
 
 /**
  * Comandos WP-CLI de manutenção da tradução automática, rodados à mão via
@@ -2828,6 +4353,7 @@ function ibdmar_sincronizar_traducoes($post_id)
  *   wp ibdmar traducao corrigir-datas [--executar] [--incluir-humanas]
  *   wp ibdmar traducao enfileirar [--executar] [--post_type=<tipos>] [--excluir=<ids>]
  *   wp ibdmar traducao registrar-base [--executar] [--excluir=<ids>]
+ *   wp ibdmar traducao registrar-base-campos [--executar] [--excluir=<ids>]
  *
  * Sem --executar os dois só mostram o que fariam. Podem rodar quantas vezes
  * for preciso: o que já está certo é pulado. Nenhum chama a API de tradução —
@@ -2890,6 +4416,47 @@ if (defined('WP_CLI') && WP_CLI) {
                 'name' => 'excluir',
                 'optional' => true,
                 'description' => 'IDs de traduções corrigidas à mão, que devem continuar fora da atualização automática, separados por vírgula.',
+            ],
+        ],
+    ]);
+
+    WP_CLI::add_command('ibdmar traducao corrigir-termos', 'ibdmar_cli_traducao_corrigir_termos', [
+        'shortdesc' => 'Dá às traduções já criadas os termos (tipo de publicação, categoria) que o original tem e elas não têm.',
+        'synopsis' => [
+            [
+                'type' => 'flag',
+                'name' => 'executar',
+                'optional' => true,
+                'description' => 'Cria o termo do idioma quando falta e o atribui. Sem esta flag, só lista o que falta.',
+            ],
+            [
+                'type' => 'assoc',
+                'name' => 'excluir',
+                'optional' => true,
+                'description' => 'IDs de traduções para deixar de fora, separados por vírgula.',
+            ],
+        ],
+    ]);
+    WP_CLI::add_command('ibdmar traducao registrar-base-campos', 'ibdmar_cli_traducao_registrar_base_campos', [
+        'shortdesc' => 'Dá às traduções que já existiam a referência que faz a data, os links, os arquivos e a capa acompanharem o original, e já copia o que estiver diferente.',
+        'synopsis' => [
+            [
+                'type' => 'flag',
+                'name' => 'so-iguais',
+                'optional' => true,
+                'description' => 'Só os campos que hoje já são iguais ao original ganham referência; os diferentes ficam como estão (para rodar sem revisão).',
+            ],
+            [
+                'type' => 'flag',
+                'name' => 'executar',
+                'optional' => true,
+                'description' => 'Grava a referência e copia. Sem esta flag, só mostra, por tradução, os campos que mudariam.',
+            ],
+            [
+                'type' => 'assoc',
+                'name' => 'excluir',
+                'optional' => true,
+                'description' => 'IDs de traduções com valores escolhidos à mão (PDF, link, capa próprios), que ficam fora, separados por vírgula.',
             ],
         ],
     ]);
@@ -3206,6 +4773,11 @@ function ibdmar_cli_traducao_enfileirar($args, $assoc_args)
             ));
 
             if ($item['na_fila']) {
+                // (2026-10-21) Rodar o enfileirar de novo devolve ao retry
+                // diário o que tinha esgotado as tentativas.
+                if ($executar) {
+                    delete_post_meta($post->ID, '_ibdmar_traducao_tentativas');
+                }
                 $na_fila['posts']++;
                 $na_fila['caracteres'] += $item['caracteres'];
                 continue;
@@ -3323,6 +4895,219 @@ function ibdmar_cli_traducao_registrar_base($args, $assoc_args)
 }
 
 /**
+ * (2026-10-21, revisão) As traduções criadas antes da referência dos campos
+ * que não são texto (ver a seção "TRADUÇÕES — CAMPOS QUE NÃO SÃO TEXTO") não
+ * a têm, ou só a têm dos campos que a cópia já encontrou iguais ao original.
+ * Sem ela, a cópia só preenche o que estiver vazio: a data antiga de um
+ * evento continuaria antiga. Para cada tradução com campo sem referência,
+ * lista os desses campos em que ela difere do original. Com --executar, grava
+ * como referência o que ela tem neles e copia o original: o que difere passa
+ * a ser o do original, e daí em diante ela o acompanha. A tradução com valor
+ * escolhido à mão vai em --excluir e continua como está (só o que estiver
+ * vazio nela é preenchido, como sem a referência).
+ */
+/**
+ * (2026-10-26) wp ibdmar traducao corrigir-termos [--executar] [--excluir=<ids>]
+ *
+ * Até esta data, um termo cujo nome não muda na tradução (Podcast;
+ * Institucional em espanhol) não era criado no idioma (ver
+ * ibdmar_termo_no_idioma()), e a tradução ficava sem ele: os episódios do
+ * podcast em EN/ES/FR sem o tipo "Podcast". Para cada tradução, compara os
+ * termos das taxonomias traduzidas com os do original e atribui os que
+ * faltam, criando o termo do idioma quando ele ainda não existe (o nome passa
+ * pela tradução automática, como na criação). Só acrescenta: não tira termo
+ * que a tradução já tenha.
+ */
+function ibdmar_cli_traducao_corrigir_termos($args, $assoc_args)
+{
+    ibdmar_cli_traducao_exigir_polylang();
+
+    $executar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'executar', false);
+    $excluir = array_filter(array_map('intval', explode(',', (string) ($assoc_args['excluir'] ?? ''))));
+
+    $ids = get_posts([
+        'post_type' => ibdmar_traducao_tipos_publicos(),
+        'post_status' => ['publish', 'future', 'draft', 'pending', 'private'],
+        'lang' => '',
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'orderby' => 'ID',
+        'order' => 'ASC',
+    ]);
+
+    WP_CLI::log($executar ? '== EXECUÇÃO — atribui os termos que faltam ==' : '== SIMULAÇÃO — nada é gravado (use --executar pra valer) ==');
+
+    $contagem = ['traducoes' => 0, 'termos' => 0, 'criados' => 0, 'falhas' => 0];
+
+    foreach ($ids as $id) {
+        $idioma = pll_get_post_language($id);
+        if (!$idioma || IBDMAR_TRANSLATE_SOURCE_LANG === $idioma || in_array((int) $id, $excluir, true)) {
+            continue;
+        }
+        $original_id = pll_get_post($id, IBDMAR_TRANSLATE_SOURCE_LANG);
+        if (!$original_id || (int) $original_id === (int) $id) {
+            continue;
+        }
+        $post = get_post($id);
+
+        $faltam = [];
+        foreach (get_object_taxonomies($post->post_type) as $taxonomia) {
+            if (!pll_is_translated_taxonomy($taxonomia)) {
+                continue;
+            }
+            $tem = wp_get_post_terms($id, $taxonomia, ['fields' => 'ids']);
+            $tem = is_wp_error($tem) ? [] : array_map('intval', $tem);
+            foreach (wp_get_post_terms($original_id, $taxonomia) as $termo_original) {
+                $no_idioma = (int) pll_get_term($termo_original->term_id, $idioma);
+                if ($no_idioma && in_array($no_idioma, $tem, true)) {
+                    continue;
+                }
+                $faltam[] = [$taxonomia, $termo_original, $no_idioma];
+            }
+        }
+        if (!$faltam) {
+            continue;
+        }
+
+        $contagem['traducoes']++;
+        foreach ($faltam as [$taxonomia, $termo_original, $no_idioma]) {
+            $contagem['termos']++;
+            $acao = $no_idioma ? "termo #{$no_idioma} já existe em {$idioma}" : "termo em {$idioma} será criado";
+            if ($executar) {
+                $termo_id = $no_idioma ?: ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma);
+                if ($termo_id) {
+                    wp_set_object_terms($id, [(int) $termo_id], $taxonomia, true);
+                    if (!$no_idioma) {
+                        $contagem['criados']++;
+                    }
+                    $acao = $no_idioma ? "atribuído #{$termo_id}" : "criado e atribuído #{$termo_id}";
+                } else {
+                    $contagem['falhas']++;
+                    $acao = 'FALHOU (ver error_log: tradução do nome ou criação do termo)';
+                }
+            }
+            WP_CLI::log(sprintf('  #%-5d %s  %s  — falta %s "%s": %s', $id, $idioma, ibdmar_cli_traducao_titulo($post), $taxonomia, $termo_original->name, $acao));
+        }
+    }
+
+    WP_CLI::log('');
+    WP_CLI::log(sprintf('%d tradução(ões) com termo faltando, %d termo(s) no total.', $contagem['traducoes'], $contagem['termos']));
+    if ($executar) {
+        $mensagem = sprintf('%d termo(s) atribuído(s), %d termo(s) criado(s) no idioma, %d falha(s).', $contagem['termos'] - $contagem['falhas'], $contagem['criados'], $contagem['falhas']);
+        $contagem['falhas'] ? WP_CLI::warning($mensagem) : WP_CLI::success($mensagem);
+    } elseif ($contagem['termos']) {
+        WP_CLI::log('SIMULAÇÃO: rode de novo com --executar para atribuir.');
+    }
+}
+
+function ibdmar_cli_traducao_registrar_base_campos($args, $assoc_args)
+{
+    ibdmar_cli_traducao_exigir_polylang();
+
+    $executar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'executar', false);
+    $excluir = array_filter(array_map('intval', explode(',', (string) ($assoc_args['excluir'] ?? ''))));
+    // (2026-10-27) Sem revisão humana (o pós-deploy roda sozinho): só os
+    // campos que hoje já são iguais ao original passam a acompanhá-lo. Os
+    // diferentes podem ser valor escolhido para o idioma (PDF da edição em
+    // inglês, link próprio) e ficam como estão; saem listados como
+    // "diferente:" para quem quiser conferir.
+    $so_iguais = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'so-iguais', false);
+
+    $ids = get_posts([
+        'post_type' => ibdmar_traducao_tipos_publicos(),
+        'post_status' => ['publish', 'future', 'draft', 'pending', 'private'],
+        'lang' => '', // todos os idiomas; o idioma é checado um a um abaixo.
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'orderby' => 'ID',
+        'order' => 'ASC',
+    ]);
+
+    $contagem = ['registrar' => 0, 'ja_tinha' => 0, 'excluidas' => 0, 'sem_original' => 0, 'diferentes' => 0];
+    $originais = [];
+
+    foreach ($ids as $id) {
+        $idioma = pll_get_post_language($id);
+        if (!$idioma || IBDMAR_TRANSLATE_SOURCE_LANG === $idioma) {
+            continue;
+        }
+
+        $post = get_post($id);
+        if (in_array((int) $id, $excluir, true)) {
+            $contagem['excluidas']++;
+            WP_CLI::log(sprintf('  excluída  #%-5d %s  %s', $id, $idioma, ibdmar_cli_traducao_titulo($post)));
+            continue;
+        }
+
+        $original = get_post((int) pll_get_post($id, IBDMAR_TRANSLATE_SOURCE_LANG));
+        if (!$original) {
+            $contagem['sem_original']++;
+            WP_CLI::log(sprintf('  sem original em português  #%-5d %s  %s', $id, $idioma, ibdmar_cli_traducao_titulo($post)));
+            continue;
+        }
+
+        $sem_base = ibdmar_campos_fixos_sem_base($id, $original);
+        if (!$sem_base) {
+            $contagem['ja_tinha']++;
+            continue;
+        }
+
+        $campos = ibdmar_campos_fixos_do_post($original);
+        $diferentes = [];
+        $nomes_diferentes = [];
+        foreach ($sem_base as $nome) {
+            if ('_thumbnail_id' === $nome) {
+                if ((int) get_post_thumbnail_id($id) !== (int) get_post_thumbnail_id($original->ID)) {
+                    $diferentes[] = 'capa';
+                    $nomes_diferentes[] = $nome;
+                }
+                continue;
+            }
+            if (!metadata_exists('post', $original->ID, $nome)) {
+                continue;
+            }
+            $atual = metadata_exists('post', $id, $nome) ? get_post_meta($id, $nome, true) : '';
+            if (ibdmar_campos_fixos_hash($atual) !== ibdmar_campos_fixos_hash(ibdmar_campos_fixos_valor_para($original->ID, $nome, $campos[$nome], $idioma))) {
+                $diferentes[] = $nome;
+                $nomes_diferentes[] = $nome;
+            }
+        }
+        if ($so_iguais && $diferentes) {
+            $contagem['diferentes']++;
+        }
+
+        WP_CLI::log(sprintf(
+            '  registrar #%-5d %s  original #%-5d %s  %s',
+            $id,
+            $idioma,
+            $original->ID,
+            ibdmar_cli_traducao_titulo($post),
+            $diferentes ? ($so_iguais ? 'diferente (fica como está): ' : 'muda: ') . implode(', ', $diferentes) : 'já igual'
+        ));
+        if ($executar) {
+            ibdmar_campos_fixos_gravar_base($id, $original, $so_iguais ? array_diff($sem_base, $nomes_diferentes) : null);
+            $originais[$original->ID] = true;
+        }
+        $contagem['registrar']++;
+    }
+
+    foreach (array_keys($originais) as $original_id) {
+        ibdmar_copiar_campos_fixos($original_id);
+    }
+
+    WP_CLI::log('');
+    WP_CLI::log(sprintf('Já tinham referência: %d. Excluídas: %d. Sem original em português: %d.', $contagem['ja_tinha'], $contagem['excluidas'], $contagem['sem_original']));
+    if ($so_iguais) {
+        WP_CLI::log(sprintf('--so-iguais: %d tradução(ões) com campo diferente do original, mantido como está (ver "diferente" acima).', $contagem['diferentes']));
+    }
+    if ($executar) {
+        WP_CLI::success(sprintf('%d tradução(ões) passam a acompanhar o original nos campos que não são texto e na capa.', $contagem['registrar']));
+    } else {
+        WP_CLI::log(sprintf('SIMULAÇÃO: %d tradução(ões) ganhariam referência. Confira o "muda:" de cada uma, ponha em --excluir as que têm valor escolhido à mão e rode de novo com --executar.', $contagem['registrar']));
+    }
+}
+
+/**
  * Chama a API do MyMemory pra um único pedaço de texto — quem chama garante
  * que já está com ≤500 caracteres (ver ibdmar_dividir_texto_em_pedacos()).
  * Nunca lança exceção; retorna null em qualquer erro, quem chama decide o
@@ -3333,6 +5118,10 @@ function ibdmar_mymemory_traduzir_pedaco($texto, $idioma_origem, $idioma_destino
     if (trim($texto) === '') {
         return $texto;
     }
+
+    // (2026-10-21, revisão) Mantém viva a trava do post em tradução (no
+    // máximo uma escrita por minuto), ver ibdmar_traducao_renovar_travas().
+    ibdmar_traducao_renovar_travas();
 
     $params = [
         'q' => $texto,
@@ -3373,8 +5162,15 @@ function ibdmar_mymemory_traduzir_pedaco($texto, $idioma_origem, $idioma_destino
  * Necessário porque a MyMemory recusa qualquer requisição acima de 500
  * caracteres (confirmado ao vivo: 403 QUERY LENGTH LIMIT EXCEEDED).
  */
-function ibdmar_dividir_texto_em_pedacos($texto, $limite = IBDMAR_MYMEMORY_LIMITE_CHARS)
+function ibdmar_dividir_texto_em_pedacos($texto, $limite = IBDMAR_MYMEMORY_LIMITE_CHARS, &$colados = null)
 {
+    // (2026-10-21, revisão) $colados[$i] = true: o pedaço $i é continuação
+    // da mesma palavra do pedaço anterior (corte no meio de uma palavra
+    // longa) e volta a ser juntado sem espaço — ver
+    // ibdmar_traduzir_texto_plano(). Sem isso, uma URL longa voltava com
+    // um espaço no meio.
+    $colados = [];
+
     $texto = trim($texto);
     if ($texto === '') {
         return [];
@@ -3401,6 +5197,29 @@ function ibdmar_dividir_texto_em_pedacos($texto, $limite = IBDMAR_MYMEMORY_LIMIT
             $palavras = preg_split('/\s+/u', $frase);
             $bloco = '';
             foreach ($palavras as $palavra) {
+                // (2026-10-21) "Palavra" maior que o limite sozinha (uma URL
+                // longa, um texto colado sem espaços): corta no meio, a cada
+                // $limite caracteres. Antes ia inteira num pedaço só, a
+                // MyMemory respondia 403 (acima de 500) e o post falhava todo
+                // dia, para sempre, no retry diário.
+                if (mb_strlen($palavra, 'UTF-8') > $limite) {
+                    if ($bloco !== '') {
+                        $pedacos[] = $bloco;
+                    }
+                    $tamanho = mb_strlen($palavra, 'UTF-8');
+                    for ($inicio = 0; $inicio + $limite < $tamanho; $inicio += $limite) {
+                        if ($inicio > 0) {
+                            $colados[count($pedacos)] = true;
+                        }
+                        $pedacos[] = mb_substr($palavra, $inicio, $limite, 'UTF-8');
+                    }
+                    // O resto (≤ $limite) segue juntando palavras, colado
+                    // ao último pedaço da palavra.
+                    $colados[count($pedacos)] = true;
+                    $bloco = mb_substr($palavra, $inicio, null, 'UTF-8');
+                    continue;
+                }
+
                 $tentativa = $bloco === '' ? $palavra : $bloco . ' ' . $palavra;
                 if (mb_strlen($tentativa, 'UTF-8') > $limite) {
                     $pedacos[] = $bloco;
@@ -3441,18 +5260,292 @@ function ibdmar_traduzir_texto_plano($texto, $idioma_destino, $idioma_origem)
         return '';
     }
 
-    $pedacos = ibdmar_dividir_texto_em_pedacos($texto);
-    $traduzidos = [];
+    $colados = [];
+    $pedacos = ibdmar_dividir_texto_em_pedacos($texto, IBDMAR_MYMEMORY_LIMITE_CHARS, $colados);
+    $resultado_final = '';
 
-    foreach ($pedacos as $pedaco) {
+    foreach ($pedacos as $i => $pedaco) {
         $resultado = ibdmar_mymemory_traduzir_pedaco($pedaco, $idioma_origem, $idioma_destino);
         if ($resultado === null) {
             return null;
         }
-        $traduzidos[] = $resultado;
+        // (2026-10-21, revisão) Espaço entre pedaços, menos entre as partes
+        // de uma palavra cortada no meio (ver $colados).
+        $resultado_final .= ($i > 0 && empty($colados[$i]) ? ' ' : '') . $resultado;
     }
 
-    return implode(' ', $traduzidos);
+    return $resultado_final;
+}
+
+/**
+ * (2026-10-27) Glossário da tradução automática: nomes que a MyMemory não
+ * pode traduzir do jeito dela. No site no ar saíram "Brazilian Institute of
+ * Sea Law" (Instituto Brasileiro de Direito do Mar), "loi de la mer"
+ * (Direito do Mar), "Tesis y Tesis" e "thèse et de thèse" (Tese e
+ * Dissertação). Cada termo daqui sai do texto antes de ir para a API, no
+ * lugar dele vai um marcador, como o das tags inline, e na volta entra a
+ * forma do idioma (ver ibdmar_traducao_glossario_proteger() e
+ * ibdmar_traduzir_trecho()).
+ *
+ * Formato: termo em português => ['en' => ..., 'es' => ..., 'fr' => ...],
+ * ou null para o termo ficar como está no texto (sigla, nome de marca): aí
+ * o marcador só impede a tradução de mexer nele. A busca não diferencia
+ * maiúsculas de minúsculas, e o termo do idioma entra exatamente como
+ * escrito aqui. Um idioma que falte num termo fica com a tradução
+ * automática daquele termo. O termo mais longo vale primeiro: "Instituto
+ * Brasileiro de Direito do Mar" não vira "Instituto Brasileiro de" + "Law
+ * of the Sea". Os nomes do podcast seguem os do tema (languages/*.po,
+ * "Podcast Ao Mar!").
+ *
+ * Duas opções no array do termo, ao lado dos idiomas:
+ *   'caixa_exata' => true — só pega o termo com as maiúsculas exatamente
+ *       como escritas aqui. Para nome de marca que também é expressão
+ *       comum: sem isso, "Vamos ao mar!" virava "Vamos To the Sea!", e o
+ *       "ufc" de uma frase qualquer virava marcador.
+ *   'manter' => true — fica como está, igual ao null; é a forma de pedir
+ *       'caixa_exata' para uma sigla ou marca.
+ * null e o array só com idiomas continuam valendo como antes (sem
+ * diferenciar maiúsculas).
+ *
+ * Só o texto que a pipeline traduz passa por aqui (nós de texto, alt e
+ * title, ver ibdmar_processar_elemento_traduzivel()): href, src, class e
+ * os comentários de bloco do Gutenberg nunca chegam a ser lidos.
+ *
+ * Filtro ibdmar_traducao_glossario, para acrescentar ou trocar termos sem
+ * mexer aqui.
+ */
+function ibdmar_traducao_glossario()
+{
+    $glossario = [
+        'Instituto Brasileiro de Direito do Mar' => [
+            'en' => 'Brazilian Institute for the Law of the Sea',
+            'es' => 'Instituto Brasileño de Derecho del Mar',
+            'fr' => 'Institut Brésilien du Droit de la Mer',
+        ],
+        'Tribunal Internacional do Direito do Mar' => [
+            'en' => 'International Tribunal for the Law of the Sea',
+            'es' => 'Tribunal Internacional del Derecho del Mar',
+            'fr' => 'Tribunal international du droit de la mer',
+        ],
+        'Prêmio IBDMAR de Tese e Dissertação' => [
+            'en' => 'IBDMAR Thesis and Dissertation Award',
+            'es' => 'Premio IBDMAR de Tesis y Disertación',
+            'fr' => 'Prix IBDMAR de Thèse et de Mémoire',
+        ],
+        'Tese e Dissertação' => [
+            'en' => 'Thesis and Dissertation',
+            'es' => 'Tesis y Disertación',
+            'fr' => 'Thèse et Mémoire',
+        ],
+        'Direito do Mar' => [
+            'en' => 'Law of the Sea',
+            'es' => 'Derecho del Mar',
+            'fr' => 'Droit de la mer',
+        ],
+        'Direito Marítimo' => [
+            'en' => 'Maritime Law',
+            'es' => 'Derecho Marítimo',
+            'fr' => 'Droit maritime',
+        ],
+        // Marcas e siglas: só com as maiúsculas exatas (ver 'caixa_exata').
+        'Ao Mar!' => [
+            'en' => 'To the Sea!',
+            'es' => '¡Al Mar!',
+            'fr' => 'En Mer !',
+            'caixa_exata' => true,
+        ],
+        'IBDMar à Proa' => ['manter' => true, 'caixa_exata' => true],
+        'IBDMAR à Proa' => ['manter' => true, 'caixa_exata' => true],
+        'IBDMAR' => ['manter' => true, 'caixa_exata' => true],
+        'IBDMar' => ['manter' => true, 'caixa_exata' => true],
+        'BILOS' => ['manter' => true, 'caixa_exata' => true],
+        'LACJLOS' => ['manter' => true, 'caixa_exata' => true],
+        'CEDIN' => ['manter' => true, 'caixa_exata' => true],
+        'Labomar' => ['manter' => true, 'caixa_exata' => true],
+        'UFC' => ['manter' => true, 'caixa_exata' => true],
+    ];
+
+    return (array) apply_filters('ibdmar_traducao_glossario', $glossario);
+}
+
+/**
+ * (2026-10-27) Troca cada termo do glossário que aparece em $texto por um
+ * marcador XPHXX<n>XX, numerado depois dos marcadores de tag inline que o
+ * texto já tem, e devolve o texto trocado. $termos sai com marcador => o
+ * que volta no lugar dele: o termo do idioma, ou o trecho exatamente como
+ * estava no texto, para os termos que ficam como estão ("IBDMar" continua
+ * "IBDMar", "IBDMAR" continua "IBDMAR"). O mesmo formato de marcador das
+ * tags, de propósito: a conferência na volta é uma só para os dois, e esse
+ * formato a MyMemory já mostrou que deixa passar.
+ *
+ * Só pega o termo inteiro: nem pedaço de palavra ("UFC" em "UFCE"), nem
+ * parte de endereço ou e-mail ("labomar.ufc.br", "contato@ibdmar.org"),
+ * que a tradução já deixa como estão e ficariam picados em marcadores. O
+ * espaço do termo vale qualquer espaço, inclusive o não separável (&nbsp;)
+ * que o editor costuma deixar. Os termos com 'caixa_exata' só valem com as
+ * maiúsculas do glossário ("Ao Mar!" sim, "ao mar!" não).
+ */
+function ibdmar_traducao_glossario_proteger($texto, $idioma_destino, &$termos = null)
+{
+    $termos = [];
+
+    // Espaço simples, a mesma normalização do trecho encontrado, para achar
+    // o termo de volta: com as maiúsculas como estão nos de 'caixa_exata',
+    // em minúsculas nos outros.
+    $espacos = function ($trecho) {
+        return trim(preg_replace('/[\s\x{00A0}]+/u', ' ', (string) $trecho));
+    };
+
+    $exatos = [];
+    $sem_caixa = [];
+    foreach (ibdmar_traducao_glossario() as $termo => $entrada) {
+        $termo = $espacos($termo);
+        if ('' === $termo) {
+            continue;
+        }
+        $opcoes = is_array($entrada) ? $entrada : [];
+        if (null === $entrada || !empty($opcoes['manter'])) {
+            $destino = null;
+        } elseif (isset($opcoes[$idioma_destino]) && '' !== (string) $opcoes[$idioma_destino]) {
+            $destino = (string) $opcoes[$idioma_destino];
+        } else {
+            continue; // sem o idioma: fica com a tradução automática.
+        }
+        if (!empty($opcoes['caixa_exata'])) {
+            $exatos[$termo] = $destino;
+        } else {
+            $sem_caixa[mb_strtolower($termo, 'UTF-8')] = $destino;
+        }
+    }
+    if ((!$exatos && !$sem_caixa) || '' === trim((string) $texto)) {
+        return $texto;
+    }
+
+    // Uma regex só, do mais longo para o mais curto entre os dois grupos;
+    // quem não diferencia maiúsculas vai dentro de (?i:...).
+    $alternativas = [];
+    $alternativa = function ($chave, $ignorar_caixa) use (&$alternativas) {
+        $chave = (string) $chave;
+        $regex = implode('[\s\x{00A0}]+', array_map(function ($palavra) {
+            return preg_quote($palavra, '/');
+        }, explode(' ', $chave)));
+        $alternativas[] = [mb_strlen($chave, 'UTF-8'), $ignorar_caixa ? '(?i:' . $regex . ')' : $regex];
+    };
+    foreach (array_keys($exatos) as $chave) {
+        $alternativa($chave, false);
+    }
+    foreach (array_keys($sem_caixa) as $chave) {
+        $alternativa($chave, true);
+    }
+    usort($alternativas, function ($a, $b) {
+        return $b[0] - $a[0];
+    });
+    $padrao = '/(?<![\p{L}\p{N}_@.\/-])(?:' . implode('|', array_column($alternativas, 1)) . ')(?![\p{L}\p{N}_@]|[.\/-][\p{L}\p{N}])/u';
+
+    preg_match_all('/XPHXX(\d+)XX/', $texto, $existentes);
+    $indice = $existentes[1] ? max(array_map('intval', $existentes[1])) : 0;
+
+    $trocado = preg_replace_callback($padrao, function ($m) use (&$termos, &$indice, $exatos, $sem_caixa, $espacos) {
+        $indice++;
+        $marcador = 'XPHXX' . $indice . 'XX';
+        $achado = $espacos($m[0]);
+        // null (fica como está) e termo não achado de volta: o trecho como
+        // estava no texto.
+        $termos[$marcador] = array_key_exists($achado, $exatos)
+            ? ($exatos[$achado] ?? $m[0])
+            : ($sem_caixa[mb_strtolower($achado, 'UTF-8')] ?? $m[0]);
+
+        return $marcador;
+    }, $texto);
+
+    if (null === $trocado) {
+        $termos = [];
+        return $texto;
+    }
+
+    return $trocado;
+}
+
+/**
+ * (2026-10-27) Tag XLIFF da MyMemory no texto traduzido. A memória de
+ * tradução dela guarda frases com as tags inline do arquivo de onde vieram
+ * (<x id="1"/>, <g id="1">…</g>, <bx/>, <ex/>...) e às vezes devolve uma
+ * delas no meio da tradução. No site no ar saiu "Follow <x id="1"/> on
+ * social media!": a tradução entra na página como texto, e o visitante via
+ * a tag escrita. Confere também a forma com entidades
+ * (&lt;x id=&quot;1&quot;/&gt;).
+ */
+function ibdmar_traducao_tem_tag_xliff($texto)
+{
+    $texto = html_entity_decode((string) $texto, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    return 1 === preg_match('/<\s*\/?\s*(?:x|g|bx|ex|bpt|ept|ph|it|mrk)(?:\s[^<>]*)?\/?\s*>/i', $texto);
+}
+
+/**
+ * (2026-10-27) Traduz um trecho de texto plano, o que de fato vai para a
+ * MyMemory: a frase de um elemento-folha (com os marcadores das tags
+ * inline), um texto solto entre blocos, um alt ou um title. Aplica o
+ * glossário na ida e na volta e confere a resposta antes de aceitá-la.
+ *
+ * Devolve a tradução, com os termos do glossário já no idioma de destino e
+ * os marcadores das tags inline no lugar, para quem chama remontar o HTML;
+ * null se a API falhou (como ibdmar_traduzir_texto_plano()); ou false se a
+ * resposta veio estragada: marcador comido, duplicado ou separado, ou tag
+ * XLIFF no texto. Com false, quem chama fica com o trecho no idioma
+ * original e conta a tradução como parcial (ver ibdmar_traduzir_texto()),
+ * para a atualização das traduções tentar de novo no retry diário.
+ */
+function ibdmar_traduzir_trecho($texto, $idioma_destino, $idioma_origem)
+{
+    $termos = [];
+    $ida = ibdmar_traducao_glossario_proteger($texto, $idioma_destino, $termos);
+
+    // (2026-10-21) Só marcadores, espaço e pontuação (um parágrafo que é só
+    // um link ou um <strong>, já traduzidos): nada para a API traduzir, e
+    // mandar arriscaria ela estragar um marcador.
+    // (2026-10-27) Também símbolos ("IBDMar | BILOS"), e o trecho que é só
+    // termo do glossário ("Ao Mar!") volta já com o termo do idioma, sem
+    // gastar a cota.
+    if (preg_match('/^(?:XPHXX\d+XX|[\s\p{P}\p{S}])*$/u', $ida)) {
+        return strtr($ida, $termos);
+    }
+
+    $traduzido = ibdmar_traduzir_texto_plano($ida, $idioma_destino, $idioma_origem);
+    if (null === $traduzido) {
+        return null;
+    }
+
+    // (2026-10-21) Confere os marcadores na volta. Às vezes a tradução muda
+    // a caixa (xphxx1xx) — isso é corrigido —, mas também pode comer,
+    // duplicar ou separar um ("XPHXX 1XX"). Antes, um marcador que não
+    // voltasse sumia com a tag inteira (o link, o negrito e o texto dentro);
+    // um duplicado movia a tag para o lugar da última ocorrência.
+    // (2026-10-27) Vale igual para os marcadores do glossário: um que sumisse
+    // levaria o nome junto.
+    $traduzido = preg_replace_callback('/xphxx(\d+)xx/i', function ($m) {
+        return 'XPHXX' . $m[1] . 'XX';
+    }, $traduzido);
+
+    preg_match_all('/XPHXX\d+XX/', $ida, $esperados);
+    preg_match_all('/XPHXX\d+XX/', $traduzido, $achados);
+    $esperados = $esperados[0];
+    $achados = $achados[0];
+    sort($esperados);
+    sort($achados);
+    if ($esperados !== $achados) {
+        error_log('IBDMar: a tradução estragou os marcadores (tags inline ou termos do glossário) de um trecho; o trecho fica no idioma original. Trecho: ' . mb_strimwidth($texto, 0, 200, '…', 'UTF-8'));
+        return false;
+    }
+
+    // (2026-10-27) Tag XLIFF que não estava no texto mandado (ver
+    // ibdmar_traducao_tem_tag_xliff()).
+    if (ibdmar_traducao_tem_tag_xliff($traduzido) && !ibdmar_traducao_tem_tag_xliff($ida)) {
+        error_log('IBDMar: a tradução voltou com tag XLIFF da MyMemory (' . mb_strimwidth($traduzido, 0, 200, '…', 'UTF-8') . '); o trecho fica no idioma original. Trecho: ' . mb_strimwidth($texto, 0, 200, '…', 'UTF-8'));
+        return false;
+    }
+
+    return strtr($traduzido, $termos);
 }
 
 /**
@@ -3465,9 +5558,16 @@ function ibdmar_traduzir_texto_plano($texto, $idioma_destino, $idioma_origem)
  * inline já traduzida — é isso que preserva concordância/espaçamento em vez
  * de traduzir cada fragmento de texto isoladamente (ver bloco de comentário
  * grande acima). Retorna false se qualquer chamada à API falhar.
+ *
+ * (2026-10-27) Todo texto passa por ibdmar_traduzir_trecho() (glossário e
+ * conferência da resposta). $mantidos soma os trechos que ficaram no idioma
+ * original porque a resposta veio estragada; ibdmar_traduzir_texto()
+ * devolve isso para quem chama como tradução parcial.
  */
-function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $idioma_origem)
+function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $idioma_origem, &$mantidos = null)
 {
+    $mantidos = (int) $mantidos;
+
     // Descrição de imagem (alt) e dica (title) também são texto que o
     // visitante lê ou ouve no leitor de tela. Até 2026-10-09 eram copiadas
     // como estavam: com as traduções acompanhando o original, uma notícia
@@ -3475,9 +5575,14 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
     // em inglês, espanhol e francês.
     foreach (['alt', 'title'] as $atributo) {
         if ($el->hasAttribute($atributo) && '' !== trim($el->getAttribute($atributo))) {
-            $traduzido_atributo = ibdmar_traduzir_texto_plano($el->getAttribute($atributo), $idioma_destino, $idioma_origem);
+            $traduzido_atributo = ibdmar_traduzir_trecho($el->getAttribute($atributo), $idioma_destino, $idioma_origem);
             if ($traduzido_atributo === null) {
                 return false;
+            }
+            // (2026-10-27) Resposta estragada: fica a descrição original.
+            if (false === $traduzido_atributo) {
+                $mantidos++;
+                continue;
             }
             $el->setAttribute($atributo, $traduzido_atributo);
         }
@@ -3494,7 +5599,7 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
     if ($tem_filho_bloco) {
         foreach (iterator_to_array($el->childNodes) as $filho) {
             if ($filho->nodeType === XML_ELEMENT_NODE) {
-                if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem)) {
+                if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem, $mantidos)) {
                     return false;
                 }
             } elseif ($filho->nodeType === XML_TEXT_NODE && trim($filho->nodeValue) !== '') {
@@ -3503,9 +5608,14 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
                 if (!preg_match('/^(\s*)(.*?)(\s*)$/us', $filho->nodeValue, $partes)) {
                     continue;
                 }
-                $traduzido = ibdmar_traduzir_texto_plano($partes[2], $idioma_destino, $idioma_origem);
+                $traduzido = ibdmar_traduzir_trecho($partes[2], $idioma_destino, $idioma_origem);
                 if ($traduzido === null) {
                     return false;
+                }
+                // (2026-10-27) Resposta estragada: fica o texto original.
+                if (false === $traduzido) {
+                    $mantidos++;
+                    continue;
                 }
                 $filho->nodeValue = '';
                 $filho->appendData($partes[1] . $traduzido . $partes[3]);
@@ -3527,7 +5637,7 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
         if ($filho->nodeType === XML_TEXT_NODE) {
             $partes_planas[] = $filho->nodeValue;
         } elseif ($filho->nodeType === XML_ELEMENT_NODE) {
-            if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem)) {
+            if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem, $mantidos)) {
                 return false;
             }
             $indice++;
@@ -3542,9 +5652,26 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
         return true;
     }
 
-    $traduzido = ibdmar_traduzir_texto_plano($texto_plano, $idioma_destino, $idioma_origem);
+    // (2026-10-27) O glossário, o pulo do trecho sem nada para traduzir e a
+    // conferência dos marcadores na volta, que estavam aqui desde
+    // 2026-10-21, ficam em ibdmar_traduzir_trecho(), que vale também para
+    // alt, title e texto solto.
+    $traduzido = ibdmar_traduzir_trecho($texto_plano, $idioma_destino, $idioma_origem);
     if ($traduzido === null) {
         return false;
+    }
+
+    // Resposta estragada (marcador perdido, tag XLIFF): fica o parágrafo
+    // como estava — texto em português, com as tags inline já traduzidas lá
+    // dentro e a marcação intacta —, o error_log registra e, desde
+    // 2026-10-27, conta como trecho mantido (tradução parcial, que a
+    // atualização tenta de novo).
+    if (false === $traduzido) {
+        $mantidos++;
+        return true;
+    }
+    if ($traduzido === $texto_plano) {
+        return true; // nada mudou (só marcadores e pontuação).
     }
 
     $doc = $el->ownerDocument;
@@ -3576,9 +5703,18 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
  * e traduz frases inteiras (não fragmentos) mesmo com tags inline no meio.
  * Retorna null em qualquer falha de tradução — quem chama decide o que
  * fazer (ver ibdmar_criar_traducao_post()).
+ *
+ * (2026-10-27) $parcial sai true quando algum trecho ficou no idioma
+ * original porque a resposta da MyMemory veio estragada (marcador perdido,
+ * tag XLIFF, ver ibdmar_traduzir_trecho()). O texto devolvido é usável
+ * (o resto está traduzido), mas quem grava deve tratar o campo como os que
+ * falharam, para a atualização das traduções refazê-lo: antes esse trecho
+ * ficava em português para sempre, sem marca nenhuma.
  */
-function ibdmar_traduzir_texto($texto, $idioma_destino)
+function ibdmar_traduzir_texto($texto, $idioma_destino, &$parcial = null)
 {
+    $parcial = false;
+
     if ($texto === '' || $texto === null) {
         return '';
     }
@@ -3605,9 +5741,11 @@ function ibdmar_traduzir_texto($texto, $idioma_destino)
         return null;
     }
 
-    if (!ibdmar_processar_elemento_traduzivel($raiz, $idioma_destino, IBDMAR_TRANSLATE_SOURCE_LANG)) {
+    $mantidos = 0;
+    if (!ibdmar_processar_elemento_traduzivel($raiz, $idioma_destino, IBDMAR_TRANSLATE_SOURCE_LANG, $mantidos)) {
         return null;
     }
+    $parcial = $mantidos > 0;
 
     $resultado = '';
     foreach ($raiz->childNodes as $filho) {

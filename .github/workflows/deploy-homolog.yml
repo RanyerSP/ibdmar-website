@@ -25,11 +25,20 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('lint-{0}', github.ref) || 'deploy-homolog' }}
   cancel-in-progress: false
 
+# O token do Actions só lê o repo; nenhum passo grava nada no GitHub
+# (2026-10-21).
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      # Fixada no commit da tag v4 (uma tag pode ser movida; o commit não).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       # PHP 8.3 já vem na imagem ubuntu-24.04 do GitHub — a mesma versão
       # principal do servidor (8.3.x na Hostinger).
@@ -48,17 +57,86 @@ jobs:
   deploy:
     needs: lint
     # Pull request só roda o lint; deploy só em push na main ou manual.
-    if: github.event_name != 'pull_request'
+    # O manual também só a partir da main (2026-10-21): rodado de outra
+    # branch, o lint conferia aquela branch e o servidor publicava a main.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Sem limite, um servidor travado segura a fila de deploy por 6 h
+    # (padrão do GitHub). 30 min desde 2026-10-27: o pós-deploy pode baixar
+    # miniaturas e chamar a tradução automática.
+    timeout-minutes: 30
     steps:
+      # O servidor publica o topo da main (git pull), não o commit que este
+      # job conferiu. Com dois pushes seguidos, o deploy do primeiro levaria
+      # o segundo, ainda sem lint. Se a main já andou, este deploy para aqui:
+      # o run do commit mais novo, na fila logo atrás, passa pelo lint e
+      # publica (2026-10-21).
+      - name: Conferir se este commit ainda é o topo da main
+        id: topo
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          topo=$(git ls-remote "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)
+          if [ "$topo" != "$GITHUB_SHA" ]; then
+            echo "::notice::A main já está em ${topo:0:7} (este run conferiu ${GITHUB_SHA:0:7}). O deploy fica para o run do commit mais novo."
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Chave do servidor: se o secret HOSTINGER_KNOWN_HOSTS existir (saída
+      # de `ssh-keyscan -p 65002 185.245.180.192`, conferida uma vez à mão),
+      # só ela vale e uma chave diferente derruba a conexão. Sem o secret,
+      # continua confiando no que o ssh-keyscan lê na hora (2026-10-21).
       - name: Configurar chave SSH
+        if: steps.topo.outputs.publicar == 'true'
+        shell: bash
         env:
           HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
         run: |
+          set -euo pipefail
           mkdir -p ~/.ssh
           printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p 65002 185.245.180.192 >> ~/.ssh/known_hosts
+          if [ -n "$HOSTINGER_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::notice::Sem o secret HOSTINGER_KNOWN_HOSTS: a chave do servidor não é conferida."
+            ssh-keyscan -T 15 -p 65002 185.245.180.192 >> ~/.ssh/known_hosts
+          fi
 
       - name: Rodar deploy-homolog.sh no servidor
-        run: ssh -p 65002 -i ~/.ssh/id_ed25519 u779460663@185.245.180.192 "bash ~/deploy-homolog.sh"
+        if: steps.topo.outputs.publicar == 'true'
+        run: |
+          ssh -p 65002 -i ~/.ssh/id_ed25519 \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+            u779460663@185.245.180.192 "bash ~/deploy-homolog.sh"
+
+      # Pós-deploy (2026-10-27): as migrações de uma vez só do tema
+      # (wp ibdmar pos-deploy, em inc/pos-deploy.php) rodam no servidor logo
+      # depois de publicar: termos das traduções, miniaturas dos vídeos,
+      # arquivos para a pasta privada, editorias das notícias etc. Cada uma
+      # roda uma vez e fica registrada; a que falhar é tentada de novo no
+      # próximo deploy. Vai pelo mesmo script da Manutenção homolog, que acha
+      # o WordPress do homolog e só roda nele.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.topo.outputs.publicar == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Pós-deploy (migrações de uma vez só)
+        if: steps.topo.outputs.publicar == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            printf 'export COMANDO=%q EXECUTAR=%q EXCLUIR=%q NID=%q\n' pos-deploy true '' ''
+            cat .github/scripts/manutencao-homolog.sh
+          } | ssh -p 65002 -i ~/.ssh/id_ed25519 \
+                -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+                -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+                u779460663@185.245.180.192 'bash -s'

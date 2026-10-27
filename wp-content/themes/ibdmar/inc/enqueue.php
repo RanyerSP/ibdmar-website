@@ -66,9 +66,15 @@ function ibdmar_enqueue_assets() {
 			'page-admin-associado-form.php',
 			'page-admin-institucional-form.php',
 		);
-		if ( is_page_template( $ibdmar_admin_form_templates ) ) {
-			// Guarda o que foi digitado enquanto a pessoa preenche e avisa
-			// antes de sair sem salvar. Ver assets/js/admin-form-guard.js.
+		// Guarda o que foi digitado enquanto a pessoa preenche e avisa
+		// antes de sair sem salvar. Ver assets/js/admin-form-guard.js.
+		// (2026-10-21) Carregado também nas listagens (e no detalhe de
+		// Mensagem), mas lá só em modo 'somenteLimpar': o salvamento bem
+		// sucedido costuma cair na lista, e é ali que o rascunho do
+		// formulário recém-salvo precisa ser apagado. Nesse modo o script
+		// não vigia formulário nem avisa ao sair.
+		$ibdmar_admin_guard_formulario = is_page_template( $ibdmar_admin_form_templates );
+		if ( ! is_page_template( 'page-admin-login.php' ) ) {
 			wp_enqueue_script(
 				'ibdmar-admin-form-guard',
 				get_template_directory_uri() . '/assets/js/admin-form-guard.js',
@@ -80,6 +86,7 @@ function ibdmar_enqueue_assets() {
 				'ibdmar-admin-form-guard',
 				'ibdmarFormGuard',
 				array(
+					'somenteLimpar' => $ibdmar_admin_guard_formulario ? '' : '1',
 					'aviso'     => __( 'Você tem alterações nesta tela que não chegaram a ser salvas', 'ibdmar' ),
 					'restaurar' => __( 'Restaurar o que eu havia digitado', 'ibdmar' ),
 					'descartar' => __( 'Descartar', 'ibdmar' ),
@@ -92,7 +99,9 @@ function ibdmar_enqueue_assets() {
 					'dias'      => __( 'há %s dias', 'ibdmar' ),
 				)
 			);
+		}
 
+		if ( $ibdmar_admin_guard_formulario ) {
 			wp_enqueue_script(
 				'ibdmar-admin-upload-preview',
 				get_template_directory_uri() . '/assets/js/admin-upload-preview.js',
@@ -107,6 +116,12 @@ function ibdmar_enqueue_assets() {
 					// Teto real deste servidor: o JS avisa antes de enviar, em
 					// vez de o arquivo sumir em silêncio no upload.
 					'maxUpload'       => wp_max_upload_size(),
+					// Teto do envio inteiro (soma dos arquivos): acima dele o
+					// PHP descarta o formulário e a tela fica em branco
+					// (2026-10-21).
+					'postMax'         => wp_convert_hr_to_bytes( ini_get( 'post_max_size' ) ),
+					/* translators: 1: soma dos arquivos escolhidos, 2: limite do servidor por envio. */
+					'avisoEnvio'      => __( 'Os arquivos escolhidos somam %s e o servidor aceita no máximo %s por envio. Envie menos arquivos de cada vez ou reduza as imagens.', 'ibdmar' ),
 					'novaImagem'      => __( 'Nova imagem — ainda não salva', 'ibdmar' ),
 					'novasImagens'    => __( 'Novas imagens — ainda não salvas', 'ibdmar' ),
 					'arquivos'        => __( 'arquivos', 'ibdmar' ),
@@ -134,21 +149,31 @@ function ibdmar_enqueue_assets() {
 	$css_files['ibdmar-footer'] = '/assets/css/footer.css';
 	$css_files['ibdmar-cookie-consent'] = '/assets/css/cookie-consent.css';
 
-	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) ) {
+	// (2026-10-21) Telas que caem nos templates genéricos: single.php (post
+	// nativo, anexo e, para a equipe, rascunho de CPT sem single-*.php) usa o
+	// mesmo layout de artigo de single-noticia.php e saía sem CSS nenhum,
+	// porque noticias.css só carregava para o CPT 'noticia'; a listagem do
+	// index.php (busca, arquivos do post nativo) usa a seção/título das
+	// subpáginas e a paginação de Notícias.
+	$ibdmar_single_generico = is_single() && ! is_singular( array( 'noticia', 'evento', 'memorial', 'publicacao' ) );
+	$ibdmar_lista_generica  = ! is_singular() && ! is_front_page() && ! is_404() && ! is_post_type_archive( 'evento' );
+
+	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) || $ibdmar_single_generico ) {
 		// home.css também define o card de notícia (.ibdmar-card-noticia*),
 		// reaproveitado na listagem de Notícias e nas "relacionadas" do artigo.
 		$css_files['ibdmar-home'] = '/assets/css/home.css';
 	}
 
 	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-parceiros.php', 'page-noticias.php', 'page-rede.php', 'page-associados.php', 'page-livros.php', 'page-podcast.php', 'page-login.php', 'page-legal.php', 'page-cadastro.php', 'page-minha-area.php', 'page-esqueci-senha.php', 'page-nova-senha.php' );
-	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( 'evento' ) || is_singular( array( 'evento', 'memorial' ) ) ) {
+	// 2026-10-21: is_404() — 404.php usa o mesmo hero/seção das subpáginas.
+	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( 'evento' ) || is_singular( array( 'evento', 'memorial' ) ) || is_404() || $ibdmar_lista_generica ) {
 		// subpage-hero.php (breadcrumb + título sobre foto) é usado pelas
 		// páginas de listagem e pela Galeria do Evento — mas não pelas telas
 		// de artigo/livro/episódio individuais (breadcrumb simples, sem foto).
 		$css_files['ibdmar-subpage'] = '/assets/css/subpage.css';
 	}
 
-	if ( is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) ) {
+	if ( is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) || $ibdmar_single_generico || $ibdmar_lista_generica ) {
 		$css_files['ibdmar-noticias'] = '/assets/css/noticias.css';
 	}
 
@@ -229,7 +254,13 @@ function ibdmar_enqueue_assets() {
 			'endpoint'  => esc_url_raw( rest_url( 'ibdmar/v1/newsletter' ) ),
 			'lang'      => function_exists( 'pll_current_language' ) ? pll_current_language() : 'pt',
 			'sending'   => __( 'Enviando…', 'ibdmar' ),
-			'success'   => __( 'Inscrição confirmada! Obrigado.', 'ibdmar' ),
+			// (2026-10-21) Confirmação em duas etapas (double opt-in): o
+			// endpoint só cria a inscrição pendente e manda um e-mail com o
+			// link de confirmação. "Inscrição confirmada!" aqui dizia que já
+			// estava tudo certo, e quem não abrisse o e-mail nunca entraria
+			// na lista. O aviso de confirmada/link vencido, depois do clique
+			// no e-mail, fica em front-page.php.
+			'success'   => __( 'Quase lá! Enviamos um link para o seu e-mail. Clique nele para confirmar a inscrição — se não encontrar a mensagem, confira a caixa de spam.', 'ibdmar' ),
 			'error'     => __( 'Não foi possível concluir a inscrição. Tente novamente.', 'ibdmar' ),
 		)
 	);
@@ -312,4 +343,170 @@ function ibdmar_hero_bg_style( $image ) {
 	}
 
 	return esc_attr( $style );
+}
+
+/**
+ * 2026-10-21 (performance/LCP): na Home, o maior elemento da primeira tela
+ * é a foto do hero — e ela é fundo de CSS (--ibdmar-hero-bg*, ver
+ * ibdmar_hero_bg_style() acima), que o navegador só descobre depois de
+ * baixar e aplicar home.css. Um <link rel="preload"> no <head> adianta esse
+ * download para o início da página.
+ *
+ * Um preload por variante, cada um com o MESMO media query que home.css usa
+ * para escolher a foto — o navegador só baixa a que casa com a tela atual
+ * (preload com media que não casa é ignorado):
+ *  - até 767px: "<nome>-mobile.webp";
+ *  - 768–1920px em tela comum, ou 768–960px em qualquer densidade:
+ *    "<nome>-desktop.webp" (1920px);
+ *  - o resto (tela maior, ou retina acima de 960px): "<nome>.webp".
+ * Só entra a variante cujo arquivo existe (mesma regra do PHP que monta as
+ * variáveis). Safari 14–16 entende WebP mas não o image-set() com type() —
+ * lá o CSS usa o JPG e o preload do WebP (desktop) sai desperdiçado; o
+ * mobile não tem esse problema (home.css usa o -mobile.webp direto).
+ * Ao trocar o media query em home.css, trocar aqui junto.
+ */
+add_action( 'wp_head', 'ibdmar_preload_hero_home', 1 );
+function ibdmar_preload_hero_home() {
+	if ( ! is_front_page() ) {
+		return;
+	}
+	$dir   = get_template_directory() . '/assets/images/';
+	$uri   = IBDMAR_THEME_URI . '/assets/images/';
+	$image = 'hero-home.jpg'; // o mesmo de template-parts/sections/hero-home.php
+
+	$variantes = array(
+		array(
+			'file'  => preg_replace( '/\.(jpe?g|png)$/i', '-mobile.webp', $image ),
+			'media' => '(max-width: 767px)',
+		),
+		array(
+			'file'  => preg_replace( '/\.(jpe?g|png)$/i', '-desktop.webp', $image ),
+			'media' => '(min-width: 768px) and (max-width: 1920px) and (max-resolution: 1.5dppx), (min-width: 768px) and (max-width: 960px)',
+		),
+		array(
+			'file'  => preg_replace( '/\.(jpe?g|png)$/i', '.webp', $image ),
+			'media' => '(min-width: 1921px), (min-width: 961px) and (min-resolution: 1.51dppx)',
+		),
+	);
+
+	foreach ( $variantes as $variante ) {
+		if ( ! file_exists( $dir . $variante['file'] ) ) {
+			continue;
+		}
+		printf(
+			'<link rel="preload" as="image" type="image/webp" href="%1$s" media="%2$s" fetchpriority="high">' . "\n",
+			esc_url( $uri . $variante['file'] ),
+			esc_attr( $variante['media'] )
+		);
+	}
+}
+
+/**
+ * Hostinger Reach só depois do aceite de cookies (2026-10-27, LGPD).
+ *
+ * O plugin Hostinger Reach (e-mail marketing da Hostinger, instalado pelo
+ * painel da hospedagem) põe em toda página o
+ * https://cdn-reach.hostinger.com/js/embed.js (handle
+ * 'hostinger-reach-embed', visto no HTML do homolog em 27/10), carregado
+ * antes de qualquer escolha no banner de cookies. É script de terceiro de
+ * marketing, e o site nem precisa dele: a newsletter é a do próprio tema
+ * (assets/js/newsletter.js, endpoint ibdmar/v1/newsletter do mu-plugin).
+ *
+ * A tag sai SEMPRE do HTML, e quem a recoloca é o cookie-consent.js, no
+ * navegador, só com o aceite completo (ibdmar_cookie_consent=accepted) — o
+ * mesmo caminho do mapa do rodapé (mapa.js). Decidir no PHP pelo cookie não
+ * serve: com o cache de página (LiteSpeed, ver a migração 'litespeed-cache'
+ * em inc/pos-deploy.php e ibdmar_formularios_fora_do_cache()), a página
+ * gerada para quem aceitou seria entregue, com o script, a quem não aceitou.
+ *
+ * Três pontos, do mais cedo ao último recurso: wp_enqueue_scripts com
+ * prioridade 100 (depois do plugin, que enfileira na 10), wp_print_scripts e
+ * wp_print_footer_scripts (para um enfileiramento tardio, antes de cada
+ * impressão) e o script_loader_tag, que apaga a tag se ela ainda chegar a
+ * ser impressa. O dns-prefetch do domínio sai junto.
+ *
+ * Se uma versão futura do plugin passar a depender de configuração inline
+ * (<script id="hostinger-reach-embed-js-extra">), ela sai junto com a tag;
+ * hoje não existe.
+ */
+const IBDMAR_REACH_HANDLE = 'hostinger-reach-embed';
+
+add_action( 'wp_enqueue_scripts', 'ibdmar_reach_so_com_aceite', 100 );
+add_action( 'wp_print_scripts', 'ibdmar_reach_so_com_aceite', 100 );
+add_action( 'wp_print_footer_scripts', 'ibdmar_reach_so_com_aceite', 1 );
+
+/**
+ * Tira o script do Reach da fila e o entrega ao cookie-consent.js.
+ */
+function ibdmar_reach_so_com_aceite() {
+	static $entregue = false;
+
+	if ( is_admin() ) {
+		return;
+	}
+	$scripts = wp_scripts();
+	if ( ! isset( $scripts->registered[ IBDMAR_REACH_HANDLE ] ) ) {
+		return;
+	}
+
+	$src = (string) $scripts->registered[ IBDMAR_REACH_HANDLE ]->src;
+	wp_dequeue_script( IBDMAR_REACH_HANDLE );
+	wp_deregister_script( IBDMAR_REACH_HANDLE );
+
+	// Uma vez por página, e só se o banner de cookies estiver na fila (sem
+	// ele, ninguém carregaria o script depois do aceite).
+	if ( $entregue || '' === $src || ! wp_script_is( 'ibdmar-cookie-consent', 'enqueued' ) || wp_script_is( 'ibdmar-cookie-consent', 'done' ) ) {
+		return;
+	}
+	$entregue = true;
+	wp_add_inline_script(
+		'ibdmar-cookie-consent',
+		'window.ibdmarScriptsAposAceite = ' . wp_json_encode(
+			array(
+				array(
+					'id'  => IBDMAR_REACH_HANDLE . '-js',
+					'src' => esc_url_raw( $src ),
+				),
+			)
+		) . ';',
+		'before'
+	);
+}
+
+add_filter( 'script_loader_tag', 'ibdmar_reach_tag_fora', 10, 2 );
+
+/**
+ * Último recurso: a tag do Reach não sai, mesmo enfileirada depois de tudo.
+ *
+ * @param string $tag    HTML da tag.
+ * @param string $handle Handle do script.
+ * @return string
+ */
+function ibdmar_reach_tag_fora( $tag, $handle ) {
+	return ( IBDMAR_REACH_HANDLE === $handle && ! is_admin() ) ? '' : $tag;
+}
+
+add_filter( 'wp_resource_hints', 'ibdmar_reach_sem_dns_prefetch', 10, 2 );
+
+/**
+ * Sem o dns-prefetch/preconnect do domínio do Reach: o navegador consultaria
+ * o domínio da Hostinger antes do aceite, mesmo sem baixar o script.
+ *
+ * @param array  $urls          Endereços do tipo de dica.
+ * @param string $relation_type dns-prefetch, preconnect...
+ * @return array
+ */
+function ibdmar_reach_sem_dns_prefetch( $urls, $relation_type ) {
+	if ( is_admin() || ! in_array( $relation_type, array( 'dns-prefetch', 'preconnect' ), true ) ) {
+		return $urls;
+	}
+	return array_values(
+		array_filter(
+			$urls,
+			function ( $url ) {
+				$href = is_array( $url ) ? (string) ( $url['href'] ?? '' ) : (string) $url;
+				return false === strpos( $href, 'cdn-reach.hostinger.com' );
+			}
+		)
+	);
 }

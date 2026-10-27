@@ -15,16 +15,43 @@ while ( have_posts() ) :
 
 	$ibdmar_categorias   = get_the_terms( get_the_ID(), 'categoria_noticia' );
 	$ibdmar_categoria    = ( $ibdmar_categorias && ! is_wp_error( $ibdmar_categorias ) ) ? $ibdmar_categorias[0] : null;
-	$ibdmar_word_count   = str_word_count( wp_strip_all_tags( get_the_content() ) );
+	// 2026-10-21: str_word_count() não entende UTF-8 — palavras com
+	// acento ("informação") viravam 2 ou 3, inflando o tempo de leitura.
+	$ibdmar_word_count   = count( preg_split( '/\s+/u', trim( wp_strip_all_tags( get_the_content() ) ), -1, PREG_SPLIT_NO_EMPTY ) );
 	$ibdmar_reading_time = max( 1, (int) ceil( $ibdmar_word_count / 200 ) );
+
+	/**
+	 * (2026-10-21) Este template é do post nativo, mas também abre para o
+	 * que não tem single-*.php próprio. Os CPTs "de lista" publicados vão
+	 * por 301 para a página que os mostra (ibdmar_redirecionar_cpts_sem_pagina()
+	 * em inc/post-types.php); aqui só chega a equipe revisando um rascunho
+	 * desses tipos (ou a página de um anexo). Para eles, a trilha leva à
+	 * página de destino com o nome do tipo, em vez de "Notícias", e não há
+	 * "Notícias relacionadas" (eram posts do tipo 'post', sem relação).
+	 */
+	$ibdmar_e_post_nativo = 'post' === get_post_type();
+	$ibdmar_trilha_url    = ibdmar_nav_translated_url( 'noticias', '/noticias/' );
+	$ibdmar_trilha_rotulo = __( 'Notícias', 'ibdmar' );
+	if ( ! $ibdmar_e_post_nativo ) {
+		$ibdmar_tipo_obj      = get_post_type_object( get_post_type() );
+		$ibdmar_destino       = ibdmar_cpt_destino_post( get_post() );
+		$ibdmar_trilha_url    = $ibdmar_destino ? $ibdmar_destino : '';
+		$ibdmar_trilha_rotulo = $ibdmar_tipo_obj ? $ibdmar_tipo_obj->labels->name : '';
+	}
 	?>
 
 	<article class="ibdmar-article">
 		<div class="ibdmar-container ibdmar-article__inner">
 			<nav class="ibdmar-article__breadcrumb" aria-label="<?php esc_attr_e( 'Trilha de navegação', 'ibdmar' ); ?>">
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Início', 'ibdmar' ); ?></a>
-				<span aria-hidden="true">›</span>
-				<a href="<?php echo esc_url( ibdmar_nav_translated_url( 'noticias', '/noticias/' ) ); ?>"><?php esc_html_e( 'Notícias', 'ibdmar' ); ?></a>
+				<?php if ( $ibdmar_trilha_rotulo ) : ?>
+					<span aria-hidden="true">›</span>
+					<?php if ( $ibdmar_trilha_url ) : ?>
+						<a href="<?php echo esc_url( $ibdmar_trilha_url ); ?>"><?php echo esc_html( $ibdmar_trilha_rotulo ); ?></a>
+					<?php else : ?>
+						<span><?php echo esc_html( $ibdmar_trilha_rotulo ); ?></span>
+					<?php endif; ?>
+				<?php endif; ?>
 				<?php if ( $ibdmar_categoria ) : ?>
 					<span aria-hidden="true">›</span>
 					<span><?php echo esc_html( $ibdmar_categoria->name ); ?></span>
@@ -42,9 +69,24 @@ while ( have_posts() ) :
 			<?php endif; ?>
 
 			<div class="ibdmar-article__meta">
-				<?php echo get_avatar( get_the_author_meta( 'ID' ), 36, '', '', array( 'class' => 'ibdmar-article__avatar' ) ); ?>
+				<?php
+				/**
+				 * 2026-10-21 (privacidade): era get_avatar() + the_author(). O
+				 * nome de exibição costuma ser o próprio login da conta (meia
+				 * credencial à mostra), e o Gravatar entrega o hash do e-mail de
+				 * quem publicou e o IP de cada visitante a um serviço externo.
+				 * Agora a assinatura é o nome do instituto (mesma escolha dos
+				 * feeds, ver ibdmar_feed_sem_autor() em inc/protecao-site.php), e
+				 * o lugar do avatar fica com o selo do IBDMAR — mesma classe, o
+				 * layout flex de .ibdmar-article__meta não muda.
+				 */
+				?>
+				<img
+					src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-chip.png' ); ?>"
+					alt="" width="36" height="36" class="ibdmar-article__avatar" decoding="async"
+				>
 				<div>
-					<p class="ibdmar-article__author"><?php the_author(); ?></p>
+					<p class="ibdmar-article__author"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></p>
 					<p class="ibdmar-article__date">
 						<?php
 						printf(
@@ -73,6 +115,10 @@ while ( have_posts() ) :
 	</article>
 
 	<?php
+	// "Relacionadas" só para o post nativo (ver $ibdmar_e_post_nativo acima).
+	if ( ! $ibdmar_e_post_nativo ) {
+		continue;
+	}
 	$ibdmar_related_args = array(
 		'post_type'           => 'post',
 		'posts_per_page'      => 3,

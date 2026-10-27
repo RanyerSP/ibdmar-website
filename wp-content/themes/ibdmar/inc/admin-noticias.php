@@ -59,7 +59,13 @@ function ibdmar_admin_noticia_save_handler() {
 		$ibdmar_post_id                = wp_insert_post( $ibdmar_postarr, true );
 	} else {
 		$ibdmar_postarr['ID'] = $ibdmar_post_id;
-		wp_update_post( $ibdmar_postarr );
+		// (2026-10-21) Com erro (ex.: falha no banco), antes seguia como se
+		// tivesse salvo e mostrava "salvo com sucesso". Agora volta ao
+		// formulário com o aviso de erro; o rascunho local guarda o texto.
+		if ( is_wp_error( wp_update_post( $ibdmar_postarr, true ) ) ) {
+			wp_safe_redirect( home_url( '/administrativo/noticias/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
+			exit;
+		}
 	}
 
 	if ( is_wp_error( $ibdmar_post_id ) || ! $ibdmar_post_id ) {
