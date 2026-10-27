@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | traducao-registrar-base-campos | traducao-corrigir-termos | videos-importar-miniaturas | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
+        diagnostico | pos-deploy | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | traducao-registrar-base-campos | traducao-corrigir-termos | videos-importar-miniaturas | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -316,6 +316,12 @@ principal() {
             if [ -n "$EXCLUIR" ]; then
                 args+=("--excluir=$EXCLUIR")
             fi
+            ;;
+        # Migrações de uma vez só do tema (2026-10-27, inc/pos-deploy.php).
+        # O deploy roda isto sozinho depois de publicar; aqui serve para
+        # rodar de novo à mão.
+        pos-deploy)
+            args=(ibdmar pos-deploy)
             ;;
         # Traduções que ficaram sem o termo do original (o Podcast de
         # EN/ES/FR) ganham o termo do idioma (2026-10-26, mu-plugin).

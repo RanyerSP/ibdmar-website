@@ -110,6 +110,35 @@ em todo arquivo PHP, em cada pull request pra `main` e antes de cada deploy,
 e o deploy só começa se ele passar. Pega erro de sintaxe (que derrubaria o
 site inteiro), não erro de lógica — não substitui o teste no Local.
 
+Desde 2026-10-21 o deploy só publica o commit que o lint conferiu: se a
+`main` andou enquanto o run esperava na fila, ele para e o run do commit mais
+novo publica. O deploy manual ("Run workflow") só vale a partir da `main`.
+
+### Pós-deploy: migrações de uma vez só
+
+Desde 2026-10-27, logo depois de publicar, o deploy roda no servidor
+`wp ibdmar pos-deploy --executar` (tema, `inc/pos-deploy.php`). São
+migrações de dados que precisam rodar uma única vez depois de uma mudança de
+código (ex.: dar termos às traduções antigas, levar arquivos para a pasta
+privada). Cada uma fica registrada na opção `ibdmar_pos_deploy_feitas` e não
+roda de novo; a que falhar não é registrada e é tentada no próximo deploy.
+Para ver o que está pendente, rode `wp ibdmar pos-deploy` (simulação). Uma
+migração nova entra na lista em `inc/pos-deploy.php` e roda sozinha no
+próximo deploy.
+
+### Manutenção homolog (Actions → Manutenção homolog → Run workflow)
+
+Roda no servidor, pelo mesmo SSH do deploy, os comandos WP-CLI de manutenção
+(`wp ibdmar ...`), sempre em simulação a não ser com "executar" marcado. O
+script (`.github/scripts/manutencao-homolog.sh`) só roda no WordPress cujo
+siteurl e home são `https://homolog.ibdmar.org`. Comandos: `diagnostico`
+(só lê), `pos-deploy`, os de tradução (`traducao-*`), os de migração do
+Drupal (`migracao-*`), `videos-importar-miniaturas`,
+`privado-mover-pdfs-livros`, `privado-mover-comprovantes` e
+`config-fuso-sao-paulo`. Ao terminar, se o servidor não está no topo da
+`main` (um deploy que a fila do GitHub cancelou), o workflow dispara o
+deploy de novo.
+
 Páginas novas do WordPress (quando um novo template de admin precisa de rota)
 podem ser criadas em lote via REST API (`wp/v2/pages`) usando o nonce
 disponível em qualquer tela `wp-admin/post-new.php`, mais rápido que criar uma

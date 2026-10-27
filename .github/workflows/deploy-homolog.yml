@@ -62,8 +62,9 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Sem limite, um servidor travado segura a fila de deploy por 6 h
-    # (padrão do GitHub).
-    timeout-minutes: 15
+    # (padrão do GitHub). 30 min desde 2026-10-27: o pós-deploy pode baixar
+    # miniaturas e chamar a tradução automática.
+    timeout-minutes: 30
     steps:
       # O servidor publica o topo da main (git pull), não o commit que este
       # job conferiu. Com dois pushes seguidos, o deploy do primeiro levaria
@@ -103,7 +104,7 @@ jobs:
           if [ -n "$HOSTINGER_KNOWN_HOSTS" ]; then
             printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
-            echo "::warning::Sem o secret HOSTINGER_KNOWN_HOSTS: a chave do servidor não é conferida."
+            echo "::notice::Sem o secret HOSTINGER_KNOWN_HOSTS: a chave do servidor não é conferida."
             ssh-keyscan -T 15 -p 65002 185.245.180.192 >> ~/.ssh/known_hosts
           fi
 
@@ -114,3 +115,28 @@ jobs:
             -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
             -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
             u779460663@185.245.180.192 "bash ~/deploy-homolog.sh"
+
+      # Pós-deploy (2026-10-27): as migrações de uma vez só do tema
+      # (wp ibdmar pos-deploy, em inc/pos-deploy.php) rodam no servidor logo
+      # depois de publicar: termos das traduções, miniaturas dos vídeos,
+      # arquivos para a pasta privada, editorias das notícias etc. Cada uma
+      # roda uma vez e fica registrada; a que falhar é tentada de novo no
+      # próximo deploy. Vai pelo mesmo script da Manutenção homolog, que acha
+      # o WordPress do homolog e só roda nele.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.topo.outputs.publicar == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Pós-deploy (migrações de uma vez só)
+        if: steps.topo.outputs.publicar == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            printf 'export COMANDO=%q EXECUTAR=%q EXCLUIR=%q NID=%q\n' pos-deploy true '' ''
+            cat .github/scripts/manutencao-homolog.sh
+          } | ssh -p 65002 -i ~/.ssh/id_ed25519 \
+                -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+                -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+                u779460663@185.245.180.192 'bash -s'

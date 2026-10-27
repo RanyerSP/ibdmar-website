@@ -27,6 +27,7 @@ on:
         default: diagnostico
         options:
           - diagnostico
+          - pos-deploy
           - traducao-corrigir-datas
           - traducao-enfileirar
           - migracao-links-drupal
@@ -91,7 +92,7 @@ jobs:
           NID="${NID//[[:space:]]/}"
 
           case "$COMANDO" in
-            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base|traducao-registrar-base-campos|traducao-corrigir-termos|videos-importar-miniaturas|privado-mover-pdfs-livros|privado-mover-comprovantes) ;;
+            diagnostico|pos-deploy|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base|traducao-registrar-base-campos|traducao-corrigir-termos|videos-importar-miniaturas|privado-mover-pdfs-livros|privado-mover-comprovantes) ;;
             *) echo "::error::Comando inválido."; exit 1 ;;
           esac
           case "$EXECUTAR" in
