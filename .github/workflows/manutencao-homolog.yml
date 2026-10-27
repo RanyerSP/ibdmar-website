@@ -91,8 +91,17 @@ jobs:
           EXCLUIR="${EXCLUIR//[[:space:]]/}"
           NID="${NID//[[:space:]]/}"
 
+          # ATENÇÃO: esta lista é a PRIMEIRA de TRÊS que precisam bater. Comando
+          # novo entra nas três, senão falha aqui com "Comando inválido.":
+          #   1. esta;
+          #   2. as "options" do input "comando", logo acima;
+          #   3. o case de validar_entradas() em
+          #      .github/scripts/manutencao-homolog.sh (que ainda tem o case
+          #      do despacho, no fim do arquivo).
+          # A repetição é de propósito — o comando remoto sai sempre de uma
+          # lista fechada, nunca do que se digitou — mas é fácil esquecer uma.
           case "$COMANDO" in
-            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base) ;;
+            diagnostico|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base|usuarios-demo|usuarios-demo-remover) ;;
             *) echo "::error::Comando inválido."; exit 1 ;;
           esac
           case "$EXECUTAR" in
