@@ -400,3 +400,113 @@ function ibdmar_preload_hero_home() {
 		);
 	}
 }
+
+/**
+ * Hostinger Reach só depois do aceite de cookies (2026-10-27, LGPD).
+ *
+ * O plugin Hostinger Reach (e-mail marketing da Hostinger, instalado pelo
+ * painel da hospedagem) põe em toda página o
+ * https://cdn-reach.hostinger.com/js/embed.js (handle
+ * 'hostinger-reach-embed', visto no HTML do homolog em 27/10), carregado
+ * antes de qualquer escolha no banner de cookies. É script de terceiro de
+ * marketing, e o site nem precisa dele: a newsletter é a do próprio tema
+ * (assets/js/newsletter.js, endpoint ibdmar/v1/newsletter do mu-plugin).
+ *
+ * A tag sai SEMPRE do HTML, e quem a recoloca é o cookie-consent.js, no
+ * navegador, só com o aceite completo (ibdmar_cookie_consent=accepted) — o
+ * mesmo caminho do mapa do rodapé (mapa.js). Decidir no PHP pelo cookie não
+ * serve: com o cache de página (LiteSpeed, ver a migração 'litespeed-cache'
+ * em inc/pos-deploy.php e ibdmar_formularios_fora_do_cache()), a página
+ * gerada para quem aceitou seria entregue, com o script, a quem não aceitou.
+ *
+ * Três pontos, do mais cedo ao último recurso: wp_enqueue_scripts com
+ * prioridade 100 (depois do plugin, que enfileira na 10), wp_print_scripts e
+ * wp_print_footer_scripts (para um enfileiramento tardio, antes de cada
+ * impressão) e o script_loader_tag, que apaga a tag se ela ainda chegar a
+ * ser impressa. O dns-prefetch do domínio sai junto.
+ *
+ * Se uma versão futura do plugin passar a depender de configuração inline
+ * (<script id="hostinger-reach-embed-js-extra">), ela sai junto com a tag;
+ * hoje não existe.
+ */
+const IBDMAR_REACH_HANDLE = 'hostinger-reach-embed';
+
+add_action( 'wp_enqueue_scripts', 'ibdmar_reach_so_com_aceite', 100 );
+add_action( 'wp_print_scripts', 'ibdmar_reach_so_com_aceite', 100 );
+add_action( 'wp_print_footer_scripts', 'ibdmar_reach_so_com_aceite', 1 );
+
+/**
+ * Tira o script do Reach da fila e o entrega ao cookie-consent.js.
+ */
+function ibdmar_reach_so_com_aceite() {
+	static $entregue = false;
+
+	if ( is_admin() ) {
+		return;
+	}
+	$scripts = wp_scripts();
+	if ( ! isset( $scripts->registered[ IBDMAR_REACH_HANDLE ] ) ) {
+		return;
+	}
+
+	$src = (string) $scripts->registered[ IBDMAR_REACH_HANDLE ]->src;
+	wp_dequeue_script( IBDMAR_REACH_HANDLE );
+	wp_deregister_script( IBDMAR_REACH_HANDLE );
+
+	// Uma vez por página, e só se o banner de cookies estiver na fila (sem
+	// ele, ninguém carregaria o script depois do aceite).
+	if ( $entregue || '' === $src || ! wp_script_is( 'ibdmar-cookie-consent', 'enqueued' ) || wp_script_is( 'ibdmar-cookie-consent', 'done' ) ) {
+		return;
+	}
+	$entregue = true;
+	wp_add_inline_script(
+		'ibdmar-cookie-consent',
+		'window.ibdmarScriptsAposAceite = ' . wp_json_encode(
+			array(
+				array(
+					'id'  => IBDMAR_REACH_HANDLE . '-js',
+					'src' => esc_url_raw( $src ),
+				),
+			)
+		) . ';',
+		'before'
+	);
+}
+
+add_filter( 'script_loader_tag', 'ibdmar_reach_tag_fora', 10, 2 );
+
+/**
+ * Último recurso: a tag do Reach não sai, mesmo enfileirada depois de tudo.
+ *
+ * @param string $tag    HTML da tag.
+ * @param string $handle Handle do script.
+ * @return string
+ */
+function ibdmar_reach_tag_fora( $tag, $handle ) {
+	return ( IBDMAR_REACH_HANDLE === $handle && ! is_admin() ) ? '' : $tag;
+}
+
+add_filter( 'wp_resource_hints', 'ibdmar_reach_sem_dns_prefetch', 10, 2 );
+
+/**
+ * Sem o dns-prefetch/preconnect do domínio do Reach: o navegador consultaria
+ * o domínio da Hostinger antes do aceite, mesmo sem baixar o script.
+ *
+ * @param array  $urls          Endereços do tipo de dica.
+ * @param string $relation_type dns-prefetch, preconnect...
+ * @return array
+ */
+function ibdmar_reach_sem_dns_prefetch( $urls, $relation_type ) {
+	if ( is_admin() || ! in_array( $relation_type, array( 'dns-prefetch', 'preconnect' ), true ) ) {
+		return $urls;
+	}
+	return array_values(
+		array_filter(
+			$urls,
+			function ( $url ) {
+				$href = is_array( $url ) ? (string) ( $url['href'] ?? '' ) : (string) $url;
+				return false === strpos( $href, 'cdn-reach.hostinger.com' );
+			}
+		)
+	);
+}

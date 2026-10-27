@@ -105,7 +105,29 @@ get_template_part(
 					<article class="ibdmar-book-card">
 						<div class="ibdmar-book-card__media">
 							<?php if ( has_post_thumbnail() ) : ?>
-								<?php the_post_thumbnail( 'ibdmar-book-cover' ); ?>
+								<?php
+								// (2026-10-27) Era the_post_thumbnail( 'ibdmar-book-cover' ),
+								// um recorte 670x1005: nenhum outro tamanho tem a mesma
+								// proporção, então o WordPress não montava srcset, e a capa
+								// enviada antes de o tamanho existir saía no PNG original
+								// (0,7–1,15 MB cada no homolog). Agora a fonte é um tamanho
+								// sem corte, com srcset de todos os tamanhos da capa (entre
+								// eles o 'ibdmar-400', do tamanho do card, inc/setup.php) e sizes
+								// com a largura real do card na grade de publicacoes.css (4
+								// colunas a partir de 1280px, 2 a partir de 768px, 1 abaixo;
+								// container de até 1440px úteis, 24px de margem e de
+								// espaço entre os cards). O enquadramento 3:4 pelo rodapé
+								// continua no CSS (object-fit). Ao mudar a grade, mudar o
+								// sizes junto.
+								echo wp_get_attachment_image(
+									get_post_thumbnail_id(),
+									'large',
+									false,
+									array(
+										'sizes' => '(min-width: 1488px) 342px, (min-width: 1280px) calc((100vw - 120px) / 4), (min-width: 768px) calc((100vw - 72px) / 2), calc(100vw - 48px)',
+									)
+								);
+								?>
 							<?php else : ?>
 								<span class="ibdmar-book-card__placeholder" aria-hidden="true"></span>
 							<?php endif; ?>

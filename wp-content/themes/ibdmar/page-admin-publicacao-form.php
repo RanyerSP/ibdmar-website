@@ -108,9 +108,11 @@ get_header( 'blank' );
 				<div class="ibdmar-admin__form-col-meta">
 					<?php
 					// Capa do livro: 3:4 na tela (.ibdmar-book-card__media,
-					// assets/css/publicacoes.css), arquivo gerado em 670x1005
-					// ('ibdmar-book-cover', inc/setup.php). Quadro compacto
-					// porque o card completo do Catálogo aparece logo abaixo.
+					// assets/css/publicacoes.css), recortada pelo CSS a partir
+					// dos tamanhos sem corte, com srcset (page-livros.php; até
+					// 2026-10-27 era o recorte 670x1005 'ibdmar-book-cover').
+					// Quadro compacto porque o card completo do Catálogo
+					// aparece logo abaixo.
 					get_template_part(
 						'template-parts/admin/campo-midia',
 						null,

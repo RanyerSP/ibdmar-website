@@ -25,7 +25,36 @@
 		document.cookie = name + '=' + encodeURIComponent( value ) + '; expires=' + expires.toUTCString() + '; path=/; SameSite=Lax';
 	}
 
+	/*
+	 * 2026-10-27: scripts de terceiros que só carregam com o aceite completo
+	 * ("Aceitar"), nunca com "Preferências" (só o essencial) nem antes da
+	 * escolha — hoje, o embed do Hostinger Reach. O PHP tira a tag da página
+	 * e deixa aqui a lista (window.ibdmarScriptsAposAceite, ver
+	 * ibdmar_reach_so_com_aceite() em inc/enqueue.php); decidir no servidor
+	 * não funcionaria com o cache de página. Cada script entra uma vez só.
+	 */
+	function carregarScriptsAposAceite() {
+		var lista = window.ibdmarScriptsAposAceite || [];
+		for ( var i = 0; i < lista.length; i++ ) {
+			var item = lista[ i ];
+			if ( ! item || ! item.src || ( item.id && document.getElementById( item.id ) ) ) {
+				continue;
+			}
+			var script = document.createElement( 'script' );
+			script.src = item.src;
+			script.async = true;
+			if ( item.id ) {
+				script.id = item.id;
+			}
+			document.body.appendChild( script );
+		}
+	}
+
 	document.addEventListener( 'DOMContentLoaded', function () {
+		if ( 'accepted' === getCookie( COOKIE_NAME ) ) {
+			carregarScriptsAposAceite();
+		}
+
 		var banner = document.getElementById( 'ibdmar-cookie-banner' );
 		if ( ! banner ) {
 			return;
@@ -51,6 +80,8 @@
 		if ( acceptBtn ) {
 			acceptBtn.addEventListener( 'click', function () {
 				hideBanner( 'accepted' );
+				// Aceitou agora: passa a valer sem recarregar a página.
+				carregarScriptsAposAceite();
 			} );
 		}
 

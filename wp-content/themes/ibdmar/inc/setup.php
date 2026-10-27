@@ -35,7 +35,19 @@ function ibdmar_setup() {
 	// Largura 670 (não 680): a capa mais estreita das 8 reais de hoje tem só
 	// 679px de origem — 680 ficava 1px acima disso e o WP pulava esse
 	// tamanho pra essa capa em vez de gerar (sem upscale por padrão).
-	add_image_size( 'ibdmar-book-cover', 670, 1005, true );
+	//
+	// (2026-10-27) O recorte 'ibdmar-book-cover' (670x1005, crop) saiu. Sendo
+	// o único tamanho 2:3 exato, ele nunca tinha outro tamanho com a mesma
+	// proporção para formar um srcset: o Catálogo baixava o mesmo PNG pesado
+	// em qualquer tela. page-livros.php passou a usar os tamanhos sem corte,
+	// com srcset e sizes (o enquadramento 3:4 é do CSS). No lugar dele, um
+	// tamanho sem corte de 400px de largura (altura livre): o card tem 342px
+	// no computador, e entre o 'medium' (212px numa capa 2:3) e o 'large'
+	// (724px) não havia nada. Vale para toda imagem enviada daqui em diante
+	// (entra no srcset de qualquer uma); para as capas que já existiam, o
+	// pós-deploy gera o tamanho (migração 'capas-livros-tamanhos', em
+	// inc/pos-deploy.php).
+	add_image_size( 'ibdmar-400', 400, 0, false );
 }
 add_action( 'after_setup_theme', 'ibdmar_setup' );
 
