@@ -4190,12 +4190,21 @@ function ibdmar_campos_fixos_deve_copiar($hash_base, $valor_atual)
  * ainda sem referência: a cópia já grava a de cada campo que encontra igual
  * ao original, e essa continua valendo.
  */
-function ibdmar_campos_fixos_gravar_base($traducao_id, $post_original)
+function ibdmar_campos_fixos_gravar_base($traducao_id, $post_original, $somente = null)
 {
     $base = get_post_meta($traducao_id, '_ibdmar_campos_fixos_base', true);
     $base = is_array($base) ? $base : [];
 
-    foreach (ibdmar_campos_fixos_sem_base($traducao_id, $post_original) as $nome) {
+    $nomes = ibdmar_campos_fixos_sem_base($traducao_id, $post_original);
+    // (2026-10-27) Com $somente, só esses campos ganham referência (o
+    // --so-iguais do registrar-base-campos: os que hoje são iguais ao
+    // original). Um campo sem referência e com valor na tradução não é
+    // copiado (ibdmar_campos_fixos_deve_copiar()): fica como está.
+    if (is_array($somente)) {
+        $nomes = array_values(array_intersect($nomes, $somente));
+    }
+
+    foreach ($nomes as $nome) {
         $base[$nome] = '_thumbnail_id' === $nome
             ? ibdmar_campos_fixos_hash(get_post_thumbnail_id($traducao_id) ?: '')
             : ibdmar_campos_fixos_hash(metadata_exists('post', $traducao_id, $nome) ? get_post_meta($traducao_id, $nome, true) : '');
@@ -4431,6 +4440,12 @@ if (defined('WP_CLI') && WP_CLI) {
     WP_CLI::add_command('ibdmar traducao registrar-base-campos', 'ibdmar_cli_traducao_registrar_base_campos', [
         'shortdesc' => 'Dá às traduções que já existiam a referência que faz a data, os links, os arquivos e a capa acompanharem o original, e já copia o que estiver diferente.',
         'synopsis' => [
+            [
+                'type' => 'flag',
+                'name' => 'so-iguais',
+                'optional' => true,
+                'description' => 'Só os campos que hoje já são iguais ao original ganham referência; os diferentes ficam como estão (para rodar sem revisão).',
+            ],
             [
                 'type' => 'flag',
                 'name' => 'executar',
@@ -4991,6 +5006,12 @@ function ibdmar_cli_traducao_registrar_base_campos($args, $assoc_args)
 
     $executar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'executar', false);
     $excluir = array_filter(array_map('intval', explode(',', (string) ($assoc_args['excluir'] ?? ''))));
+    // (2026-10-27) Sem revisão humana (o pós-deploy roda sozinho): só os
+    // campos que hoje já são iguais ao original passam a acompanhá-lo. Os
+    // diferentes podem ser valor escolhido para o idioma (PDF da edição em
+    // inglês, link próprio) e ficam como estão; saem listados como
+    // "diferente:" para quem quiser conferir.
+    $so_iguais = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'so-iguais', false);
 
     $ids = get_posts([
         'post_type' => ibdmar_traducao_tipos_publicos(),
@@ -5002,7 +5023,7 @@ function ibdmar_cli_traducao_registrar_base_campos($args, $assoc_args)
         'order' => 'ASC',
     ]);
 
-    $contagem = ['registrar' => 0, 'ja_tinha' => 0, 'excluidas' => 0, 'sem_original' => 0];
+    $contagem = ['registrar' => 0, 'ja_tinha' => 0, 'excluidas' => 0, 'sem_original' => 0, 'diferentes' => 0];
     $originais = [];
 
     foreach ($ids as $id) {
@@ -5033,10 +5054,12 @@ function ibdmar_cli_traducao_registrar_base_campos($args, $assoc_args)
 
         $campos = ibdmar_campos_fixos_do_post($original);
         $diferentes = [];
+        $nomes_diferentes = [];
         foreach ($sem_base as $nome) {
             if ('_thumbnail_id' === $nome) {
                 if ((int) get_post_thumbnail_id($id) !== (int) get_post_thumbnail_id($original->ID)) {
                     $diferentes[] = 'capa';
+                    $nomes_diferentes[] = $nome;
                 }
                 continue;
             }
@@ -5046,7 +5069,11 @@ function ibdmar_cli_traducao_registrar_base_campos($args, $assoc_args)
             $atual = metadata_exists('post', $id, $nome) ? get_post_meta($id, $nome, true) : '';
             if (ibdmar_campos_fixos_hash($atual) !== ibdmar_campos_fixos_hash(ibdmar_campos_fixos_valor_para($original->ID, $nome, $campos[$nome], $idioma))) {
                 $diferentes[] = $nome;
+                $nomes_diferentes[] = $nome;
             }
+        }
+        if ($so_iguais && $diferentes) {
+            $contagem['diferentes']++;
         }
 
         WP_CLI::log(sprintf(
@@ -5055,10 +5082,10 @@ function ibdmar_cli_traducao_registrar_base_campos($args, $assoc_args)
             $idioma,
             $original->ID,
             ibdmar_cli_traducao_titulo($post),
-            $diferentes ? 'muda: ' . implode(', ', $diferentes) : 'já igual'
+            $diferentes ? ($so_iguais ? 'diferente (fica como está): ' : 'muda: ') . implode(', ', $diferentes) : 'já igual'
         ));
         if ($executar) {
-            ibdmar_campos_fixos_gravar_base($id, $original);
+            ibdmar_campos_fixos_gravar_base($id, $original, $so_iguais ? array_diff($sem_base, $nomes_diferentes) : null);
             $originais[$original->ID] = true;
         }
         $contagem['registrar']++;
@@ -5070,6 +5097,9 @@ function ibdmar_cli_traducao_registrar_base_campos($args, $assoc_args)
 
     WP_CLI::log('');
     WP_CLI::log(sprintf('Já tinham referência: %d. Excluídas: %d. Sem original em português: %d.', $contagem['ja_tinha'], $contagem['excluidas'], $contagem['sem_original']));
+    if ($so_iguais) {
+        WP_CLI::log(sprintf('--so-iguais: %d tradução(ões) com campo diferente do original, mantido como está (ver "diferente" acima).', $contagem['diferentes']));
+    }
     if ($executar) {
         WP_CLI::success(sprintf('%d tradução(ões) passam a acompanhar o original nos campos que não são texto e na capa.', $contagem['registrar']));
     } else {
