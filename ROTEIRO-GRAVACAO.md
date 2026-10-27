@@ -93,7 +93,7 @@ Legenda: **[mostrar]** = o que aparece na tela · **[dizer]** = a narração ·
 
 ---
 
-### Bloco 1 — Primeiro acesso e a home (≈4 min) · sem login
+### Bloco 1 — Primeiro acesso e a home (≈6 min) · sem login
 
 | # | Passo |
 |---|---|
@@ -102,9 +102,10 @@ Legenda: **[mostrar]** = o que aparece na tela · **[dizer]** = a narração ·
 | 3 | **[mostrar]** A faixa de cima: nome do Instituto, **seletor de idioma** (PT/EN/ES/FR) e o botão de área do associado. |
 | 4 | **[mostrar]** Passar o mouse pelo **menu principal** abrindo cada submenu: Instituto, Notícias (8 categorias), Publicações, Eventos, Associados. **[dizer]** "Todo o menu é editável." |
 | 5 | **[mostrar]** Rolar a home devagar: **hero**, **últimas notícias**, **Podcast Ao Mar!**, **vídeos do canal**. |
-| 6 | **[mostrar]** O **rodapé**: formulário de **newsletter** (nome, e-mail, aceite), endereço, redes sociais, links legais. |
-| 7 | **[mostrar]** Assinar a newsletter com um e-mail qualquer e mostrar a confirmação na tela. **[dizer]** "A assinatura cai numa lista dentro do site, que a equipe consulta no painel." (Vamos ver essa lista no bloco 10.) |
+| 6 | **[mostrar]** O **rodapé**: o formulário da **IBDMAR à Proa**, a newsletter (nome, e-mail, aceite da Política), endereço com link do Google Maps, redes sociais, links legais e **Preferências de cookies (LGPD)**. |
+| 7 | **[mostrar]** Assinar a newsletter **com um e-mail seu de verdade** e mostrar o aviso na tela. Abrir a caixa de entrada, clicar no link do e-mail e, na página que abre, clicar em **Confirmar inscrição**. **[dizer]** "A inscrição só vale depois de confirmada no e-mail, e ainda com um clique no botão — o link sozinho não inscreve ninguém. Assim ninguém inscreve o endereço de outra pessoa." (A lista fica no painel; bloco 10.) |
 | 8 | **[mostrar]** Apertar `F12` → ícone de celular (ou simplesmente estreitar a janela) e rolar a home. **[dizer]** "O site inteiro foi feito para o celular também." Mostrar o menu sanduíche abrindo. |
+| 9 | **[mostrar]** **Navegar só pelo teclado.** Clicar na barra de endereço e apertar `Tab` várias vezes: a **moldura de foco** aparece em cada link e botão. Ao chegar num item do menu com submenu, ele **abre sozinho**; `Shift+Tab` a partir do item seguinte **entra no submenu pelo último link**. **[dizer]** "Quem não usa mouse — por deficiência motora ou por preferência — navega o site inteiro pelo teclado." **[por quê]** O submenu abre pelo foco só quando o foco veio do teclado: no mouse, abrir ao passar por cima seria irritante. |
 
 ---
 
@@ -150,26 +151,32 @@ Legenda: **[mostrar]** = o que aparece na tela · **[dizer]** = a narração ·
 
 ---
 
-### Bloco 5 — Virar associado: cadastro, confirmação e login (≈6 min)
+### Bloco 5 — Virar associado: cadastro, confirmação e senha (≈7 min)
 
 Este bloco usa **um e-mail seu de verdade** (as contas `demo.` não recebem
 e-mail). Deixe a caixa de entrada aberta em outra aba.
 
+> **O cadastro não pede senha.** Desde 21/10 a conta nasce com uma senha
+> aleatória que ninguém conhece, e a pessoa cria a dela ao abrir o link do
+> e-mail. Antes, quem cadastrasse o e-mail de outra pessoa escolhia a senha e
+> entrava na conta dela. Vale explicar isso no vídeo: é a parte menos óbvia e
+> a mais importante do fluxo.
+
 | # | Passo |
 |---|---|
 | 1 | **[mostrar]** Menu **Associados → Benefícios e Associação** (`/associados/`): o que o associado ganha e o botão de cadastro. |
-| 2 | **[mostrar]** `/cadastro/`: o formulário. Preencher nome, seu e-mail de verdade, telefone. |
-| 3 | **[mostrar]** A pergunta de **nacionalidade**. Marcar **Brasileira** → o CPF fica obrigatório. Marcar **Outra** → o CPF deixa de ser exigido. Voltar para Brasileira. **[dizer]** "O CPF é obrigatório só para brasileiros." |
-| 4 | **[mostrar]** Digitar um **CPF inválido** de propósito e enviar: o site recusa. **[dizer]** "Ele confere os dígitos verificadores, não só o tamanho." |
-| 5 | **[mostrar]** Digitar uma **senha curta** (ex.: `123`) e enviar: o site recusa. **[dizer]** "Mínimo de 8 caracteres, com letras e números." |
+| 2 | **[mostrar]** `/cadastro/`: o formulário. Preencher nome, seu e-mail de verdade, telefone. **[dizer]** "Repare que não há campo de senha — já volto nisso." |
+| 3 | **[mostrar]** A pergunta de **nacionalidade**. Marcar **Brasileira** → o campo de CPF aparece e fica obrigatório. Marcar **Outra** → o campo **some**. Voltar para Brasileira. **[dizer]** "O CPF é obrigatório só para brasileiros." |
+| 4 | **[mostrar]** **O campo de CPF só aceita número.** Tentar digitar letras: não entram. Colar um CPF com máscara (`529.982.247-25`): vira `52998224725` sozinho. Tentar digitar o 12º dígito: não entra. **[dizer]** "São exatamente 11 números, sem ponto nem traço — o campo não deixa errar o formato." |
+| 5 | **[mostrar]** Apagar um dígito (ficar com 10) e tentar enviar: o navegador cobra na hora, embaixo do campo. Depois digitar 11 números **inválidos** (ex.: `12345678901`) e enviar: aí o **servidor** recusa. **[dizer]** "O formato o navegador cobra; se os dígitos verificadores não fecham, quem recusa é o servidor. É de propósito que sejam duas camadas: a do navegador dá para desligar, a do servidor não." |
 | 6 | **[mostrar]** Tentar enviar **sem marcar o aceite** da Política e dos Termos: o navegador barra. **[dizer]** "E o aceite fica registrado, com a versão do texto que a pessoa aceitou — é o que a LGPD exige." |
-| 7 | **[mostrar]** Agora preencher tudo certo e criar a conta. |
-| 8 | **[mostrar]** A caixa de entrada: o e-mail **"Confirme seu e-mail — IBDMAR"**. Clicar no link. **[dizer]** "A conta nasce inativa: só entra depois de confirmar o e-mail. Sem isso, qualquer um se cadastraria com o endereço de outra pessoa." |
-| 9 | **[mostrar]** Entrar com a conta nova. Vai cair na **Minha Área**, com o selo **Em análise**. **[dizer]** "Ninguém é aprovado automaticamente: fica em análise até a equipe conferir." |
-| 10 | **[mostrar]** Sair. Em `/entrar/`, clicar em **Esqueci a senha**, pedir com o mesmo e-mail, abrir o e-mail que chega e **definir uma senha nova** na tela do próprio site. **[dizer]** "A troca de senha acontece com a cara do site, não na tela padrão do WordPress." |
-| 11 | **[mostrar]** Em `/entrar/`, apontar a caixa **"Lembrar de mim"** (desmarcada por padrão). |
-
----
+| 7 | **[mostrar]** Agora preencher tudo certo e criar a conta. A tela avisa que um link vai chegar por e-mail. |
+| 8 | **[mostrar]** A caixa de entrada: o e-mail **"Confirme seu e-mail — IBDMAR"**. Clicar no link. Ele abre a tela **"Criar sua senha"**, com o aviso verde "E-mail confirmado!". |
+| 9 | **[mostrar]** **O campo de senha cobra a regra.** Digitar `123` → o campo recusa (mínimo de 8). Digitar `12345678` (só números) → recusa. Digitar `abcdefgh` (só letras) → recusa. Digitar `senha123` → aceita. **[dizer]** "Mínimo de 8 caracteres, com pelo menos uma letra e um número — e a regra está escrita embaixo do campo, antes de a pessoa errar." |
+| 10 | **[mostrar]** Digitar uma confirmação **diferente**: o aviso "As senhas não coincidem" aparece na hora, sem recarregar a página. Corrigir e clicar em **Criar senha**. |
+| 11 | **[mostrar]** Entrar com a conta nova. Vai cair na **Minha Área**, com o selo **Em análise**. **[dizer]** "Ninguém é aprovado automaticamente: fica em análise até a equipe conferir." |
+| 12 | **[mostrar]** Sair. Em `/entrar/`, clicar em **Esqueci minha senha**, pedir com o mesmo e-mail, abrir o e-mail que chega e definir outra senha. **[dizer]** "A troca acontece com a cara do site, não na tela padrão do WordPress — e a mesma tela de antes, agora dizendo 'Definir nova senha'." |
+| 13 | **[mostrar]** Entrar de novo com a senha nova, e apontar a caixa **"Lembrar de mim"** (desmarcada por padrão). **[por quê]** Trocar a senha derruba todas as sessões abertas da conta — inclusive um "Lembrar de mim" de 14 dias em outro computador. |
 
 ### Bloco 6 — Minha Área: os 4 estados e os direitos de LGPD (≈6 min)
 
@@ -191,7 +198,7 @@ Aqui as contas `demo.` fazem o trabalho. Entre e saia em
 
 ---
 
-### Bloco 7 — Painel Administrativo: visão geral e Notícias (≈8 min) · `demo.editor`
+### Bloco 7 — Painel Administrativo: visão geral e Notícias (≈10 min) · `demo.editor`
 
 | # | Passo |
 |---|---|
@@ -204,7 +211,8 @@ Aqui as contas `demo.` fazem o trabalho. Entre e saia em
 | 7 | **[mostrar]** Reabrir, mudar algo e **publicar**. Abrir a notícia no site, em outra aba. **[dizer]** "Publicou, está no ar — e a tradução para inglês, espanhol e francês entra na fila automaticamente." |
 | 8 | **[mostrar]** Na listagem, a coluna **Idiomas** da notícia nova. Clicar na ação **Traduzir agora** e mostrar os idiomas aparecendo. **[dizer]** "Dá para esperar a fila automática ou pedir a tradução na hora." |
 | 9 | **[mostrar]** Abrir a notícia no site em **EN** pelo seletor de idioma. |
-| 10 | **[mostrar]** Voltar ao painel e, na linha da notícia de teste, clicar em **Excluir**: aparece o pedido de confirmação, e ela vai para a lixeira. **[dizer]** "Excluir move para a lixeira — nada é perdido por um clique errado." |
+| 10 | **[mostrar]** **O rascunho que não se perde.** Abrir **+ Nova Notícia**, escrever bastante coisa e, **sem salvar**, clicar em "← Voltar". O navegador avisa. Confirmar a saída, e abrir **+ Nova Notícia** de novo: aparece uma faixa oferecendo **restaurar** o que foi digitado. Restaurar. **[dizer]** "Nada do que foi digitado se perde — nem se a pessoa sair sem salvar, nem se a sessão expirar." **[por quê]** O rascunho fica no navegador de quem digitou, não no servidor: assim o texto nunca sai da máquina dela. |
+| 11 | **[mostrar]** Voltar ao painel e, na linha da notícia de teste, clicar em **Excluir**: aparece o pedido de confirmação, e ela vai para a lixeira. **[dizer]** "Excluir move para a lixeira — nada é perdido por um clique errado." |
 
 ---
 
@@ -254,7 +262,7 @@ Saia da conta `demo.editor` antes.
 
 ---
 
-### Bloco 11 — Segurança e permissões (≈6 min)
+### Bloco 11 — Segurança e permissões (≈8 min)
 
 O bloco mais importante para quem contratou o site, e o último de propósito:
 alguns passos deixam contas bloqueadas por 15 minutos.
@@ -266,8 +274,10 @@ alguns passos deixam contas bloqueadas por 15 minutos.
 | 3 | **[mostrar]** Em janela anônima, abrir `https://homolog.ibdmar.org/wp-json/wp/v2/users`: não lista ninguém. **[dizer]** "Antes essa lista entregava o login de quem administra o site." |
 | 4 | **[mostrar]** Abrir `https://homolog.ibdmar.org/?author=1`: não leva a uma página de autor. |
 | 5 | **[mostrar]** **O comprovante protegido.** Logado como `demo.analise`, clicar em **Baixar comprovante** e copiar o endereço do link (`/?ibdmar_comprovante=...`). Abrir esse endereço **em janela anônima**: é recusado. **[dizer]** "O arquivo fica numa pasta fechada e só o dono dele, ou a equipe, consegue baixar. É um documento financeiro com nome e valor de uma pessoa." |
-| 6 | **[mostrar]** Abrir `https://homolog.ibdmar.org/wp-sitemap.xml`: a Minha Área, o painel e as telas de senha **não** estão lá. **[dizer]** "Páginas privadas ficam fora do Google." |
-| 7 | **[mostrar]** **Por último.** Em `/entrar/`, errar a senha de `demo.inativa` **5 vezes**: na quinta, o site bloqueia a conta por 15 minutos. **[dizer]** "É o que impede alguém de ficar testando senhas até acertar." |
+| 6 | **[mostrar]** Em `/livros/`, abrir um livro e reparar que o link do PDF não é o endereço do arquivo, e sim um download que passa pelo site. **[dizer]** "Os PDFs dos livros saíram do caminho público de uploads pelo mesmo motivo do comprovante: endereço de upload é fácil de adivinhar." |
+| 7 | **[mostrar]** Abrir `https://homolog.ibdmar.org/wp-sitemap.xml`: a Minha Área, o painel e as telas de senha **não** estão lá. **[dizer]** "Páginas privadas ficam fora do Google." |
+| 8 | **[mostrar]** Abrir um endereço que não existe, tipo `https://homolog.ibdmar.org/pagina-que-nao-existe/`: a **página 404 do site**, com a cara do site e caminhos de volta — não a tela branca padrão do WordPress. |
+| 9 | **[mostrar]** **Por último.** Em `/entrar/`, errar a senha de `demo.inativa` **5 vezes**: na quinta, o site bloqueia a conta por 15 minutos. **[dizer]** "É o que impede alguém de ficar testando senhas até acertar." |
 
 ---
 
@@ -294,24 +304,27 @@ Importante: elas têm senha conhecida e a senha ficou escrita no log do GitHub.
 
 ### 3.3 Checklist — tudo foi gravado?
 
-- [ ] Banner de cookies, home, newsletter, celular
+- [ ] Banner de cookies, home, celular, navegação por teclado
+- [ ] Newsletter: assinatura + confirmação no e-mail + botão
 - [ ] Instituto, diretoria, mapa, Fale Conosco, parceiros, estatuto, memoriais
 - [ ] Notícias (listagem, 2 filtros, notícia aberta)
 - [ ] Livros, podcast, LACJLOS
 - [ ] Congressos: lista, evento aberto, galeria, documentos, colaborações
 - [ ] Rede Internacional
 - [ ] Os 4 idiomas
-- [ ] Cadastro: nacionalidade, CPF inválido, senha fraca, aceite, confirmação por e-mail
+- [ ] Cadastro: nacionalidade, CPF só com número, CPF inválido, aceite
+- [ ] Confirmação por e-mail e criação da primeira senha (regra cobrada no campo)
 - [ ] Esqueci a senha, ponta a ponta
 - [ ] Minha Área nos 4 estados + sem CPF
 - [ ] LGPD: corrigir telefone, baixar meus dados, pedir exclusão
 - [ ] Painel: login com destino guardado, dashboard, menu, celular
 - [ ] Painel: criar/editar/publicar/traduzir agora/excluir notícia
+- [ ] Painel: rascunho local restaurado depois de sair sem salvar
 - [ ] Painel: publicação, podcast, evento (galeria, documentos, colaborações)
 - [ ] Painel: aprovar associado, comprovante, CPF recusado, ciclo fechando na Minha Área
 - [ ] Painel: rede, institucional (diretoria e portaria), mensagens
 - [ ] wp-admin: newsletter, mídia, usuários, configurações, privacidade, auditoria
-- [ ] Segurança: colaborador barrado, associado fora do wp-admin, API de usuários, comprovante protegido, sitemap, limite de tentativas
+- [ ] Segurança: colaborador barrado, associado fora do wp-admin, API de usuários, comprovante protegido, PDF de livro protegido, sitemap, 404, limite de tentativas
 
 ---
 
@@ -324,6 +337,7 @@ Importante: elas têm senha conhecida e a senha ficou escrita no log do GitHub.
 | Parceiros | `/parceiros/` |
 | Estatuto, Portarias e Comunicados | `/estatuto/` |
 | Memoriais | `/memorial/marotta-rangel-memorial/` · `/memorial/fabio-hazin-memorial/` |
+| Política de Privacidade · Termos de Uso | `/politica-de-privacidade/` · `/termos-de-uso/` |
 | Notícias | `/noticias/` |
 | Livros | `/livros/` |
 | Podcast | `/podcast/` |
@@ -332,7 +346,8 @@ Importante: elas têm senha conhecida e a senha ficou escrita no log do GitHub.
 | Associados (benefícios) | `/associados/` |
 | Cadastro | `/cadastro/` |
 | Login do associado | `/entrar/` |
-| Esqueci a senha | `/esqueci-senha/` (pelo link em `/entrar/`) |
+| Esqueci a senha | `/esqueci-senha/` (link "Esqueci minha senha" em `/entrar/`) |
+| Criar/trocar senha | `/nova-senha/` (só pelo link que chega por e-mail) |
 | Minha Área | `/minha-area/` |
 | Login do painel | `/administrativo/` |
 | Dashboard do painel | `/administrativo/painel/` |

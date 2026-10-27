@@ -782,6 +782,17 @@
 	display: none;
 }
 
+/* Dica embaixo de um campo (2026-10-27): a regra do CPF e a da senha, ditas
+   antes de a pessoa errar, em vez de só no erro depois do envio. Ligada ao
+   input por aria-describedby, então o leitor de tela a lê junto com o rótulo.
+   --color-text-secondary (6,57:1 sobre branco) e não o token mais claro: é
+   texto de 13px, o menor da tela. */
+.ibdmar-campo-dica {
+	margin: var(--sp-8) 0 0;
+	font: var(--text-caption);
+	color: var(--color-text-secondary);
+}
+
 /* Minha Área — dashboard real do associado logado. */
 
 .ibdmar-minha-area {
