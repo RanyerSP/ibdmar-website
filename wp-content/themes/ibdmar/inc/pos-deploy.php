@@ -41,8 +41,13 @@
  * (o --refazer existe, e uma falha no meio faz o próximo deploy repetir o
  * que já tinha sido feito), como os comandos `wp ibdmar ...` que ela chama.
  *
- * Só existe no WP-CLI: fora dele o arquivo para na primeira linha, e o site
- * não carrega nada disto.
+ * Só roda no WP-CLI. Fora dele o arquivo sai logo no começo (o return
+ * abaixo): o comando não é registrado, nenhum gancho é posto e as
+ * constantes não são definidas. As funções, essas, ficam declaradas mesmo
+ * assim (o PHP declara as funções de um arquivo ao compilá-lo, antes de
+ * rodar a primeira linha), mas nada as chama numa visita ao site.
+ * (Comentário corrigido em 2026-10-27: dizia que o site não carregava
+ * nada disto.)
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -107,14 +112,21 @@ function ibdmar_pos_deploy_migracoes() {
 			// "¡Por la borda!".
 			'depende'   => array( 'categorias-noticias' ),
 			'callback'  => function ( $executar ) {
-				return ibdmar_pos_deploy_rodar_comando( 'ibdmar traducao corrigir-termos', $executar );
+				// Termo que falhou (nome pela MyMemory, criação do termo) sai
+				// como "FALHOU" na linha e "N falha(s)" num Warning, com
+				// código 0.
+				return ibdmar_pos_deploy_rodar_comando( 'ibdmar traducao corrigir-termos', $executar, array( 'adiar_se' => '/^Warning:|(?<!\d)[1-9]\d* falha/m' ) );
 			},
 		),
 		array(
 			'id'        => 'miniaturas-videos',
 			'descricao' => 'Miniaturas do YouTube copiadas para a Mídia',
 			'callback'  => function ( $executar ) {
-				return ibdmar_pos_deploy_rodar_comando( 'ibdmar videos importar-miniaturas', $executar );
+				// Só a contagem de falhas ("N falha(s); rode de novo mais
+				// tarde"), e não qualquer Warning: o comando também avisa de
+				// vídeo com URL que não é do YouTube, o que não muda de um
+				// deploy para o outro e deixaria a migração adiada para sempre.
+				return ibdmar_pos_deploy_rodar_comando( 'ibdmar videos importar-miniaturas', $executar, array( 'adiar_se' => '/(?<!\d)[1-9]\d* falha/' ) );
 			},
 		),
 		array(
@@ -133,9 +145,21 @@ function ibdmar_pos_deploy_migracoes() {
 		),
 		array(
 			'id'        => 'base-campos-traducoes',
-			'descricao' => 'Traduções antigas passam a acompanhar o original nos campos que não são texto',
+			'descricao' => 'Traduções antigas passam a acompanhar o original nos campos que não são texto (só os que já são iguais ao original)',
 			'callback'  => function ( $executar ) {
-				return ibdmar_pos_deploy_rodar_comando( 'ibdmar traducao registrar-base-campos', $executar );
+				// (2026-10-27, revisão) Com --so-iguais: a referência só é
+				// gravada nos campos em que a tradução já tem o mesmo valor do
+				// original, e nada é copiado. Sem a flag, o comando copiava o
+				// original por cima de tudo, inclusive do que foi escolhido à
+				// mão para um idioma (o PDF ou a capa da edição em inglês, o
+				// link do formulário em inglês), sem ninguém conferir antes. Os
+				// campos diferentes ficam como estão e saem no log
+				// (linhas "registrar #ID ... diferente (fica como está):
+				// <campos>"), repetidos no fim para conferir. Se o mu-plugin no
+				// servidor ainda não tiver a flag, o WP-CLI recusa o comando
+				// (código 1) e a migração fica para o próximo deploy, em vez
+				// de rodar sem ela.
+				return ibdmar_pos_deploy_rodar_comando( 'ibdmar traducao registrar-base-campos --so-iguais', $executar, array( 'destacar' => '/diferente \(fica como está\):/' ) );
 			},
 		),
 		array(
@@ -310,12 +334,27 @@ function ibdmar_pos_deploy_log( $texto ) {
  * WP_CLI::error() seguinte viraria exceção. O catch abaixo desfaz as duas
  * coisas, para as migrações seguintes rodarem e aparecerem no log.
  *
- * @param string $comando  Comando sem o "wp" e sem --executar.
+ * (2026-10-27, revisão) Dois ajustes por comando, em $opcoes:
+ *  - 'adiar_se': expressão regular aplicada à saída inteira (stdout e
+ *    stderr). Se casar, a migração fica ADIADA (não registrada, sem fazer o
+ *    deploy falhar), com o resumo do comando. Para os comandos que avisam a
+ *    falha com WP_CLI::warning() e terminam com código 0 (corrigir-termos,
+ *    importar-miniaturas): sem isso, um termo ou miniatura que falhou pela
+ *    cota da MyMemory ou pela rede ficava registrado como feito e nunca mais
+ *    era tentado.
+ *  - 'destacar': expressão regular; as linhas da saída que casam são
+ *    repetidas no fim, sob um título, e contadas no resumo, para não se
+ *    perderem no meio do log do deploy.
+ *
+ * @param string $comando  Comando sem o "wp" e sem --executar (pode ter
+ *                         outras flags).
  * @param bool   $executar Acrescenta --executar.
- * @return string Resumo (última linha da saída).
+ * @param array  $opcoes   'adiar_se' e 'destacar', ver acima.
+ * @return string|array Resumo (última linha da saída), ou ['adiar' => true,
+ *                      'resumo' => ...].
  * @throws RuntimeException Quando o comando falha.
  */
-function ibdmar_pos_deploy_rodar_comando( $comando, $executar ) {
+function ibdmar_pos_deploy_rodar_comando( $comando, $executar, $opcoes = array() ) {
 	$linha  = $comando . ( $executar ? ' --executar' : '' );
 	$logger = WP_CLI::get_logger();
 
@@ -363,8 +402,32 @@ function ibdmar_pos_deploy_rodar_comando( $comando, $executar ) {
 
 	$linhas = array_values( array_filter( array_map( 'trim', explode( "\n", (string) $retorno->stdout ) ) ) );
 	$ultima = $linhas ? end( $linhas ) : 'sem saída';
+	$resumo = preg_replace( '/^(Success|Warning):\s*/', '', $ultima );
 
-	return preg_replace( '/^Success:\s*/', '', $ultima );
+	if ( ! empty( $opcoes['destacar'] ) ) {
+		$destaques = preg_grep( $opcoes['destacar'], $linhas );
+		if ( $destaques ) {
+			ibdmar_pos_deploy_log( sprintf( '%d linha(s) para conferir à mão:', count( $destaques ) ) );
+			foreach ( $destaques as $destaque ) {
+				ibdmar_pos_deploy_log( '  ! ' . $destaque );
+			}
+			$resumo .= sprintf( ' [%d linha(s) para conferir à mão no log]', count( $destaques ) );
+		}
+	}
+
+	if ( ! empty( $opcoes['adiar_se'] ) && preg_match( $opcoes['adiar_se'], $retorno->stdout . "\n" . $retorno->stderr ) ) {
+		$avisos = array_values( array_filter( array_map( 'trim', explode( "\n", (string) $retorno->stderr ) ) ) );
+		return array(
+			'adiar'  => true,
+			'resumo' => sprintf(
+				'`wp %s` avisou falha (%s); o que deu certo fica, e o resto é tentado no próximo deploy.',
+				$linha,
+				rtrim( $avisos ? preg_replace( '/^Warning:\s*/', '', end( $avisos ) ) : $resumo, '.' )
+			),
+		);
+	}
+
+	return $resumo;
 }
 
 /**
@@ -873,25 +936,37 @@ function ibdmar_pos_deploy_paginas_senha( $executar ) {
  * '*' vale para os três idiomas: o nome do instituto em inglês aparece
  * citado também em textos em espanhol e francês.
  *
- * Em francês, "loi" é feminino e "droit" masculino: trocar só a expressão
- * deixaria "sur la droit de la mer" e "de la droit de la mer". Por isso as
- * formas com artigo vêm antes ("la loi" → "le droit", "de la loi" → "du
- * droit", "à la loi" → "au droit"); o strtr() tenta sempre a chave mais
- * longa primeiro, e a troca sem artigo só pega o que sobrar.
+ * Só palavra inteira (2026-10-27, revisão): a troca não pega o trecho no
+ * meio de outra palavra — sem isso, "L'emploi de la mer territoriale" virava
+ * "L'empdroit de la mer territoriale", e "hypothèse et de thèse" entrava na
+ * troca de "thèse et de thèse". Ver ibdmar_pos_deploy_trocar().
+ *
+ * 'fr-loi' fica à parte e só vale com a condição de
+ * ibdmar_pos_deploy_loi_permitida(): "loi de la mer" é a tradução errada de
+ * "direito do mar", mas também a certa de "Lei do Mar" (o PL 6.969/2013) e
+ * de "projeto de lei do mar". Em francês, "loi" é feminino e "droit"
+ * masculino: trocar só a expressão deixaria "sur la droit de la mer" e "de
+ * la droit de la mer". Por isso as formas com artigo vêm antes ("la loi" →
+ * "le droit", "de la loi" → "du droit", "à la loi" → "au droit"); a chave
+ * mais longa é tentada primeiro, e a troca sem artigo só pega o que sobrar.
  *
  * @return array<string, array<string, string>>
  */
 function ibdmar_pos_deploy_correcoes_trocas() {
 	return array(
-		'*'  => array(
+		'*'      => array(
 			'Brazilian Institute of Sea Law'            => 'Brazilian Institute for the Law of the Sea',
 			'Brazilian Institute of the Law of the Sea' => 'Brazilian Institute for the Law of the Sea',
 		),
-		'es' => array(
+		'es'     => array(
 			'Tesis y Tesis' => 'Tesis y Disertación',
 			'tesis y tesis' => 'tesis y disertación',
 		),
-		'fr' => array(
+		'fr'     => array(
+			'thèse et de thèse' => 'thèse et de mémoire',
+			'Thèse et de thèse' => 'Thèse et de mémoire',
+		),
+		'fr-loi' => array(
 			'de la loi de la mer' => 'du droit de la mer',
 			'De la loi de la mer' => 'Du droit de la mer',
 			'de la Loi de la mer' => 'du Droit de la mer',
@@ -904,26 +979,53 @@ function ibdmar_pos_deploy_correcoes_trocas() {
 			'La Loi de la mer'    => 'Le Droit de la mer',
 			'loi de la mer'       => 'droit de la mer',
 			'Loi de la mer'       => 'Droit de la mer',
-			'thèse et de thèse'   => 'thèse et de mémoire',
-			'Thèse et de thèse'   => 'Thèse et de mémoire',
 		),
 	);
 }
 
 /**
- * Aplica as trocas como o strtr() (da esquerda para a direita, a chave mais
- * longa primeiro em cada posição, sem trocar de novo o que já foi trocado) e
- * conta quantas vezes cada uma entrou, para o log: com chaves que se
- * sobrepõem ("la loi de la mer" e "loi de la mer"), contar cada chave no
- * texto original contaria a mesma ocorrência duas vezes.
+ * Se as trocas de 'fr-loi' valem para um campo, pelo campo correspondente do
+ * original em português: ele tem de falar em "direito do mar" (o que a
+ * máquina traduziu errado como "loi de la mer") e não pode falar em "lei do
+ * mar", "projeto de lei" nem "PL" (aí "loi" pode ser a tradução certa).
+ * Comparado sem HTML e com os espaços (inclusive o &nbsp;) normalizados.
  *
- * Sem o modificador /u de propósito: as chaves são texto literal, e um
- * byte UTF-8 inválido no conteúdo faria o preg_* com /u devolver null.
+ * @param string $texto_pt Campo do original.
+ * @return string '' quando vale; senão, o motivo (para o log).
+ */
+function ibdmar_pos_deploy_loi_permitida( $texto_pt ) {
+	$texto = html_entity_decode( wp_strip_all_tags( (string) $texto_pt ), ENT_QUOTES, 'UTF-8' );
+	$limpo = preg_replace( '/[\s\x{00A0}]+/u', ' ', $texto );
+	$texto = null === $limpo ? $texto : $limpo;
+
+	if ( '' === trim( $texto ) ) {
+		return 'o campo do original em português está vazio';
+	}
+	if ( false === stripos( $texto, 'direito do mar' ) ) {
+		return 'o original em português não fala em "direito do mar"';
+	}
+	if ( preg_match( '/lei do mar|projeto de lei|\bPL\b/i', $texto ) ) {
+		return 'o original em português fala em lei do mar, projeto de lei ou PL';
+	}
+	return '';
+}
+
+/**
+ * Aplica as trocas como o strtr() (da esquerda para a direita, a chave mais
+ * longa primeiro em cada posição, sem trocar de novo o que já foi trocado),
+ * só em palavra inteira, e conta quantas vezes cada uma entrou, para o log:
+ * com chaves que se sobrepõem ("la loi de la mer" e "loi de la mer"), contar
+ * cada chave no texto original contaria a mesma ocorrência duas vezes.
+ *
+ * "Palavra inteira": antes e depois do trecho não pode haver letra nem
+ * número em nenhuma língua (\p{L}, \p{N}, com o modificador /u). Texto com
+ * byte UTF-8 inválido não passa pelo /u: a função devolve null, e quem chama
+ * deixa o campo como está e avisa no log.
  *
  * @param string $texto    Texto.
  * @param array  $trocas   De => para.
  * @param array  $contagem Saída: de => vezes.
- * @return string
+ * @return string|null Texto trocado, ou null se o texto não é UTF-8 válido.
  */
 function ibdmar_pos_deploy_trocar( $texto, $trocas, &$contagem ) {
 	if ( '' === $texto || ! $trocas ) {
@@ -936,7 +1038,7 @@ function ibdmar_pos_deploy_trocar( $texto, $trocas, &$contagem ) {
 			return strlen( $b ) - strlen( $a );
 		}
 	);
-	$regex = '/' . implode(
+	$regex = '/(?<![\p{L}\p{N}])(?:' . implode(
 		'|',
 		array_map(
 			function ( $chave ) {
@@ -944,7 +1046,7 @@ function ibdmar_pos_deploy_trocar( $texto, $trocas, &$contagem ) {
 			},
 			$chaves
 		)
-	) . '/';
+	) . ')(?![\p{L}\p{N}])/u';
 
 	$novo = preg_replace_callback(
 		$regex,
@@ -955,7 +1057,7 @@ function ibdmar_pos_deploy_trocar( $texto, $trocas, &$contagem ) {
 		$texto
 	);
 
-	return null === $novo ? $texto : $novo;
+	return $novo;
 }
 
 /**
@@ -980,6 +1082,11 @@ const IBDMAR_POS_DEPLOY_MARCA_MYMEMORY = '#<x id="\d+"\s*/>|</?g id="\d+">#';
  *    máquina gerou: a correção não conta como edição de uma pessoa, e a
  *    tradução continua acompanhando o original. Campo que uma pessoa já
  *    tinha editado continua contando como editado.
+ *    (2026-10-27, revisão) Só palavra inteira, e as trocas de "loi de la
+ *    mer" só quando o campo correspondente do original diz "direito do mar"
+ *    (ver ibdmar_pos_deploy_loi_permitida()). O campo em que uma troca foi
+ *    pulada sai no fim do log, para conferir à mão, e o texto dele não vira
+ *    referência da tradução automática, mesmo que outra troca tenha entrado.
  * 2. Traduções com marca da MyMemory no título ou no texto, e a /fr/ da
  *    newsletter 01 se tiver ficado com o título em inglês (igual ao da /en/),
  *    são marcadas para o retry diário traduzir título e texto de novo
@@ -1019,9 +1126,10 @@ function ibdmar_pos_deploy_correcoes_traducoes( $executar ) {
 		)
 	);
 
-	$erros       = array();
-	$corrigidos  = 0;
+	$erros          = array();
+	$corrigidos     = 0;
 	$ressincronizar = array();
+	$para_conferir  = array();
 
 	foreach ( $ids as $id ) {
 		$idioma = (string) pll_get_post_language( $id );
@@ -1030,6 +1138,7 @@ function ibdmar_pos_deploy_correcoes_traducoes( $executar ) {
 		}
 		$post  = get_post( $id );
 		$lista = array_merge( $trocas['*'], isset( $trocas[ $idioma ] ) ? $trocas[ $idioma ] : array() );
+		$loi   = ( 'fr' === $idioma ) ? $trocas['fr-loi'] : array();
 
 		$antes = array(
 			'post_title'   => (string) $post->post_title,
@@ -1043,15 +1152,43 @@ function ibdmar_pos_deploy_correcoes_traducoes( $executar ) {
 
 		$novos    = array();
 		$detalhes = array();
+		$pulados  = array(); // Campos com 'fr-loi' pulado: ficam sem referência nova.
 		foreach ( $antes as $campo => $valor ) {
+			$lista_campo = $lista;
+
+			// 'fr-loi' só com o aval do campo correspondente do original.
+			$achados_loi = array();
+			if ( $loi && null !== ibdmar_pos_deploy_trocar( $valor, $loi, $achados_loi ) && $achados_loi ) {
+				$motivo = ibdmar_pos_deploy_loi_permitida( ibdmar_pos_deploy_campo_original( $id, $campo ) );
+				if ( '' === $motivo ) {
+					$lista_campo = array_merge( $lista, $loi );
+				} else {
+					$pulados[ $campo ] = true;
+					$para_conferir[]   = sprintf(
+						'#%d %s "%s", %s: "%s" ×%d não trocado — %s. Conferir à mão.',
+						$id,
+						$idioma,
+						ibdmar_pos_deploy_titulo( $post ),
+						$rotulos[ $campo ],
+						implode( '", "', array_keys( $achados_loi ) ),
+						array_sum( $achados_loi ),
+						$motivo
+					);
+				}
+			}
+
 			$vezes = array();
-			$novo  = ibdmar_pos_deploy_trocar( $valor, $lista, $vezes );
+			$novo  = ibdmar_pos_deploy_trocar( $valor, $lista_campo, $vezes );
+			if ( null === $novo ) {
+				$para_conferir[] = sprintf( '#%d %s, %s: texto com UTF-8 inválido, nenhuma troca feita. Conferir à mão.', $id, $idioma, $rotulos[ $campo ] );
+				continue;
+			}
 			if ( $novo === $valor ) {
 				continue;
 			}
 			$novos[ $campo ] = $novo;
 			foreach ( $vezes as $de => $quantas ) {
-				$detalhes[] = sprintf( '%s: "%s" → "%s" ×%d', $rotulos[ $campo ], $de, $lista[ $de ], $quantas );
+				$detalhes[] = sprintf( '%s: "%s" → "%s" ×%d', $rotulos[ $campo ], $de, $lista_campo[ $de ], $quantas );
 			}
 		}
 
@@ -1059,7 +1196,7 @@ function ibdmar_pos_deploy_correcoes_traducoes( $executar ) {
 			$corrigidos++;
 			ibdmar_pos_deploy_log( sprintf( '%s#%d %s "%s" — %s', $verbo, $id, $idioma, ibdmar_pos_deploy_titulo( $post ), implode( '; ', $detalhes ) ) );
 			if ( $executar ) {
-				$erro = ibdmar_pos_deploy_gravar_correcao( $post, $antes, $novos );
+				$erro = ibdmar_pos_deploy_gravar_correcao( $post, $antes, $novos, array_keys( $pulados ) );
 				if ( $erro ) {
 					$erros[] = sprintf( '#%d: %s', $id, $erro );
 				}
@@ -1129,16 +1266,24 @@ function ibdmar_pos_deploy_correcoes_traducoes( $executar ) {
 		}
 	}
 
+	if ( $para_conferir ) {
+		ibdmar_pos_deploy_log( sprintf( '%d campo(s) para conferir à mão:', count( $para_conferir ) ) );
+		foreach ( $para_conferir as $linha ) {
+			ibdmar_pos_deploy_log( '  ! ' . $linha );
+		}
+	}
+
 	foreach ( $erros as $erro ) {
 		WP_CLI::warning( $erro );
 	}
 
 	$resumo = sprintf(
-		'%d tradução(ões) %s, %d %s para traduzir de novo',
+		'%d tradução(ões) %s, %d %s para traduzir de novo, %d campo(s) para conferir à mão',
 		$corrigidos,
 		$executar ? 'corrigida(s)' : 'a corrigir',
 		$executar ? $marcados : count( $ressincronizar ),
-		$executar ? 'marcada(s)' : 'a marcar'
+		$executar ? 'marcada(s)' : 'a marcar',
+		count( $para_conferir )
 	);
 
 	if ( $erros ) {
@@ -1161,12 +1306,15 @@ function ibdmar_pos_deploy_correcoes_traducoes( $executar ) {
 /**
  * Grava as trocas de uma tradução. Devolve '' ou a mensagem de erro.
  *
- * @param WP_Post $post  Tradução.
- * @param array   $antes Valores de antes, por campo.
- * @param array   $novos Valores corrigidos, por campo.
+ * @param WP_Post  $post     Tradução.
+ * @param array    $antes    Valores de antes, por campo.
+ * @param array    $novos    Valores corrigidos, por campo.
+ * @param string[] $sem_base Campos em que alguma troca foi pulada (ficam
+ *                           para conferir à mão): o texto gravado não vira
+ *                           a referência da tradução automática.
  * @return string
  */
-function ibdmar_pos_deploy_gravar_correcao( $post, $antes, $novos ) {
+function ibdmar_pos_deploy_gravar_correcao( $post, $antes, $novos, $sem_base = array() ) {
 	$dados = array_intersect_key( $novos, array_flip( array( 'post_title', 'post_content', 'post_excerpt' ) ) );
 
 	if ( $dados ) {
@@ -1196,7 +1344,7 @@ function ibdmar_pos_deploy_gravar_correcao( $post, $antes, $novos ) {
 		update_post_meta( $post->ID, 'resumo', wp_slash( $novos['acf:resumo'] ) );
 	}
 
-	ibdmar_pos_deploy_atualizar_base( $post->ID, $antes, array_keys( $novos ) );
+	ibdmar_pos_deploy_atualizar_base( $post->ID, $antes, array_diff( array_keys( $novos ), $sem_base ) );
 
 	return '';
 }
@@ -1236,6 +1384,27 @@ function ibdmar_pos_deploy_atualizar_base( $traducao_id, $antes, $campos ) {
 }
 
 /**
+ * Valor de um campo (post_title, post_content, post_excerpt, acf:resumo) no
+ * original em português de uma tradução; '' sem original.
+ *
+ * @param int    $traducao_id Tradução.
+ * @param string $campo       Campo.
+ * @return string
+ */
+function ibdmar_pos_deploy_campo_original( $traducao_id, $campo ) {
+	$pt          = function_exists( 'pll_default_language' ) ? (string) pll_default_language() : 'pt';
+	$original_id = (int) pll_get_post( $traducao_id, $pt );
+	if ( ! $original_id || $original_id === (int) $traducao_id ) {
+		return '';
+	}
+	if ( 'acf:resumo' === $campo ) {
+		$valor = get_post_meta( $original_id, 'resumo', true );
+		return is_string( $valor ) ? $valor : '';
+	}
+	return (string) get_post_field( $campo, $original_id, 'raw' );
+}
+
+/**
  * Título curto para as linhas do log.
  *
  * @param WP_Post $post Post.
@@ -1267,7 +1436,8 @@ function ibdmar_pos_deploy_titulo( $post ) {
  * regras junto; gravar só a opção deixaria o .htaccess desatualizado.
  *
  * @param bool $executar Grava (true) ou só mostra (false).
- * @return string Resumo.
+ * @return string|array Resumo, ou ['adiar' => true, 'resumo' => ...] sem
+ *                      .htaccess na raiz.
  * @throws RuntimeException Quando a ativação falha.
  */
 function ibdmar_pos_deploy_litespeed( $executar ) {
@@ -1283,6 +1453,19 @@ function ibdmar_pos_deploy_litespeed( $executar ) {
 
 	$partes = array();
 	if ( ! is_plugin_active( $arquivo ) ) {
+		// (2026-10-27, revisão) Só com um .htaccess na raiz deste WordPress.
+		// Versões antigas do plugin procuravam o .htaccess pastas acima
+		// quando não achavam um na raiz, e o homolog mora dentro da pasta do
+		// site em produção (Drupal): a ativação poderia gravar as regras de
+		// cache no .htaccess do site principal.
+		$htaccess = ABSPATH . '.htaccess';
+		if ( ! file_exists( $htaccess ) ) {
+			ibdmar_pos_deploy_log( sprintf( 'LiteSpeed Cache %s instalado e inativo, mas não há %s: não ativa (o plugin poderia gravar no .htaccess de uma pasta acima).', $versao, $htaccess ) );
+			return array(
+				'adiar'  => true,
+				'resumo' => sprintf( 'sem %s, o LiteSpeed Cache não foi ativado; crie o arquivo (Configurações → Links permanentes → Salvar o cria) e o próximo deploy ativa.', $htaccess ),
+			);
+		}
 		ibdmar_pos_deploy_log( sprintf( '%sLiteSpeed Cache %s instalado e inativo: ativa.', $executar ? '' : 'simulação: ', $versao ) );
 		if ( ! $executar ) {
 			return sprintf( 'ativaria o LiteSpeed Cache %s', $versao );
@@ -1379,13 +1562,21 @@ function ibdmar_pos_deploy_capas_tamanhos( $executar ) {
 		}
 
 		ibdmar_pos_deploy_log( sprintf( '%s#%d %s (%dx%d): gera os tamanhos que faltam.', $verbo, $anexo_id, wp_basename( (string) ( $meta['file'] ?? '' ) ), (int) $meta['width'], (int) $meta['height'] ) );
-		$conta['gerados']++;
 		if ( ! $executar ) {
+			$conta['gerados']++;
 			continue;
 		}
 		$resultado = wp_update_image_subsizes( $anexo_id );
 		if ( is_wp_error( $resultado ) ) {
 			$erros[] = sprintf( '#%d: %s', $anexo_id, $resultado->get_error_message() );
+		} elseif ( empty( $resultado['sizes'][ $tamanho ] ) ) {
+			// (2026-10-27, revisão) Sem editor de imagem (GD/Imagick) que
+			// abra o arquivo, ou com o original sumido do disco, a função
+			// devolve os metadados de antes em vez de um erro. Só conta como
+			// feito com o tamanho de fato nos metadados.
+			$erros[] = sprintf( '#%d: o tamanho %s não foi gerado (o original está no disco? o servidor abre esse formato?)', $anexo_id, $tamanho );
+		} else {
+			$conta['gerados']++;
 		}
 	}
 

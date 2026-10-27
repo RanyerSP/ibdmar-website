@@ -51,5 +51,6 @@ require IBDMAR_THEME_DIR . '/inc/admin-associados.php';
 require IBDMAR_THEME_DIR . '/inc/admin-mensagens.php';
 require IBDMAR_THEME_DIR . '/inc/admin-institucional.php';
 // (2026-10-27) Migrações de uma vez só que o deploy roda sozinho
-// (`wp ibdmar pos-deploy --executar`); fora do WP-CLI o arquivo não carrega nada.
+// (`wp ibdmar pos-deploy --executar`); fora do WP-CLI as funções ficam declaradas,
+// mas o comando não é registrado e nenhum gancho é posto.
 require IBDMAR_THEME_DIR . '/inc/pos-deploy.php';
