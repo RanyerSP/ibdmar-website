@@ -2529,6 +2529,9 @@ function ibdmar_drupal_ler_noticia(array $resposta, $nid)
  *       e-mail institucional (um define() no wp-config.php tem prioridade).
  *   define('IBDMAR_TRADUCAO_DESATIVADA', true); // desliga a pipeline
  *       inteira sem precisar mexer em código.
+ *   (2026-10-27) Filtro ibdmar_traducao_glossario — nomes com tradução
+ *       fixa por idioma, ou que ficam como estão (ver
+ *       ibdmar_traducao_glossario()).
  *
  * A tradução roda de forma assíncrona via WP-Cron, não no próprio request de
  * publicar: com o chunking de 500 chars, traduzir um post_content longo pra
@@ -3068,8 +3071,10 @@ function ibdmar_executar_traducao_agendada($post_id)
  */
 function ibdmar_criar_traducao_post($post_original, $idioma_destino, $grupo = [])
 {
-    $titulo_traduzido = ibdmar_traduzir_texto($post_original->post_title, $idioma_destino);
-    $conteudo_traduzido = ibdmar_traduzir_texto($post_original->post_content, $idioma_destino);
+    $titulo_parcial = false;
+    $conteudo_parcial = false;
+    $titulo_traduzido = ibdmar_traduzir_texto($post_original->post_title, $idioma_destino, $titulo_parcial);
+    $conteudo_traduzido = ibdmar_traduzir_texto($post_original->post_content, $idioma_destino, $conteudo_parcial);
 
     // A marca de pendência é cuidada por quem chama
     // (ibdmar_executar_traducao_agendada()), que vê todos os idiomas juntos.
@@ -3143,8 +3148,11 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino, $grupo = []
 
     // (2026-10-21) O que não deu para traduzir nesta rodada, para o log
     // registrar "parcial" em vez de "sucesso" (antes a falha era silenciosa).
+    // (2026-10-27) Título e texto com algum trecho que ficou em português
+    // (resposta estragada, ver ibdmar_traduzir_texto()) entram como os
+    // campos ACF que falharam: a atualização os refaz no retry diário.
     $termos_falhos = [];
-    $campos_falhos = [];
+    $campos_falhos = array_keys(array_filter(['post_title' => $titulo_parcial, 'post_content' => $conteudo_parcial]));
 
     foreach (get_object_taxonomies($post_original->post_type) as $taxonomia) {
         if (!function_exists('pll_is_translated_taxonomy') || !pll_is_translated_taxonomy($taxonomia)) {
@@ -3173,10 +3181,13 @@ function ibdmar_criar_traducao_post($post_original, $idioma_destino, $grupo = []
         // HTML do player no lugar do link.
         foreach ((get_fields($post_original->ID, false) ?: []) as $nome_campo => $valor) {
             if (in_array($nome_campo, $campos_traduziveis, true) && is_string($valor) && $valor !== '') {
-                $valor_traduzido = ibdmar_traduzir_texto($valor, $idioma_destino);
-                if (null === $valor_traduzido) {
+                $campo_parcial = false;
+                $valor_traduzido = ibdmar_traduzir_texto($valor, $idioma_destino, $campo_parcial);
+                if (null === $valor_traduzido || $campo_parcial) {
                     // Fica o português por enquanto (melhor que o campo
                     // vazio na página), marcado para a atualização refazer.
+                    // (2026-10-27) Com tradução parcial, fica o que foi
+                    // traduzido, com o trecho estragado em português.
                     $campos_falhos[] = 'acf:' . $nome_campo;
                 }
                 update_field($nome_campo, $valor_traduzido ?? $valor, $novo_post_id);
@@ -3382,8 +3393,13 @@ function ibdmar_termo_no_idioma($termo_original, $taxonomia, $idioma_destino)
         return $termo_id_destino;
     }
 
-    $nome_traduzido = ibdmar_traduzir_texto($termo_original->name, $idioma_destino);
-    if ($nome_traduzido === null) {
+    // (2026-10-27) Nome que voltou estragado e ficou em português conta como
+    // falha: o termo criado aqui é reaproveitado para sempre, e um termo em
+    // inglês com nome em português não seria corrigido por ninguém. Sem
+    // termo, o Log de Tradução manda conferir à mão.
+    $nome_parcial = false;
+    $nome_traduzido = ibdmar_traduzir_texto($termo_original->name, $idioma_destino, $nome_parcial);
+    if ($nome_traduzido === null || $nome_parcial) {
         return null;
     }
 
@@ -3700,6 +3716,7 @@ function ibdmar_sincronizar_traducoes_com_trava($post)
     $grupo = pll_get_post_translations($post_id);
     $originais = ibdmar_traducao_campos_texto($post_id);
     $falhou = false;
+    $incompleta = false;
 
     foreach (IBDMAR_TRANSLATE_TARGET_LANGS as $idioma) {
         $traducao_id = (int) ($grupo[$idioma] ?? 0);
@@ -3715,6 +3732,7 @@ function ibdmar_sincronizar_traducoes_com_trava($post)
         $atuais = ibdmar_traducao_campos_texto($traducao_id);
         $novos = [];
         $preservados = [];
+        $parciais = [];
 
         foreach ($originais as $campo => $valor) {
             $hash_origem = md5($valor);
@@ -3750,12 +3768,19 @@ function ibdmar_sincronizar_traducoes_com_trava($post)
                 continue;
             }
 
-            $traduzido = '' === trim($valor) ? $valor : ibdmar_traduzir_texto($valor, $idioma);
+            $parcial = false;
+            $traduzido = '' === trim($valor) ? $valor : ibdmar_traduzir_texto($valor, $idioma, $parcial);
             if (null === $traduzido) {
                 $falhou = true;
                 continue;
             }
             $novos[$campo] = $traduzido;
+            // (2026-10-27) Gravado com o trecho estragado em português, mas
+            // com a referência de campo que falhou (ver
+            // ibdmar_traducao_gravar_base()), para a próxima rodada refazer.
+            if ($parcial) {
+                $parciais[] = $campo;
+            }
         }
 
         if ($novos) {
@@ -3782,12 +3807,22 @@ function ibdmar_sincronizar_traducoes_com_trava($post)
         // marca "avisado" junto com a referência antiga.
         update_post_meta($traducao_id, '_ibdmar_trad_base', $base);
         if ($novos) {
-            ibdmar_traducao_gravar_base($post_id, $traducao_id, array_keys($novos));
+            ibdmar_traducao_gravar_base($post_id, $traducao_id, array_keys($novos), $parciais);
             ibdmar_registrar_log_traducao(
                 $post,
                 $idioma,
                 'atualizada',
                 sprintf(__('O original mudou: %s.', 'ibdmar'), implode(', ', array_map('ibdmar_traducao_rotulo_campo', array_keys($novos)))),
+                $traducao_id
+            );
+        }
+        if ($parciais) {
+            $incompleta = true;
+            ibdmar_registrar_log_traducao(
+                $post,
+                $idioma,
+                'parcial',
+                sprintf(__('Parte do texto ficou em português (%s): a tradução automática devolveu o trecho estragado. O retry diário tenta de novo.', 'ibdmar'), implode(', ', array_map('ibdmar_traducao_rotulo_campo', $parciais))),
                 $traducao_id
             );
         }
@@ -3802,9 +3837,15 @@ function ibdmar_sincronizar_traducoes_com_trava($post)
         }
     }
 
-    if ($falhou) {
-        error_log("IBDMar: atualização das traduções do post {$post_id} incompleta; o retry diário tenta de novo.");
-        ibdmar_registrar_log_traducao($post, implode(', ', IBDMAR_TRANSLATE_TARGET_LANGS), 'falha', __('Atualização da tradução incompleta (MyMemory sem resposta ou sem cota). O retry diário tenta de novo.', 'ibdmar'));
+    // (2026-10-27) Campo gravado com trecho em português ($incompleta) fica
+    // na fila e conta rodada como a falha da API: se a MyMemory devolver
+    // sempre o mesmo trecho estragado, o retry desiste no limite de
+    // tentativas, em vez de tentar todo dia para sempre.
+    if ($falhou || $incompleta) {
+        if ($falhou) {
+            error_log("IBDMar: atualização das traduções do post {$post_id} incompleta; o retry diário tenta de novo.");
+            ibdmar_registrar_log_traducao($post, implode(', ', IBDMAR_TRANSLATE_TARGET_LANGS), 'falha', __('Atualização da tradução incompleta (MyMemory sem resposta ou sem cota). O retry diário tenta de novo.', 'ibdmar'));
+        }
         update_post_meta($post_id, '_ibdmar_sincronizacao_pendente', 1);
 
         // (2026-10-21) Rodadas com falha contadas como na criação: no limite,
@@ -3821,6 +3862,120 @@ function ibdmar_sincronizar_traducoes_com_trava($post)
         delete_post_meta($post_id, '_ibdmar_sincronizacao_pendente');
         delete_post_meta($post_id, '_ibdmar_sincronizacao_tentativas');
     }
+}
+
+/**
+ * (2026-10-27) Pede que os campos $campos da tradução $traducao_id sejam
+ * traduzidos de novo a partir do original em português, na próxima rodada
+ * da atualização das traduções: o retry diário
+ * (ibdmar_evento_retry_traducoes_pendentes, que chama
+ * ibdmar_sincronizar_traducoes() para cada original marcado), ou antes, se
+ * alguém salvar o original. Existe para o tema oferecer "traduzir de novo"
+ * numa tradução automática que saiu errada (um nome traduzido antes do
+ * glossário, uma tag <x id="1"/> que vazou da MyMemory) sem apagar a
+ * tradução nem mexer nos outros campos. Não chama a MyMemory aqui.
+ *
+ * Usa a mesma marca de quando a tradução de um campo falha (ver
+ * ibdmar_traducao_gravar_base()): referência com 'origem' vazia, que nunca
+ * bate com o original, e 'gerado' igual ao que está gravado agora. A
+ * atualização vê o campo como "o original mudou" e "ninguém editou" e o
+ * traduz de novo, por cima do que estiver nele, inclusive de uma correção
+ * feita à mão nesse campo (é o que foi pedido). O original entra na fila
+ * (_ibdmar_sincronizacao_pendente) com as rodadas com falha zeradas
+ * (_ibdmar_sincronizacao_tentativas), como ao salvar o original.
+ *
+ * Os outros campos seguem a regra de sempre da atualização: o que uma
+ * pessoa editou fica. Numa tradução que nunca teve referência (feita à mão,
+ * ou automática de antes de 2026-10-09), só os campos pedidos passam a ser
+ * acompanhados; os outros recebem a marca "avisado" da versão atual do
+ * original, a mesma que a atualização dá a um campo sem referência, e ficam
+ * como estão nesta rodada, mesmo vazios.
+ *
+ * Com a pipeline desligada (IBDMAR_TRADUCAO_DESATIVADA) a marca fica
+ * esperando; com o original em rascunho, a fila só o pega depois de
+ * publicado.
+ *
+ * @param int      $traducao_id ID da TRADUÇÃO (post em en, es ou fr ligado
+ *                              pelo Polylang a um original em português),
+ *                              não do original.
+ * @param string[] $campos      Nomes como a referência (_ibdmar_trad_base)
+ *                              os guarda: 'post_title', 'post_content' e
+ *                              'acf:<nome>' para os campos ACF de
+ *                              ibdmar_campos_acf_traduziveis() ('resumo'
+ *                              sozinho vale como 'acf:resumo'). Campo que a
+ *                              tradução automática não traduz é ignorado,
+ *                              como 'post_excerpt'.
+ * @return bool true se ao menos um campo ficou marcado. false se o post não
+ *              é tradução de um original em português, se o original está
+ *              fora da tradução automática
+ *              (ibdmar_traducao_motivo_exclusao()), se nenhum campo vale, ou
+ *              se outra rodada está traduzindo esse original agora (dá para
+ *              tentar de novo em alguns minutos).
+ */
+function ibdmar_traducao_forcar_ressincronizar($traducao_id, array $campos = ['post_title', 'post_content'])
+{
+    $traducao_id = (int) $traducao_id;
+
+    if (!$traducao_id || !get_post($traducao_id) || !function_exists('pll_get_post_language') || !function_exists('pll_get_post_translations')) {
+        return false;
+    }
+
+    $grupo = pll_get_post_translations($traducao_id);
+    $original_id = (int) ($grupo[IBDMAR_TRANSLATE_SOURCE_LANG] ?? 0);
+    $original = $original_id ? get_post($original_id) : null;
+    if (
+        !in_array(pll_get_post_language($traducao_id), IBDMAR_TRANSLATE_TARGET_LANGS, true)
+        || !$original
+        || $original_id === $traducao_id
+        || '' !== ibdmar_traducao_motivo_exclusao($original)
+    ) {
+        return false;
+    }
+
+    $originais = ibdmar_traducao_campos_texto($original_id);
+    $marcar = [];
+    foreach ($campos as $campo) {
+        $campo = (string) $campo;
+        if (0 !== strpos($campo, 'post_') && 0 !== strpos($campo, 'acf:')) {
+            $campo = 'acf:' . $campo;
+        }
+        if (array_key_exists($campo, $originais) && !in_array($campo, $marcar, true)) {
+            $marcar[] = $campo;
+        }
+    }
+    if (!$marcar) {
+        return false;
+    }
+
+    // Mesma trava da criação e da atualização (ver ibdmar_traducao_travar()):
+    // uma atualização em andamento leu a referência no começo e a grava de
+    // volta no fim, por cima desta marca, e ainda tiraria o original da fila.
+    $trava = ibdmar_traducao_travar($original_id);
+    if (!$trava) {
+        error_log("IBDMar: pedido para traduzir de novo a tradução {$traducao_id} recusado: o original {$original_id} está sendo traduzido agora em outra rodada.");
+        return false;
+    }
+
+    try {
+        $base = get_post_meta($traducao_id, '_ibdmar_trad_base', true);
+        if (!is_array($base)) {
+            $base = [];
+            foreach ($originais as $campo => $valor) {
+                if (!in_array($campo, $marcar, true)) {
+                    $base[$campo] = ['avisado' => md5($valor)];
+                }
+            }
+            update_post_meta($traducao_id, '_ibdmar_trad_base', $base);
+        }
+
+        ibdmar_traducao_gravar_base($original_id, $traducao_id, $marcar, $marcar);
+        update_post_meta($original_id, '_ibdmar_sincronizacao_pendente', 1);
+        delete_post_meta($original_id, '_ibdmar_sincronizacao_tentativas');
+    } finally {
+        ibdmar_traducao_destravar($original_id, $trava);
+    }
+
+    return true;
 }
 
 // ============================================================
@@ -5093,6 +5248,277 @@ function ibdmar_traduzir_texto_plano($texto, $idioma_destino, $idioma_origem)
 }
 
 /**
+ * (2026-10-27) Glossário da tradução automática: nomes que a MyMemory não
+ * pode traduzir do jeito dela. No site no ar saíram "Brazilian Institute of
+ * Sea Law" (Instituto Brasileiro de Direito do Mar), "loi de la mer"
+ * (Direito do Mar), "Tesis y Tesis" e "thèse et de thèse" (Tese e
+ * Dissertação). Cada termo daqui sai do texto antes de ir para a API, no
+ * lugar dele vai um marcador, como o das tags inline, e na volta entra a
+ * forma do idioma (ver ibdmar_traducao_glossario_proteger() e
+ * ibdmar_traduzir_trecho()).
+ *
+ * Formato: termo em português => ['en' => ..., 'es' => ..., 'fr' => ...],
+ * ou null para o termo ficar como está no texto (sigla, nome de marca): aí
+ * o marcador só impede a tradução de mexer nele. A busca não diferencia
+ * maiúsculas de minúsculas, e o termo do idioma entra exatamente como
+ * escrito aqui. Um idioma que falte num termo fica com a tradução
+ * automática daquele termo. O termo mais longo vale primeiro: "Instituto
+ * Brasileiro de Direito do Mar" não vira "Instituto Brasileiro de" + "Law
+ * of the Sea". Os nomes do podcast seguem os do tema (languages/*.po,
+ * "Podcast Ao Mar!").
+ *
+ * Duas opções no array do termo, ao lado dos idiomas:
+ *   'caixa_exata' => true — só pega o termo com as maiúsculas exatamente
+ *       como escritas aqui. Para nome de marca que também é expressão
+ *       comum: sem isso, "Vamos ao mar!" virava "Vamos To the Sea!", e o
+ *       "ufc" de uma frase qualquer virava marcador.
+ *   'manter' => true — fica como está, igual ao null; é a forma de pedir
+ *       'caixa_exata' para uma sigla ou marca.
+ * null e o array só com idiomas continuam valendo como antes (sem
+ * diferenciar maiúsculas).
+ *
+ * Só o texto que a pipeline traduz passa por aqui (nós de texto, alt e
+ * title, ver ibdmar_processar_elemento_traduzivel()): href, src, class e
+ * os comentários de bloco do Gutenberg nunca chegam a ser lidos.
+ *
+ * Filtro ibdmar_traducao_glossario, para acrescentar ou trocar termos sem
+ * mexer aqui.
+ */
+function ibdmar_traducao_glossario()
+{
+    $glossario = [
+        'Instituto Brasileiro de Direito do Mar' => [
+            'en' => 'Brazilian Institute for the Law of the Sea',
+            'es' => 'Instituto Brasileño de Derecho del Mar',
+            'fr' => 'Institut Brésilien du Droit de la Mer',
+        ],
+        'Tribunal Internacional do Direito do Mar' => [
+            'en' => 'International Tribunal for the Law of the Sea',
+            'es' => 'Tribunal Internacional del Derecho del Mar',
+            'fr' => 'Tribunal international du droit de la mer',
+        ],
+        'Prêmio IBDMAR de Tese e Dissertação' => [
+            'en' => 'IBDMAR Thesis and Dissertation Award',
+            'es' => 'Premio IBDMAR de Tesis y Disertación',
+            'fr' => 'Prix IBDMAR de Thèse et de Mémoire',
+        ],
+        'Tese e Dissertação' => [
+            'en' => 'Thesis and Dissertation',
+            'es' => 'Tesis y Disertación',
+            'fr' => 'Thèse et Mémoire',
+        ],
+        'Direito do Mar' => [
+            'en' => 'Law of the Sea',
+            'es' => 'Derecho del Mar',
+            'fr' => 'Droit de la mer',
+        ],
+        'Direito Marítimo' => [
+            'en' => 'Maritime Law',
+            'es' => 'Derecho Marítimo',
+            'fr' => 'Droit maritime',
+        ],
+        // Marcas e siglas: só com as maiúsculas exatas (ver 'caixa_exata').
+        'Ao Mar!' => [
+            'en' => 'To the Sea!',
+            'es' => '¡Al Mar!',
+            'fr' => 'En Mer !',
+            'caixa_exata' => true,
+        ],
+        'IBDMar à Proa' => ['manter' => true, 'caixa_exata' => true],
+        'IBDMAR à Proa' => ['manter' => true, 'caixa_exata' => true],
+        'IBDMAR' => ['manter' => true, 'caixa_exata' => true],
+        'IBDMar' => ['manter' => true, 'caixa_exata' => true],
+        'BILOS' => ['manter' => true, 'caixa_exata' => true],
+        'LACJLOS' => ['manter' => true, 'caixa_exata' => true],
+        'CEDIN' => ['manter' => true, 'caixa_exata' => true],
+        'Labomar' => ['manter' => true, 'caixa_exata' => true],
+        'UFC' => ['manter' => true, 'caixa_exata' => true],
+    ];
+
+    return (array) apply_filters('ibdmar_traducao_glossario', $glossario);
+}
+
+/**
+ * (2026-10-27) Troca cada termo do glossário que aparece em $texto por um
+ * marcador XPHXX<n>XX, numerado depois dos marcadores de tag inline que o
+ * texto já tem, e devolve o texto trocado. $termos sai com marcador => o
+ * que volta no lugar dele: o termo do idioma, ou o trecho exatamente como
+ * estava no texto, para os termos que ficam como estão ("IBDMar" continua
+ * "IBDMar", "IBDMAR" continua "IBDMAR"). O mesmo formato de marcador das
+ * tags, de propósito: a conferência na volta é uma só para os dois, e esse
+ * formato a MyMemory já mostrou que deixa passar.
+ *
+ * Só pega o termo inteiro: nem pedaço de palavra ("UFC" em "UFCE"), nem
+ * parte de endereço ou e-mail ("labomar.ufc.br", "contato@ibdmar.org"),
+ * que a tradução já deixa como estão e ficariam picados em marcadores. O
+ * espaço do termo vale qualquer espaço, inclusive o não separável (&nbsp;)
+ * que o editor costuma deixar. Os termos com 'caixa_exata' só valem com as
+ * maiúsculas do glossário ("Ao Mar!" sim, "ao mar!" não).
+ */
+function ibdmar_traducao_glossario_proteger($texto, $idioma_destino, &$termos = null)
+{
+    $termos = [];
+
+    // Espaço simples, a mesma normalização do trecho encontrado, para achar
+    // o termo de volta: com as maiúsculas como estão nos de 'caixa_exata',
+    // em minúsculas nos outros.
+    $espacos = function ($trecho) {
+        return trim(preg_replace('/[\s\x{00A0}]+/u', ' ', (string) $trecho));
+    };
+
+    $exatos = [];
+    $sem_caixa = [];
+    foreach (ibdmar_traducao_glossario() as $termo => $entrada) {
+        $termo = $espacos($termo);
+        if ('' === $termo) {
+            continue;
+        }
+        $opcoes = is_array($entrada) ? $entrada : [];
+        if (null === $entrada || !empty($opcoes['manter'])) {
+            $destino = null;
+        } elseif (isset($opcoes[$idioma_destino]) && '' !== (string) $opcoes[$idioma_destino]) {
+            $destino = (string) $opcoes[$idioma_destino];
+        } else {
+            continue; // sem o idioma: fica com a tradução automática.
+        }
+        if (!empty($opcoes['caixa_exata'])) {
+            $exatos[$termo] = $destino;
+        } else {
+            $sem_caixa[mb_strtolower($termo, 'UTF-8')] = $destino;
+        }
+    }
+    if ((!$exatos && !$sem_caixa) || '' === trim((string) $texto)) {
+        return $texto;
+    }
+
+    // Uma regex só, do mais longo para o mais curto entre os dois grupos;
+    // quem não diferencia maiúsculas vai dentro de (?i:...).
+    $alternativas = [];
+    $alternativa = function ($chave, $ignorar_caixa) use (&$alternativas) {
+        $chave = (string) $chave;
+        $regex = implode('[\s\x{00A0}]+', array_map(function ($palavra) {
+            return preg_quote($palavra, '/');
+        }, explode(' ', $chave)));
+        $alternativas[] = [mb_strlen($chave, 'UTF-8'), $ignorar_caixa ? '(?i:' . $regex . ')' : $regex];
+    };
+    foreach (array_keys($exatos) as $chave) {
+        $alternativa($chave, false);
+    }
+    foreach (array_keys($sem_caixa) as $chave) {
+        $alternativa($chave, true);
+    }
+    usort($alternativas, function ($a, $b) {
+        return $b[0] - $a[0];
+    });
+    $padrao = '/(?<![\p{L}\p{N}_@.\/-])(?:' . implode('|', array_column($alternativas, 1)) . ')(?![\p{L}\p{N}_@]|[.\/-][\p{L}\p{N}])/u';
+
+    preg_match_all('/XPHXX(\d+)XX/', $texto, $existentes);
+    $indice = $existentes[1] ? max(array_map('intval', $existentes[1])) : 0;
+
+    $trocado = preg_replace_callback($padrao, function ($m) use (&$termos, &$indice, $exatos, $sem_caixa, $espacos) {
+        $indice++;
+        $marcador = 'XPHXX' . $indice . 'XX';
+        $achado = $espacos($m[0]);
+        // null (fica como está) e termo não achado de volta: o trecho como
+        // estava no texto.
+        $termos[$marcador] = array_key_exists($achado, $exatos)
+            ? ($exatos[$achado] ?? $m[0])
+            : ($sem_caixa[mb_strtolower($achado, 'UTF-8')] ?? $m[0]);
+
+        return $marcador;
+    }, $texto);
+
+    if (null === $trocado) {
+        $termos = [];
+        return $texto;
+    }
+
+    return $trocado;
+}
+
+/**
+ * (2026-10-27) Tag XLIFF da MyMemory no texto traduzido. A memória de
+ * tradução dela guarda frases com as tags inline do arquivo de onde vieram
+ * (<x id="1"/>, <g id="1">…</g>, <bx/>, <ex/>...) e às vezes devolve uma
+ * delas no meio da tradução. No site no ar saiu "Follow <x id="1"/> on
+ * social media!": a tradução entra na página como texto, e o visitante via
+ * a tag escrita. Confere também a forma com entidades
+ * (&lt;x id=&quot;1&quot;/&gt;).
+ */
+function ibdmar_traducao_tem_tag_xliff($texto)
+{
+    $texto = html_entity_decode((string) $texto, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    return 1 === preg_match('/<\s*\/?\s*(?:x|g|bx|ex|bpt|ept|ph|it|mrk)(?:\s[^<>]*)?\/?\s*>/i', $texto);
+}
+
+/**
+ * (2026-10-27) Traduz um trecho de texto plano, o que de fato vai para a
+ * MyMemory: a frase de um elemento-folha (com os marcadores das tags
+ * inline), um texto solto entre blocos, um alt ou um title. Aplica o
+ * glossário na ida e na volta e confere a resposta antes de aceitá-la.
+ *
+ * Devolve a tradução, com os termos do glossário já no idioma de destino e
+ * os marcadores das tags inline no lugar, para quem chama remontar o HTML;
+ * null se a API falhou (como ibdmar_traduzir_texto_plano()); ou false se a
+ * resposta veio estragada: marcador comido, duplicado ou separado, ou tag
+ * XLIFF no texto. Com false, quem chama fica com o trecho no idioma
+ * original e conta a tradução como parcial (ver ibdmar_traduzir_texto()),
+ * para a atualização das traduções tentar de novo no retry diário.
+ */
+function ibdmar_traduzir_trecho($texto, $idioma_destino, $idioma_origem)
+{
+    $termos = [];
+    $ida = ibdmar_traducao_glossario_proteger($texto, $idioma_destino, $termos);
+
+    // (2026-10-21) Só marcadores, espaço e pontuação (um parágrafo que é só
+    // um link ou um <strong>, já traduzidos): nada para a API traduzir, e
+    // mandar arriscaria ela estragar um marcador.
+    // (2026-10-27) Também símbolos ("IBDMar | BILOS"), e o trecho que é só
+    // termo do glossário ("Ao Mar!") volta já com o termo do idioma, sem
+    // gastar a cota.
+    if (preg_match('/^(?:XPHXX\d+XX|[\s\p{P}\p{S}])*$/u', $ida)) {
+        return strtr($ida, $termos);
+    }
+
+    $traduzido = ibdmar_traduzir_texto_plano($ida, $idioma_destino, $idioma_origem);
+    if (null === $traduzido) {
+        return null;
+    }
+
+    // (2026-10-21) Confere os marcadores na volta. Às vezes a tradução muda
+    // a caixa (xphxx1xx) — isso é corrigido —, mas também pode comer,
+    // duplicar ou separar um ("XPHXX 1XX"). Antes, um marcador que não
+    // voltasse sumia com a tag inteira (o link, o negrito e o texto dentro);
+    // um duplicado movia a tag para o lugar da última ocorrência.
+    // (2026-10-27) Vale igual para os marcadores do glossário: um que sumisse
+    // levaria o nome junto.
+    $traduzido = preg_replace_callback('/xphxx(\d+)xx/i', function ($m) {
+        return 'XPHXX' . $m[1] . 'XX';
+    }, $traduzido);
+
+    preg_match_all('/XPHXX\d+XX/', $ida, $esperados);
+    preg_match_all('/XPHXX\d+XX/', $traduzido, $achados);
+    $esperados = $esperados[0];
+    $achados = $achados[0];
+    sort($esperados);
+    sort($achados);
+    if ($esperados !== $achados) {
+        error_log('IBDMar: a tradução estragou os marcadores (tags inline ou termos do glossário) de um trecho; o trecho fica no idioma original. Trecho: ' . mb_strimwidth($texto, 0, 200, '…', 'UTF-8'));
+        return false;
+    }
+
+    // (2026-10-27) Tag XLIFF que não estava no texto mandado (ver
+    // ibdmar_traducao_tem_tag_xliff()).
+    if (ibdmar_traducao_tem_tag_xliff($traduzido) && !ibdmar_traducao_tem_tag_xliff($ida)) {
+        error_log('IBDMar: a tradução voltou com tag XLIFF da MyMemory (' . mb_strimwidth($traduzido, 0, 200, '…', 'UTF-8') . '); o trecho fica no idioma original. Trecho: ' . mb_strimwidth($texto, 0, 200, '…', 'UTF-8'));
+        return false;
+    }
+
+    return strtr($traduzido, $termos);
+}
+
+/**
  * Percorre um elemento DOM em pós-ordem, traduzindo o conteúdo textual no
  * lugar. Elementos "de bloco" (qualquer tag fora de IBDMAR_MYMEMORY_TAGS_INLINE)
  * só são atravessados — a tradução de fato acontece nos elementos-folha
@@ -5102,9 +5528,16 @@ function ibdmar_traduzir_texto_plano($texto, $idioma_destino, $idioma_origem)
  * inline já traduzida — é isso que preserva concordância/espaçamento em vez
  * de traduzir cada fragmento de texto isoladamente (ver bloco de comentário
  * grande acima). Retorna false se qualquer chamada à API falhar.
+ *
+ * (2026-10-27) Todo texto passa por ibdmar_traduzir_trecho() (glossário e
+ * conferência da resposta). $mantidos soma os trechos que ficaram no idioma
+ * original porque a resposta veio estragada; ibdmar_traduzir_texto()
+ * devolve isso para quem chama como tradução parcial.
  */
-function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $idioma_origem)
+function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $idioma_origem, &$mantidos = null)
 {
+    $mantidos = (int) $mantidos;
+
     // Descrição de imagem (alt) e dica (title) também são texto que o
     // visitante lê ou ouve no leitor de tela. Até 2026-10-09 eram copiadas
     // como estavam: com as traduções acompanhando o original, uma notícia
@@ -5112,9 +5545,14 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
     // em inglês, espanhol e francês.
     foreach (['alt', 'title'] as $atributo) {
         if ($el->hasAttribute($atributo) && '' !== trim($el->getAttribute($atributo))) {
-            $traduzido_atributo = ibdmar_traduzir_texto_plano($el->getAttribute($atributo), $idioma_destino, $idioma_origem);
+            $traduzido_atributo = ibdmar_traduzir_trecho($el->getAttribute($atributo), $idioma_destino, $idioma_origem);
             if ($traduzido_atributo === null) {
                 return false;
+            }
+            // (2026-10-27) Resposta estragada: fica a descrição original.
+            if (false === $traduzido_atributo) {
+                $mantidos++;
+                continue;
             }
             $el->setAttribute($atributo, $traduzido_atributo);
         }
@@ -5131,7 +5569,7 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
     if ($tem_filho_bloco) {
         foreach (iterator_to_array($el->childNodes) as $filho) {
             if ($filho->nodeType === XML_ELEMENT_NODE) {
-                if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem)) {
+                if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem, $mantidos)) {
                     return false;
                 }
             } elseif ($filho->nodeType === XML_TEXT_NODE && trim($filho->nodeValue) !== '') {
@@ -5140,9 +5578,14 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
                 if (!preg_match('/^(\s*)(.*?)(\s*)$/us', $filho->nodeValue, $partes)) {
                     continue;
                 }
-                $traduzido = ibdmar_traduzir_texto_plano($partes[2], $idioma_destino, $idioma_origem);
+                $traduzido = ibdmar_traduzir_trecho($partes[2], $idioma_destino, $idioma_origem);
                 if ($traduzido === null) {
                     return false;
+                }
+                // (2026-10-27) Resposta estragada: fica o texto original.
+                if (false === $traduzido) {
+                    $mantidos++;
+                    continue;
                 }
                 $filho->nodeValue = '';
                 $filho->appendData($partes[1] . $traduzido . $partes[3]);
@@ -5164,7 +5607,7 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
         if ($filho->nodeType === XML_TEXT_NODE) {
             $partes_planas[] = $filho->nodeValue;
         } elseif ($filho->nodeType === XML_ELEMENT_NODE) {
-            if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem)) {
+            if (!ibdmar_processar_elemento_traduzivel($filho, $idioma_destino, $idioma_origem, $mantidos)) {
                 return false;
             }
             $indice++;
@@ -5179,40 +5622,26 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
         return true;
     }
 
-    // (2026-10-21) Só marcadores, espaço e pontuação (um parágrafo que é só
-    // um link ou um <strong>, já traduzidos acima): nada para a API traduzir,
-    // e mandar arriscaria ela estragar um marcador.
-    if (preg_match('/^(?:XPHXX\d+XX|[\s\p{P}])*$/u', $texto_plano)) {
-        return true;
-    }
-
-    $traduzido = ibdmar_traduzir_texto_plano($texto_plano, $idioma_destino, $idioma_origem);
+    // (2026-10-27) O glossário, o pulo do trecho sem nada para traduzir e a
+    // conferência dos marcadores na volta, que estavam aqui desde
+    // 2026-10-21, ficam em ibdmar_traduzir_trecho(), que vale também para
+    // alt, title e texto solto.
+    $traduzido = ibdmar_traduzir_trecho($texto_plano, $idioma_destino, $idioma_origem);
     if ($traduzido === null) {
         return false;
     }
 
-    // (2026-10-21) Confere os marcadores na volta. Às vezes a tradução muda
-    // a caixa (xphxx1xx) — isso é corrigido —, mas também pode comer,
-    // duplicar ou separar um ("XPHXX 1XX"). Antes, um marcador que não
-    // voltasse sumia com a tag inteira (o link, o negrito e o texto dentro);
-    // um duplicado movia a tag para o lugar da última ocorrência. Nesses
-    // casos fica o parágrafo como estava — texto em português, com as tags
-    // inline já traduzidas lá dentro e a marcação intacta — e o error_log
-    // registra.
-    if ($marcadores) {
-        $traduzido = preg_replace_callback('/xphxx(\d+)xx/i', function ($m) {
-            return 'XPHXX' . $m[1] . 'XX';
-        }, $traduzido);
-
-        preg_match_all('/XPHXX\d+XX/', $traduzido, $encontrados);
-        $esperados = array_keys($marcadores);
-        $achados = $encontrados[0];
-        sort($esperados);
-        sort($achados);
-        if ($esperados !== $achados) {
-            error_log('IBDMar: a tradução estragou os marcadores de tags inline de um trecho; o trecho fica no idioma original. Trecho: ' . mb_strimwidth($texto_plano, 0, 200, '…', 'UTF-8'));
-            return true;
-        }
+    // Resposta estragada (marcador perdido, tag XLIFF): fica o parágrafo
+    // como estava — texto em português, com as tags inline já traduzidas lá
+    // dentro e a marcação intacta —, o error_log registra e, desde
+    // 2026-10-27, conta como trecho mantido (tradução parcial, que a
+    // atualização tenta de novo).
+    if (false === $traduzido) {
+        $mantidos++;
+        return true;
+    }
+    if ($traduzido === $texto_plano) {
+        return true; // nada mudou (só marcadores e pontuação).
     }
 
     $doc = $el->ownerDocument;
@@ -5244,9 +5673,18 @@ function ibdmar_processar_elemento_traduzivel(DOMElement $el, $idioma_destino, $
  * e traduz frases inteiras (não fragmentos) mesmo com tags inline no meio.
  * Retorna null em qualquer falha de tradução — quem chama decide o que
  * fazer (ver ibdmar_criar_traducao_post()).
+ *
+ * (2026-10-27) $parcial sai true quando algum trecho ficou no idioma
+ * original porque a resposta da MyMemory veio estragada (marcador perdido,
+ * tag XLIFF, ver ibdmar_traduzir_trecho()). O texto devolvido é usável
+ * (o resto está traduzido), mas quem grava deve tratar o campo como os que
+ * falharam, para a atualização das traduções refazê-lo: antes esse trecho
+ * ficava em português para sempre, sem marca nenhuma.
  */
-function ibdmar_traduzir_texto($texto, $idioma_destino)
+function ibdmar_traduzir_texto($texto, $idioma_destino, &$parcial = null)
 {
+    $parcial = false;
+
     if ($texto === '' || $texto === null) {
         return '';
     }
@@ -5273,9 +5711,11 @@ function ibdmar_traduzir_texto($texto, $idioma_destino)
         return null;
     }
 
-    if (!ibdmar_processar_elemento_traduzivel($raiz, $idioma_destino, IBDMAR_TRANSLATE_SOURCE_LANG)) {
+    $mantidos = 0;
+    if (!ibdmar_processar_elemento_traduzivel($raiz, $idioma_destino, IBDMAR_TRANSLATE_SOURCE_LANG, $mantidos)) {
         return null;
     }
+    $parcial = $mantidos > 0;
 
     $resultado = '';
     foreach ($raiz->childNodes as $filho) {
