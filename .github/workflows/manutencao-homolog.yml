@@ -17,6 +17,14 @@ name: Manutenção homolog
 # vírgulas, e o comando remoto sai de uma lista fechada (case) — nada do que
 # se digita vira comando. As entradas chegam no bash por env, nunca
 # interpoladas direto no script.
+#
+# "usuarios-demo" cria as contas de demonstração do homolog (gravação de
+# vídeo e conferência à mão) e IMPRIME A SENHA DELAS no log e no resumo da
+# execução. Este repositório é privado, então só quem tem acesso a ele lê
+# isso — mas são contas descartáveis mesmo assim: ao fim da gravação, rodar
+# "usuarios-demo-remover" com "executar" marcado, e a senha no log deixa de
+# valer para qualquer coisa. Nunca criar estas contas no site de verdade (o
+# próprio comando se recusa fora do homolog).
 on:
   workflow_dispatch:
     inputs:
@@ -34,6 +42,8 @@ on:
           - traducao-rodar-fila
           - config-fuso-sao-paulo
           - traducao-registrar-base
+          - usuarios-demo
+          - usuarios-demo-remover
       executar:
         description: 'Gravar de verdade (desmarcado = só simulação)'
         type: boolean

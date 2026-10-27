@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base) ;;
+        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | usuarios-demo | usuarios-demo-remover) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -310,6 +310,15 @@ principal() {
             ;;
         migracao-importar-no)
             args=(ibdmar migracao importar-no "$NID")
+            ;;
+        # Contas de demonstração do homolog (equipe, conta sem painel e
+        # associado em cada estado da Minha Área). Com 'executar' marcado, a
+        # senha sorteada sai na saída abaixo — ver o cabeçalho do workflow.
+        usuarios-demo)
+            args=(ibdmar demo usuarios)
+            ;;
+        usuarios-demo-remover)
+            args=(ibdmar demo usuarios --remover)
             ;;
     esac
     if [ "$EXECUTAR" = true ]; then

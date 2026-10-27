@@ -67,6 +67,19 @@ ACF usado é o plano gratuito (sem repeater fields); listas repetíveis (fotos
 de galeria, documentos, colaborações) são resolvidas com CPTs companheiros ou
 anexos nativos do WordPress (`post_parent`), não com repeaters.
 
+## Contas de demonstração (gravação e conferência à mão)
+
+`ROTEIRO-GRAVACAO.md` é o roteiro para gravar o site funcionalidade por
+funcionalidade: o que mostrar, em que ordem e com qual conta.
+
+As contas que ele usa (equipe, uma conta sem acesso ao painel, e um associado
+em cada um dos 4 estados da Minha Área) não ficam no site: são criadas sob
+demanda em Actions → **Manutenção homolog** → comando `usuarios-demo`, que
+imprime a senha sorteada na saída, e apagadas depois com
+`usuarios-demo-remover`. O comando em si é `wp ibdmar demo usuarios`, na
+seção "USUÁRIOS DE DEMONSTRAÇÃO" do mu-plugin, e se recusa a rodar fora do
+homolog ou de um ambiente local.
+
 ## Deploy para produção (Hostinger)
 
 Desde 2026-09-01, deploy via SSH + git (antes era zip + Extract manual pelo
