@@ -67,6 +67,19 @@ ACF usado é o plano gratuito (sem repeater fields); listas repetíveis (fotos
 de galeria, documentos, colaborações) são resolvidas com CPTs companheiros ou
 anexos nativos do WordPress (`post_parent`), não com repeaters.
 
+## Manual da equipe
+
+`docs/manual/manual-painel.html` é o manual de uso do painel, escrito para quem
+publica no IBDMar (Editor e Administrador): a sequência de cliques de cada
+tarefa do dia a dia, a tabela de tamanhos de imagem, como funcionam os quatro
+idiomas, e o que fazer quando algo dá errado. É uma página só, sem dependência
+externa além das fontes do Google — abre direto no navegador.
+
+O arquivo é a fonte: editar ele e publicar de novo atualiza a versão que a
+equipe acessa, no mesmo endereço. Os tamanhos de imagem que ele traz são um
+resumo do `GUIA-IMAGENS.md`, que explica o porquê de cada número — se um valor
+mudar no código, mude nos dois.
+
 ## Contas de demonstração (gravação e conferência à mão)
 
 `ROTEIRO-GRAVACAO.md` é o roteiro para gravar o site funcionalidade por

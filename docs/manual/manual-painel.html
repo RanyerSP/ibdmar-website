@@ -1,0 +1,1239 @@
+<title>Manual do Painel IBDMar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Open+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+
+<style>
+/* Layout: índice fixo à esquerda em tela larga, empilhado no celular.
+   Cada tarefa é um cartão numerado — a ordem dos passos é informação real. */
+:root {
+	--mar-fundo: #ffffff;
+	--mar-fundo-suave: #f4f7f9;
+	--mar-areia: #f5f1ea;
+	--mar-tinta: #2b2f37;
+	--mar-tinta-suave: #4c5f74;
+	--mar-fundo-card: #ffffff;
+	--mar-linha: #dbe3e9;
+	--mar-profundo: #145e6e;
+	--mar-espuma: #3ab2b2;
+	--mar-noite: #10283d;
+	--mar-alerta: #8a4b1f;
+	--mar-alerta-fundo: #fdf3e8;
+	--mar-perigo: #9b2c2c;
+	--mar-perigo-fundo: #fdf0f0;
+	--mar-sombra: 0 1px 2px rgba(16, 40, 61, .06), 0 8px 24px rgba(16, 40, 61, .05);
+
+	--fonte-titulo: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+	--fonte-texto: 'Open Sans', Arial, Helvetica, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--mar-fundo: #0e1a24;
+		--mar-fundo-suave: #142533;
+		--mar-areia: #1b2a35;
+		--mar-tinta: #e6edf3;
+		--mar-tinta-suave: #9fb3c4;
+		--mar-fundo-card: #142533;
+		--mar-linha: #273c4e;
+		--mar-profundo: #5ac3d2;
+		--mar-espuma: #3ab2b2;
+		--mar-noite: #cfe3ec;
+		--mar-alerta: #f0bd84;
+		--mar-alerta-fundo: #2d2318;
+		--mar-perigo: #f3a3a3;
+		--mar-perigo-fundo: #2e1a1a;
+		--mar-sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+		color-scheme: dark;
+	}
+}
+
+:root[data-theme="dark"] {
+	--mar-fundo: #0e1a24;
+	--mar-fundo-suave: #142533;
+	--mar-areia: #1b2a35;
+	--mar-tinta: #e6edf3;
+	--mar-tinta-suave: #9fb3c4;
+	--mar-fundo-card: #142533;
+	--mar-linha: #273c4e;
+	--mar-profundo: #5ac3d2;
+	--mar-espuma: #3ab2b2;
+	--mar-noite: #cfe3ec;
+	--mar-alerta: #f0bd84;
+	--mar-alerta-fundo: #2d2318;
+	--mar-perigo: #f3a3a3;
+	--mar-perigo-fundo: #2e1a1a;
+	--mar-sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+	color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	background: var(--mar-fundo);
+	color: var(--mar-tinta);
+	font: 400 16px/1.6 var(--fonte-texto);
+	-webkit-text-size-adjust: 100%;
+}
+
+body::before {
+	content: "";
+	position: fixed;
+	inset: 0 0 auto;
+	height: env(safe-area-inset-top, 0px);
+	z-index: 10;
+	background: var(--mar-noite);
+}
+
+h1, h2, h3, h4 {
+	font-family: var(--fonte-titulo);
+	text-wrap: balance;
+	margin: 0;
+	line-height: 1.25;
+}
+
+a { color: var(--mar-profundo); }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+	outline: 3px solid var(--mar-espuma);
+	outline-offset: 2px;
+	border-radius: 3px;
+}
+
+code {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: .88em;
+	background: var(--mar-fundo-suave);
+	border: 1px solid var(--mar-linha);
+	border-radius: 4px;
+	padding: .1em .35em;
+	overflow-wrap: anywhere;
+}
+
+/* ---------- Capa ---------- */
+
+.capa {
+	background: var(--mar-noite);
+	color: #eef5f8;
+}
+
+.capa__interno {
+	max-width: 1180px;
+	margin: 0 auto;
+	padding-block: clamp(2.5rem, 7vw, 4.5rem);
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+.capa__etiqueta {
+	font-family: var(--fonte-titulo);
+	font-size: .75rem;
+	font-weight: 700;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+	color: var(--mar-espuma);
+	margin: 0 0 .75rem;
+}
+
+.capa h1 {
+	font-size: clamp(2rem, 6vw, 3.1rem);
+	font-weight: 700;
+	margin-bottom: 1rem;
+}
+
+.capa__linha {
+	max-width: 62ch;
+	color: #c4d7e2;
+	font-size: clamp(1rem, 2.2vw, 1.15rem);
+	margin: 0 0 1.75rem;
+}
+
+.capa__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem 1.5rem;
+	font-size: .85rem;
+	color: #9fbccd;
+	border-top: 1px solid rgba(255, 255, 255, .14);
+	padding-top: 1.25rem;
+}
+
+.capa__meta strong { color: #eef5f8; font-weight: 600; }
+
+/* ---------- Estrutura ---------- */
+
+.pagina {
+	max-width: 1180px;
+	margin: 0 auto;
+	padding-block: 2rem 4rem;
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 2rem;
+	align-items: start;
+}
+
+@media (min-width: 900px) {
+	.pagina { grid-template-columns: 250px minmax(0, 1fr); gap: 3rem; }
+}
+
+/* ---------- Índice ---------- */
+
+.indice {
+	position: sticky;
+	top: calc(env(safe-area-inset-top, 0px) + 1rem);
+	min-width: 0;
+}
+
+.indice__busca {
+	width: 100%;
+	font: 400 15px/1.4 var(--fonte-texto);
+	color: var(--mar-tinta);
+	background: var(--mar-fundo-card);
+	border: 1px solid var(--mar-linha);
+	border-radius: 8px;
+	padding: .6rem .75rem;
+	margin-bottom: 1rem;
+}
+
+.indice__busca::placeholder { color: var(--mar-tinta-suave); }
+
+.indice__lista {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: .1rem;
+	max-height: 62vh;
+	overflow-y: auto;
+}
+
+@media (max-width: 899px) {
+	.indice__lista { max-height: none; }
+	.indice { position: static; }
+}
+
+.indice__lista a {
+	display: block;
+	padding: .4rem .6rem;
+	border-left: 3px solid transparent;
+	color: var(--mar-tinta-suave);
+	text-decoration: none;
+	font-size: .9rem;
+	border-radius: 0 4px 4px 0;
+}
+
+.indice__lista a:hover { background: var(--mar-fundo-suave); color: var(--mar-tinta); }
+
+.indice__lista a.is-atual {
+	border-left-color: var(--mar-espuma);
+	color: var(--mar-profundo);
+	font-weight: 600;
+	background: var(--mar-fundo-suave);
+}
+
+.indice__grupo {
+	font-family: var(--fonte-titulo);
+	font-size: .7rem;
+	font-weight: 700;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--mar-tinta-suave);
+	margin: 1.1rem 0 .35rem .6rem;
+}
+
+.indice__grupo:first-child { margin-top: 0; }
+
+.indice__vazio {
+	font-size: .85rem;
+	color: var(--mar-tinta-suave);
+	padding: .5rem .6rem;
+	margin: 0;
+}
+
+/* ---------- Conteúdo ---------- */
+
+.conteudo { min-width: 0; display: flex; flex-direction: column; gap: 2.5rem; }
+
+.secao { min-width: 0; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 1.5rem); }
+
+.secao > h2 {
+	font-size: clamp(1.35rem, 3.5vw, 1.75rem);
+	font-weight: 700;
+	color: var(--mar-noite);
+	padding-bottom: .6rem;
+	border-bottom: 2px solid var(--mar-linha);
+	margin-bottom: 1.25rem;
+}
+
+.secao p, .secao ul, .secao ol { margin: 0 0 1rem; max-width: 68ch; }
+.secao ul, .secao ol { padding-left: 1.3rem; }
+.secao li { margin-bottom: .4rem; }
+.secao li > ul { margin-top: .4rem; }
+
+.secao h3 {
+	font-size: 1.1rem;
+	font-weight: 600;
+	color: var(--mar-tinta);
+	margin: 1.75rem 0 .6rem;
+}
+
+/* ---------- Tarefa ---------- */
+
+.tarefa {
+	background: var(--mar-fundo-card);
+	border: 1px solid var(--mar-linha);
+	border-radius: 12px;
+	box-shadow: var(--mar-sombra);
+	padding: 1.25rem;
+	margin-bottom: 1.25rem;
+	min-width: 0;
+}
+
+@media (min-width: 640px) { .tarefa { padding: 1.5rem 1.75rem; } }
+
+.tarefa__topo {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: .5rem .75rem;
+	margin-bottom: .25rem;
+}
+
+.tarefa__topo h3 { margin: 0; font-size: 1.15rem; }
+
+.tarefa__onde {
+	font-size: .78rem;
+	font-family: var(--fonte-titulo);
+	font-weight: 600;
+	letter-spacing: .03em;
+	color: var(--mar-profundo);
+	background: var(--mar-fundo-suave);
+	border: 1px solid var(--mar-linha);
+	border-radius: 999px;
+	padding: .2rem .6rem;
+	white-space: nowrap;
+}
+
+.tarefa__resumo {
+	color: var(--mar-tinta-suave);
+	font-size: .95rem;
+	margin: 0 0 1rem;
+	max-width: 66ch;
+}
+
+.passos { counter-reset: passo; list-style: none; padding: 0; margin: 0; }
+
+.passos > li {
+	counter-increment: passo;
+	position: relative;
+	padding-left: 2.4rem;
+	margin-bottom: .85rem;
+	min-width: 0;
+}
+
+.passos > li::before {
+	content: counter(passo);
+	position: absolute;
+	left: 0;
+	top: .05rem;
+	width: 1.7rem;
+	height: 1.7rem;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: var(--mar-profundo);
+	color: var(--mar-fundo);
+	font-family: var(--fonte-titulo);
+	font-size: .8rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme="dark"] .passos > li::before,
+:root:not([data-theme="light"]) .passos > li::before { color: var(--mar-fundo); }
+
+/* ---------- Avisos ---------- */
+
+.aviso {
+	border-left: 4px solid var(--mar-espuma);
+	background: var(--mar-fundo-suave);
+	border-radius: 0 8px 8px 0;
+	padding: .9rem 1.1rem;
+	margin: 1rem 0;
+	font-size: .94rem;
+	min-width: 0;
+}
+
+.aviso > :last-child { margin-bottom: 0; }
+.aviso strong { font-family: var(--fonte-titulo); }
+
+.aviso--atencao { border-left-color: var(--mar-alerta); background: var(--mar-alerta-fundo); }
+.aviso--atencao strong { color: var(--mar-alerta); }
+.aviso--nunca { border-left-color: var(--mar-perigo); background: var(--mar-perigo-fundo); }
+.aviso--nunca strong { color: var(--mar-perigo); }
+
+/* ---------- Tabelas ---------- */
+
+.tabela-rolavel { overflow-x: auto; margin: 0 0 1.25rem; border: 1px solid var(--mar-linha); border-radius: 10px; }
+
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+
+th, td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--mar-linha); vertical-align: top; }
+
+thead th {
+	background: var(--mar-fundo-suave);
+	font-family: var(--fonte-titulo);
+	font-size: .78rem;
+	font-weight: 700;
+	letter-spacing: .05em;
+	text-transform: uppercase;
+	color: var(--mar-tinta-suave);
+	white-space: nowrap;
+}
+
+tbody tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Selos ---------- */
+
+.selo {
+	display: inline-block;
+	font-size: .75rem;
+	font-weight: 600;
+	font-family: var(--fonte-titulo);
+	border-radius: 999px;
+	padding: .15rem .55rem;
+	white-space: nowrap;
+	border: 1px solid;
+}
+
+.selo--ativa { color: #1a6b4a; border-color: #1a6b4a; background: #e9f6f0; }
+.selo--analise { color: #1f5673; border-color: #1f5673; background: #e8f1f7; }
+.selo--pendente { color: #8a4b1f; border-color: #8a4b1f; background: #fdf3e8; }
+.selo--inativa { color: #5c6673; border-color: #5c6673; background: #eef0f2; }
+
+:root[data-theme="dark"] .selo--ativa,
+:root:not([data-theme="light"]) .selo--ativa { color: #6fd9ab; border-color: #2f7a5a; background: #14301f; }
+:root[data-theme="dark"] .selo--analise,
+:root:not([data-theme="light"]) .selo--analise { color: #8dc4e4; border-color: #2d5d7a; background: #142433; }
+:root[data-theme="dark"] .selo--pendente,
+:root:not([data-theme="light"]) .selo--pendente { color: #f0bd84; border-color: #8a5b2f; background: #2d2318; }
+:root[data-theme="dark"] .selo--inativa,
+:root:not([data-theme="light"]) .selo--inativa { color: #a6b2bf; border-color: #4a5663; background: #1c242c; }
+
+/* ---------- Perguntas ---------- */
+
+details {
+	border: 1px solid var(--mar-linha);
+	border-radius: 10px;
+	background: var(--mar-fundo-card);
+	margin-bottom: .6rem;
+	min-width: 0;
+}
+
+summary {
+	cursor: pointer;
+	padding: .85rem 1.1rem;
+	font-weight: 600;
+	font-family: var(--fonte-titulo);
+	font-size: .98rem;
+	list-style-position: outside;
+}
+
+details[open] summary { border-bottom: 1px solid var(--mar-linha); }
+.detalhe-corpo { padding: 1rem 1.1rem; }
+.detalhe-corpo > :last-child { margin-bottom: 0; }
+
+/* ---------- Rodapé ---------- */
+
+.rodape {
+	border-top: 1px solid var(--mar-linha);
+	margin-top: 1rem;
+	padding-top: 1.5rem;
+	font-size: .87rem;
+	color: var(--mar-tinta-suave);
+}
+
+.rodape p { max-width: 68ch; }
+
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+	* { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+
+<header class="capa">
+	<div class="capa__interno">
+		<p class="capa__etiqueta">IBDMar | BILOS</p>
+		<h1>Manual do Painel</h1>
+		<p class="capa__linha">
+			Como publicar, corrigir e manter o conteúdo do site do Instituto. Cada
+			tarefa aqui é a sequência exata de cliques, na ordem em que você vai
+			fazer — não uma explicação de como o site funciona por dentro.
+		</p>
+		<div class="capa__meta">
+			<span>Painel: <strong>homolog.ibdmar.org/administrativo/</strong></span>
+			<span>Para: <strong>Editor e Administrador</strong></span>
+		</div>
+	</div>
+</header>
+
+<div class="pagina">
+	<nav class="indice" aria-label="Índice do manual">
+		<label for="busca" class="indice__grupo">Buscar</label>
+		<input type="search" id="busca" class="indice__busca" placeholder="Ex.: galeria, CPF, capa…" autocomplete="off">
+		<ul class="indice__lista" id="indice-lista"></ul>
+		<p class="indice__vazio" id="indice-vazio" hidden>Nada com esse termo.</p>
+	</nav>
+
+	<main class="conteudo">
+
+		<!-- ============ ENTRAR ============ -->
+		<section class="secao" id="entrar" data-grupo="Começo">
+			<h2>Entrar no painel</h2>
+
+			<p>
+				O painel fica em <code>/administrativo/</code>. Ele é uma área própria do
+				IBDMar, em português, só com o que o Instituto usa — não é a tela padrão
+				do WordPress.
+			</p>
+
+			<ol class="passos">
+				<li>Abra <code>homolog.ibdmar.org/administrativo/</code></li>
+				<li>Entre com seu e-mail (ou nome de usuário) e sua senha.</li>
+				<li>Você cai no <strong>Dashboard</strong>. Se tiver clicado num link direto para alguma tela, o painel te leva para ela depois do login, não para o início.</li>
+			</ol>
+
+			<div class="aviso">
+				<p>
+					<strong>Quem entra.</strong> Só contas com papel <strong>Editor</strong>
+					ou <strong>Administrador</strong>. Colaborador e Autor conseguem entrar
+					no site, mas o painel recusa — eles veriam CPF e telefone de associados
+					e as mensagens do Fale Conosco, que é mais do que o papel deles permite.
+				</p>
+			</div>
+
+			<div class="aviso aviso--atencao">
+				<p>
+					<strong>Errou a senha 5 vezes?</strong> A conta fica bloqueada por 15
+					minutos. Não adianta tentar de outro computador: espere, ou use
+					"Esqueci minha senha".
+				</p>
+			</div>
+
+			<h3>Trocar sua senha</h3>
+			<p>
+				Saia da conta, vá em <code>/entrar/</code> e clique em
+				<strong>Esqueci minha senha</strong>. Chega um link por e-mail que leva à
+				tela de senha nova. Mínimo de 8 caracteres, com pelo menos uma letra e um
+				número.
+			</p>
+			<p>
+				Trocar a senha <strong>derruba todas as sessões abertas</strong> da sua
+				conta, inclusive um "Lembrar de mim" em outro computador. É de propósito:
+				quem troca a senha normalmente desconfia que alguém mais tem a antiga.
+			</p>
+		</section>
+
+		<!-- ============ O PAINEL ============ -->
+		<section class="secao" id="painel" data-grupo="Começo">
+			<h2>O painel por dentro</h2>
+
+			<p>
+				O menu da esquerda tem uma tela por tipo de conteúdo. Os quatro últimos
+				itens (Newsletter, Mídia, Usuários, Configurações) abrem o WordPress
+				padrão, porque são telas que o Instituto quase não mexe.
+			</p>
+
+			<div class="tabela-rolavel">
+				<table>
+					<thead>
+						<tr><th>Item do menu</th><th>Serve para</th></tr>
+					</thead>
+					<tbody>
+						<tr><td><strong>Dashboard</strong></td><td>Os alertas do dia e os rascunhos que ficaram pela metade</td></tr>
+						<tr><td><strong>Notícias</strong></td><td>Tudo que sai em <code>/noticias/</code>, nas 8 editorias</td></tr>
+						<tr><td><strong>Publicações</strong></td><td>Os livros do catálogo</td></tr>
+						<tr><td><strong>Podcast Ao Mar!</strong></td><td>Os episódios</td></tr>
+						<tr><td><strong>Eventos</strong></td><td>Congressos, com galeria, documentos e parceiros</td></tr>
+						<tr><td><strong>Associados</strong></td><td>Aprovar cadastros e lançar pagamento</td></tr>
+						<tr><td><strong>Rede Internacional</strong></td><td>As instituições parceiras de fora</td></tr>
+						<tr><td><strong>Institucional</strong></td><td>9 cadastros numa tela só (Diretoria, Portarias, Memoriais…)</td></tr>
+						<tr><td><strong>Mensagens de Contato</strong></td><td>O que chega pelo Fale Conosco</td></tr>
+						<tr><td>Newsletter · Mídia · Usuários · Configurações</td><td>Abrem o WordPress padrão</td></tr>
+					</tbody>
+				</table>
+			</div>
+
+			<h3>O rascunho não se perde</h3>
+			<p>
+				Enquanto você digita em qualquer formulário do painel, o texto vai sendo
+				guardado <strong>no seu navegador</strong>. Se você sair sem salvar, se a
+				sessão expirar, ou se der erro ao salvar, ao voltar aparece uma faixa
+				oferecendo <strong>restaurar</strong> o que você tinha escrito.
+			</p>
+			<p>
+				O rascunho fica só na sua máquina e some quando o conteúdo é salvo de
+				verdade. Não conte com ele para guardar texto por dias — é uma rede de
+				proteção, não um lugar de arquivo.
+			</p>
+
+			<h3>No celular</h3>
+			<p>
+				O painel funciona no celular: o menu recolhe e mostra o nome da seção em
+				que você está. Dá para corrigir um texto ou aprovar um associado do
+				telefone. Para enviar várias fotos de uma galeria, o computador é mais
+				confortável.
+			</p>
+		</section>
+
+		<!-- ============ NOTÍCIA ============ -->
+		<section class="secao" id="noticia" data-grupo="Tarefas do dia a dia">
+			<h2>Notícias</h2>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Publicar uma notícia</h3>
+					<span class="tarefa__onde">Notícias</span>
+				</div>
+				<p class="tarefa__resumo">A tarefa mais frequente. Uns 3 minutos, com a imagem já pronta.</p>
+
+				<ol class="passos">
+					<li>Menu <strong>Notícias</strong> → botão <strong>+ Nova Notícia</strong>.</li>
+					<li><strong>Título da notícia.</strong> É o que aparece no card e na aba do navegador.</li>
+					<li><strong>Resumo.</strong> Duas ou três linhas — é o texto que aparece embaixo do título no card da listagem e da home. Se ficar vazio, o card fica seco.</li>
+					<li><strong>Texto completo.</strong> O corpo da matéria.</li>
+					<li><strong>Categoria.</strong> Uma das 8 editorias. É ela que decide em qual filtro do menu a notícia vai aparecer.</li>
+					<li><strong>Imagem de capa.</strong> Retrato <strong>4:5</strong> — mande <strong>1080 × 1350 px</strong>. Veja <a href="#imagens">Imagens</a>.</li>
+					<li><strong>Status.</strong> <em>Rascunho</em> para continuar depois; <em>Publicado</em> para ir ao ar.</li>
+					<li><strong>Salvar.</strong></li>
+				</ol>
+
+				<div class="aviso">
+					<p>
+						<strong>Publicou, foi para a fila de tradução.</strong> Inglês,
+						espanhol e francês saem sozinhos. Para não esperar, use
+						<strong>Traduzir agora</strong> na linha da notícia, na listagem.
+					</p>
+				</div>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Achar e corrigir uma notícia antiga</h3>
+					<span class="tarefa__onde">Notícias</span>
+				</div>
+				<ol class="passos">
+					<li>Na listagem, use a <strong>busca</strong> por título ou o filtro por <strong>categoria</strong>.</li>
+					<li>A coluna <strong>Idiomas</strong> mostra em quais dos quatro a notícia já existe.</li>
+					<li>Clique em <strong>Editar</strong>, corrija e salve.</li>
+				</ol>
+				<div class="aviso">
+					<p>
+						<strong>A tradução acompanha.</strong> Corrigiu o texto em português?
+						As versões nos outros idiomas são refeitas sozinhas. Você só escreve
+						em português.
+					</p>
+				</div>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Tirar uma notícia do ar</h3>
+					<span class="tarefa__onde">Notícias</span>
+				</div>
+				<p class="tarefa__resumo">Duas formas, e a diferença importa.</p>
+				<ul>
+					<li><strong>Editar → Status: Rascunho → Salvar.</strong> Some do site, continua na listagem do painel. Use quando a notícia vai voltar.</li>
+					<li><strong>Excluir</strong>, na linha da listagem. Vai para a lixeira, de onde ainda dá para recuperar. Use quando foi publicada por engano.</li>
+				</ul>
+			</div>
+		</section>
+
+		<!-- ============ LIVROS ============ -->
+		<section class="secao" id="livros" data-grupo="Tarefas do dia a dia">
+			<h2>Livros e podcast</h2>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Cadastrar um livro</h3>
+					<span class="tarefa__onde">Publicações</span>
+				</div>
+				<ol class="passos">
+					<li>Menu <strong>Publicações</strong> → <strong>+ Nova</strong>.</li>
+					<li><strong>Título do livro</strong> e <strong>Autor</strong>.</li>
+					<li><strong>Resumo.</strong> A descrição que aparece no catálogo.</li>
+					<li><strong>Capa.</strong> Retrato <strong>2:3</strong> — <strong>1000 × 1500 px</strong>. O formulário mostra uma prévia de como vai ficar no catálogo.</li>
+					<li><strong>Link externo (Comprar)</strong>, se a obra for vendida em outro lugar.</li>
+					<li><strong>PDF do livro</strong>, se for de download livre. É ele que gera o botão "Baixar PDF".</li>
+					<li><strong>Status: Publicado</strong> → <strong>Salvar</strong>.</li>
+				</ol>
+				<div class="aviso">
+					<p>
+						<strong>Trocar o PDF depois:</strong> envie o arquivo novo e ele
+						substitui o antigo. Deixar o campo em branco <em>mantém</em> o que já
+						está lá — não apaga.
+					</p>
+				</div>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Publicar um episódio do podcast</h3>
+					<span class="tarefa__onde">Podcast Ao Mar!</span>
+				</div>
+				<ol class="passos">
+					<li>Menu <strong>Podcast Ao Mar!</strong> → <strong>+ Novo</strong>.</li>
+					<li><strong>Título do episódio</strong> e <strong>número do episódio</strong>.</li>
+					<li><strong>Convidado / descrição</strong> e <strong>duração</strong>.</li>
+					<li><strong>Link do Spotify.</strong> É ele que monta o player na página.</li>
+					<li><strong>Link do YouTube</strong> (opcional). O botão do YouTube só aparece se este campo estiver preenchido.</li>
+					<li><strong>Capa.</strong> Quadrada <strong>1:1</strong> — <strong>1000 × 1000 px</strong>.</li>
+					<li><strong>Status: Publicado</strong> → <strong>Salvar</strong>.</li>
+				</ol>
+			</div>
+		</section>
+
+		<!-- ============ EVENTOS ============ -->
+		<section class="secao" id="eventos" data-grupo="Tarefas do dia a dia">
+			<h2>Congressos</h2>
+
+			<p>
+				O congresso é o conteúdo com mais partes: além dos dados dele, tem três
+				listas que crescem por dentro — <strong>galeria</strong>,
+				<strong>documentos</strong> e <strong>colaborações</strong>. As três só
+				existem depois que o congresso foi salvo pelo menos uma vez.
+			</p>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Criar o congresso</h3>
+					<span class="tarefa__onde">Eventos</span>
+				</div>
+				<ol class="passos">
+					<li>Menu <strong>Eventos</strong> → <strong>+ Novo</strong>.</li>
+					<li><strong>Título</strong>, <strong>data de início</strong> e <strong>data de término</strong>.</li>
+					<li><strong>Local</strong> e descrição.</li>
+					<li><strong>Link de inscrição</strong>, se houver.</li>
+					<li><strong>Capa.</strong> Paisagem <strong>3:2</strong> — <strong>1200 × 800 px</strong>. A capa é separada da galeria: ela é a imagem do card na listagem.</li>
+					<li><strong>Salvar.</strong> Agora as três listas aparecem.</li>
+				</ol>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Montar a galeria de fotos</h3>
+					<span class="tarefa__onde">Eventos → o congresso</span>
+				</div>
+				<ol class="passos">
+					<li>Abra o congresso e vá até <strong>Galeria de fotos</strong>.</li>
+					<li><strong>Enviar fotos.</strong> Dá para selecionar várias de uma vez.</li>
+					<li>Paisagem <strong>3:2</strong> — <strong>1200 × 800 px</strong> cada.</li>
+					<li>Para tirar uma foto, use <strong>Excluir</strong> na linha dela.</li>
+				</ol>
+				<div class="aviso aviso--atencao">
+					<p>
+						<strong>Até 2 MB por foto.</strong> Acima disso o celular de quem
+						visita sofre para carregar a página. O painel avisa na tela quando o
+						arquivo passa do peso.
+					</p>
+				</div>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Documentos e parceiros do congresso</h3>
+					<span class="tarefa__onde">Eventos → o congresso</span>
+				</div>
+				<ol class="passos">
+					<li><strong>Documentos do evento</strong> → <strong>Adicionar documento</strong>: um título e o PDF. Programação, chamada de trabalhos, anais.</li>
+					<li><strong>Colaborações Temporárias</strong> → <strong>Adicionar colaboração</strong>: nome do parceiro e a logo. São os apoiadores <em>deste</em> congresso.</li>
+				</ol>
+				<div class="aviso">
+					<p>
+						<strong>Parceiro do congresso ≠ Apoio Permanente.</strong> A
+						colaboração aparece só na página deste congresso. Quem apoia o
+						Instituto o ano todo vai em <strong>Institucional → Apoios
+						Permanentes</strong>, e aparece na página do Instituto.
+					</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============ ASSOCIADOS ============ -->
+		<section class="secao" id="associados" data-grupo="Tarefas do dia a dia">
+			<h2>Associados</h2>
+
+			<p>
+				Ninguém é aprovado automaticamente. Quem se cadastra no site fica
+				<span class="selo selo--analise">Em análise</span> até alguém da equipe
+				conferir e aprovar.
+			</p>
+
+			<h3>O que cada selo quer dizer</h3>
+			<p>
+				O selo que o associado vê na Minha Área vem de <strong>duas</strong>
+				coisas somadas: a situação do cadastro e o status de pagamento.
+			</p>
+
+			<div class="tabela-rolavel">
+				<table>
+					<thead>
+						<tr><th>Selo</th><th>Situação do cadastro</th><th>Status de pagamento</th><th>Quando acontece</th></tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><span class="selo selo--ativa">Ativa</span></td>
+							<td>Aprovado</td><td>Adimplente</td>
+							<td>Associado em dia</td>
+						</tr>
+						<tr>
+							<td><span class="selo selo--pendente">Pendente</span></td>
+							<td>Aprovado</td><td>Inadimplente</td>
+							<td>Aprovado, mas a anuidade não foi paga</td>
+						</tr>
+						<tr>
+							<td><span class="selo selo--analise">Em análise</span></td>
+							<td>Em análise</td><td>—</td>
+							<td>Acabou de se cadastrar, ninguém conferiu ainda</td>
+						</tr>
+						<tr>
+							<td><span class="selo selo--inativa">Inativa</span></td>
+							<td>Inativa</td><td>—</td>
+							<td>Cadastro arquivado</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Aprovar um associado</h3>
+					<span class="tarefa__onde">Associados</span>
+				</div>
+				<ol class="passos">
+					<li>Menu <strong>Associados</strong>. Quem está esperando aparece como <em>Em análise</em>.</li>
+					<li>Abra o cadastro e confira <strong>nome</strong>, <strong>CPF</strong> e <strong>e-mail</strong>.</li>
+					<li><strong>Categoria.</strong> Fundador, Efetivo e Emérito são pessoa física; <strong>Colaboradora</strong> é pessoa jurídica.</li>
+					<li><strong>Número do associado</strong> — é a equipe que atribui.</li>
+					<li><strong>Associado desde</strong> e <strong>anuidade válida até</strong>.</li>
+					<li><strong>Status de pagamento:</strong> Adimplente ou Inadimplente.</li>
+					<li><strong>Situação do cadastro: Aprovado.</strong></li>
+					<li><strong>Salvar.</strong> O selo na Minha Área dele muda na hora.</li>
+				</ol>
+				<div class="aviso aviso--atencao">
+					<p>
+						<strong>CPF recusado?</strong> O painel confere os dígitos
+						verificadores, não só a quantidade de números. Se der erro, confira
+						o que foi digitado. Associado estrangeiro pode ficar com o campo em
+						branco — marque a nacionalidade como "Outra".
+					</p>
+				</div>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Anexar o comprovante de pagamento</h3>
+					<span class="tarefa__onde">Associados → o cadastro</span>
+				</div>
+				<ol class="passos">
+					<li>No cadastro, vá em <strong>Comprovante de pagamento</strong> → <strong>Escolher arquivo</strong>.</li>
+					<li>Salve. O botão <strong>Baixar comprovante</strong> aparece na Minha Área dele.</li>
+				</ol>
+				<div class="aviso">
+					<p>
+						<strong>O arquivo é protegido.</strong> Ele não fica numa pasta
+						pública: só o próprio associado e a equipe conseguem baixar. É um
+						documento financeiro com nome e valor de uma pessoa.
+					</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============ MENSAGENS ============ -->
+		<section class="secao" id="mensagens" data-grupo="Tarefas do dia a dia">
+			<h2>Mensagens do Fale Conosco</h2>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Responder uma mensagem</h3>
+					<span class="tarefa__onde">Mensagens de Contato</span>
+				</div>
+				<p class="tarefa__resumo">
+					Cada mensagem enviada pelo site também chega por e-mail no Instituto.
+					Responder esse e-mail responde direto a quem escreveu.
+				</p>
+				<ol class="passos">
+					<li>O <strong>Dashboard</strong> avisa quantas estão sem resposta. Clique no aviso, ou vá em <strong>Mensagens de Contato</strong>.</li>
+					<li>Abra a mensagem: nome, e-mail, assunto, texto e data.</li>
+					<li>Clique em <strong>Responder por e-mail</strong> — abre seu programa de e-mail com o endereço já preenchido.</li>
+					<li>Depois de responder, marque <strong>Situação: Respondida</strong> e <strong>Salvar</strong>.</li>
+				</ol>
+				<div class="aviso">
+					<p>
+						<strong>Por que marcar como respondida:</strong> é isso que tira a
+						mensagem da contagem do Dashboard. Sem marcar, o aviso continua ali
+						e ninguém sabe se já foi tratada.
+					</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============ INSTITUCIONAL ============ -->
+		<section class="secao" id="institucional" data-grupo="Tarefas do dia a dia">
+			<h2>Institucional e Rede</h2>
+
+			<p>
+				<strong>Institucional</strong> é uma tela só para 9 cadastros diferentes.
+				Todos funcionam igual: escolha o tipo no seletor do topo, e você tem uma
+				lista e um formulário.
+			</p>
+
+			<div class="tabela-rolavel">
+				<table>
+					<thead>
+						<tr><th>Cadastro</th><th>Aparece em</th><th>Campos além do nome</th></tr>
+					</thead>
+					<tbody>
+						<tr><td>Diretoria</td><td><code>/instituto/</code></td><td>Cargo, link do Lattes, foto 3:2</td></tr>
+						<tr><td>Conselho Fiscal</td><td><code>/instituto/</code></td><td>Tipo (titular ou suplente), foto 3:2</td></tr>
+						<tr><td>Apoios Permanentes</td><td><code>/instituto/</code></td><td>Logo, altura ≥ 140 px</td></tr>
+						<tr><td>Memoriais</td><td><code>/memorial/…</code></td><td>Subtítulo, retrato 1:1</td></tr>
+						<tr><td>Áreas de Atuação</td><td><code>/instituto/</code></td><td>Ícone</td></tr>
+						<tr><td>Benefícios de Associado</td><td><code>/associados/</code></td><td>Ícone</td></tr>
+						<tr><td>Portarias</td><td><code>/estatuto/</code></td><td>Número, data, PDF assinado</td></tr>
+						<tr><td>Comunicados</td><td><code>/estatuto/</code></td><td>Data, PDF</td></tr>
+						<tr><td>Parceiros</td><td><code>/parceiros/</code></td><td>Link do site, descrição curta</td></tr>
+					</tbody>
+				</table>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Publicar uma portaria</h3>
+					<span class="tarefa__onde">Institucional → Portarias</span>
+				</div>
+				<ol class="passos">
+					<li>Menu <strong>Institucional</strong> → escolha <strong>Portarias</strong> no seletor.</li>
+					<li><strong>+ Nova</strong>. Preencha o título.</li>
+					<li><strong>Número</strong> — no formato <code>03/2026</code>.</li>
+					<li><strong>Data de publicação.</strong> É ela que ordena a lista no site.</li>
+					<li><strong>PDF assinado.</strong></li>
+					<li><strong>Salvar.</strong> Aparece em <code>/estatuto/</code>, junto com os comunicados, do mais recente para o mais antigo.</li>
+				</ol>
+			</div>
+
+			<div class="tarefa">
+				<div class="tarefa__topo">
+					<h3>Cadastrar uma instituição da Rede</h3>
+					<span class="tarefa__onde">Rede Internacional</span>
+				</div>
+				<ol class="passos">
+					<li>Menu <strong>Rede Internacional</strong> → <strong>+ Nova</strong>.</li>
+					<li><strong>Nome da instituição</strong>, <strong>país</strong>, <strong>descrição</strong> e <strong>link do site</strong>.</li>
+					<li><strong>Avatar</strong> — quadrado <strong>1:1</strong>, <strong>400 × 400 px</strong>. No site ele vira um círculo.</li>
+					<li><strong>Salvar.</strong></li>
+				</ol>
+			</div>
+		</section>
+
+		<!-- ============ IMAGENS ============ -->
+		<section class="secao" id="imagens" data-grupo="Referência">
+			<h2>Imagens</h2>
+
+			<p>
+				A <strong>proporção</strong> é o número mais importante da tabela, porque é
+				o único que o site não consegue consertar. Mandar uma paisagem onde se
+				espera um retrato deixa sobrando faixa vazia dos dois lados — nada é
+				cortado, mas fica feio.
+			</p>
+
+			<div class="tabela-rolavel">
+				<table>
+					<thead>
+						<tr><th>Onde</th><th>Proporção</th><th>Mande assim</th></tr>
+					</thead>
+					<tbody>
+						<tr><td>Notícia — capa</td><td>4:5 retrato</td><td class="num">1080 × 1350 px</td></tr>
+						<tr><td>Livro — capa</td><td>2:3 retrato</td><td class="num">1000 × 1500 px</td></tr>
+						<tr><td>Podcast — capa</td><td>1:1 quadrado</td><td class="num">1000 × 1000 px</td></tr>
+						<tr><td>Congresso — capa</td><td>3:2 paisagem</td><td class="num">1200 × 800 px</td></tr>
+						<tr><td>Congresso — foto da galeria</td><td>3:2 paisagem</td><td class="num">1200 × 800 px</td></tr>
+						<tr><td>Congresso — logo de parceiro</td><td>livre</td><td class="num">PNG, altura ≥ 180 px</td></tr>
+						<tr><td>Diretoria e Conselho — foto</td><td>3:2 paisagem</td><td class="num">1200 × 800 px</td></tr>
+						<tr><td>Apoio Permanente — logo</td><td>livre</td><td class="num">PNG, altura ≥ 140 px</td></tr>
+						<tr><td>Rede — avatar</td><td>1:1 círculo</td><td class="num">400 × 400 px</td></tr>
+						<tr><td>Memorial — retrato</td><td>1:1 círculo</td><td class="num">800 × 800 px</td></tr>
+						<tr><td>Vídeo — miniatura</td><td>16:9 paisagem</td><td class="num">1280 × 720 px</td></tr>
+					</tbody>
+				</table>
+			</div>
+
+			<h3>Peso e formato</h3>
+			<ul>
+				<li><strong>Até 500 KB</strong> é ótimo. <strong>Até 2 MB</strong> passa. <strong>Acima de 2 MB</strong> o celular sofre — o painel avisa na tela.</li>
+				<li><strong>JPG</strong> para foto: pessoa, evento, capa de livro.</li>
+				<li><strong>PNG</strong> para logo, ou qualquer arte que precise de fundo transparente.</li>
+			</ul>
+
+			<div class="aviso">
+				<p>
+					<strong>Cada campo do painel mostra a prévia</strong> de como a imagem vai
+					ficar no site, com a proporção certa, antes de você salvar. Se a prévia
+					estiver estranha, a imagem está no formato errado.
+				</p>
+			</div>
+		</section>
+
+		<!-- ============ IDIOMAS ============ -->
+		<section class="secao" id="idiomas" data-grupo="Referência">
+			<h2>Os quatro idiomas</h2>
+
+			<p>
+				O site existe em português, inglês, espanhol e francês. <strong>A equipe
+				escreve só em português.</strong> As outras três versões são feitas
+				automaticamente quando o conteúdo é publicado.
+			</p>
+
+			<ul>
+				<li><strong>Publicou?</strong> Entra na fila. A tradução sai sozinha.</li>
+				<li><strong>Com pressa?</strong> Use <strong>Traduzir agora</strong> na linha do conteúdo, na listagem.</li>
+				<li><strong>Corrigiu o português depois?</strong> As traduções são refeitas sozinhas, acompanhando o original.</li>
+				<li><strong>Quer conferir o que falta?</strong> No wp-admin, <strong>Ferramentas → Auditoria de Tradução</strong> lista o que ainda não está nos quatro idiomas.</li>
+			</ul>
+
+			<div class="aviso aviso--atencao">
+				<p>
+					<strong>A tradução é automática, não é revisada.</strong> Para um texto
+					em que a palavra exata importa — uma portaria, um comunicado oficial —
+					vale pedir a alguém que leia a versão traduzida antes de divulgar o
+					link nesse idioma.
+				</p>
+			</div>
+		</section>
+
+		<!-- ============ NUNCA ============ -->
+		<section class="secao" id="cuidados" data-grupo="Referência">
+			<h2>O que não fazer</h2>
+
+			<div class="aviso aviso--nunca">
+				<p><strong>Não apague um associado para "limpar" a lista.</strong> Mude a situação do cadastro para <em>Inativa</em>. Apagar remove o histórico, e o cadastro guarda o registro de aceite da Política de Privacidade, que é prova exigida pela LGPD.</p>
+			</div>
+
+			<div class="aviso aviso--nunca">
+				<p><strong>Não mande o comprovante de alguém por e-mail nem por WhatsApp.</strong> O associado baixa o dele sozinho, na Minha Área. É documento financeiro com nome e valor.</p>
+			</div>
+
+			<div class="aviso aviso--nunca">
+				<p><strong>Não edite o texto traduzido para corrigir o português.</strong> Corrija o original em português: as traduções são refeitas a partir dele, e a correção feita só na versão em inglês seria desfeita na próxima atualização.</p>
+			</div>
+
+			<div class="aviso aviso--nunca">
+				<p><strong>Não crie conta de associado pelo wp-admin.</strong> O associado se cadastra sozinho em <code>/cadastro/</code>, e a conta precisa do vínculo que só o cadastro público cria. A equipe aprova, não cria.</p>
+			</div>
+		</section>
+
+		<!-- ============ DÚVIDAS ============ -->
+		<section class="secao" id="duvidas" data-grupo="Referência">
+			<h2>Quando algo dá errado</h2>
+
+			<details>
+				<summary>Publiquei e não aparece no site</summary>
+				<div class="detalhe-corpo">
+					<p>Confira, nessa ordem:</p>
+					<ol>
+						<li>O <strong>Status</strong> está em <em>Publicado</em>, e não em <em>Rascunho</em>?</li>
+						<li>Para notícia: a <strong>categoria</strong> foi escolhida? Sem ela, a notícia não entra em nenhum filtro do menu.</li>
+						<li>Você está olhando a página no idioma certo? Em inglês, o conteúdo só aparece depois de traduzido.</li>
+						<li>Atualize a página com <code>Ctrl+F5</code> (ou <code>Cmd+Shift+R</code> no Mac) — o navegador às vezes guarda a versão antiga.</li>
+					</ol>
+				</div>
+			</details>
+
+			<details>
+				<summary>"Sessão expirada, tente novamente"</summary>
+				<div class="detalhe-corpo">
+					<p>
+						Você ficou muito tempo com o formulário aberto. Entre de novo e volte
+						à tela: a faixa de <strong>restaurar rascunho</strong> vai estar lá
+						com o que você tinha digitado.
+					</p>
+				</div>
+			</details>
+
+			<details>
+				<summary>A imagem ficou com faixa sobrando dos lados</summary>
+				<div class="detalhe-corpo">
+					<p>
+						A proporção está errada para aquele campo. Veja a tabela em
+						<a href="#imagens">Imagens</a> e recorte a imagem na proporção certa
+						antes de enviar. O site não corta por conta própria — de propósito,
+						para nunca cortar a cabeça de ninguém numa foto.
+					</p>
+				</div>
+			</details>
+
+			<details>
+				<summary>O associado diz que não consegue entrar</summary>
+				<div class="detalhe-corpo">
+					<ul>
+						<li><strong>Não confirmou o e-mail.</strong> A conta nasce inativa; é preciso clicar no link que chegou por e-mail e criar a senha. Peça para procurar por "Confirme seu e-mail — IBDMAR", inclusive no spam.</li>
+						<li><strong>Errou a senha 5 vezes.</strong> A conta trava por 15 minutos. Depois disso, "Esqueci minha senha" resolve.</li>
+						<li><strong>Esqueceu a senha.</strong> Só ele consegue trocar, pelo "Esqueci minha senha" — a equipe não define senha de associado.</li>
+					</ul>
+				</div>
+			</details>
+
+			<details>
+				<summary>O associado quer mudar o e-mail ou o CPF</summary>
+				<div class="detalhe-corpo">
+					<p>
+						Ele não muda sozinho: o e-mail é o login dele, e o CPF identifica a
+						pessoa perante o Instituto. Quem muda é a equipe, no cadastro em
+						<strong>Associados</strong>. O <strong>telefone</strong>, esse ele
+						corrige sozinho na Minha Área.
+					</p>
+				</div>
+			</details>
+
+			<details>
+				<summary>Um associado pediu para apagar os dados dele</summary>
+				<div class="detalhe-corpo">
+					<p>
+						O pedido chega para a equipe. Quem atende é um Administrador, no
+						wp-admin, em <strong>Ferramentas → Privacidade</strong>, que tem
+						<em>Exportar dados pessoais</em> e <em>Apagar dados pessoais</em> —
+						as ferramentas que varrem tudo que o site guarda sobre aquele e-mail:
+						cadastro, mensagens do Fale Conosco, newsletter e o registro de
+						consentimento.
+					</p>
+				</div>
+			</details>
+
+			<details>
+				<summary>Preciso de alguém novo com acesso ao painel</summary>
+				<div class="detalhe-corpo">
+					<p>
+						Um Administrador cria a conta no wp-admin, em
+						<strong>Usuários → Adicionar novo</strong>, com o papel
+						<strong>Editor</strong>. Colaborador e Autor não abrem o painel.
+					</p>
+				</div>
+			</details>
+		</section>
+
+		<footer class="rodape">
+			<p>
+				Este manual descreve o painel como ele está hoje. Quando uma tela mudar, o
+				manual muda junto — ele mora no repositório do projeto, em
+				<code>docs/manual/</code>.
+			</p>
+			<p>
+				Os tamanhos de imagem saem do próprio código: cada campo do painel declara
+				a proporção que espera. O guia completo, com o porquê de cada número, está
+				em <code>GUIA-IMAGENS.md</code>.
+			</p>
+		</footer>
+	</main>
+</div>
+
+<script>
+( function () {
+	// Monta o índice a partir das próprias seções: uma seção nova no HTML
+	// aparece no índice sozinha, sem ninguém lembrar de atualizar duas listas.
+	var secoes = Array.prototype.slice.call( document.querySelectorAll( '.secao' ) );
+	var lista = document.getElementById( 'indice-lista' );
+	var vazio = document.getElementById( 'indice-vazio' );
+	var busca = document.getElementById( 'busca' );
+	var itens = [];
+	var grupoAtual = '';
+
+	secoes.forEach( function ( secao ) {
+		var grupo = secao.getAttribute( 'data-grupo' ) || '';
+		var titulo = secao.querySelector( 'h2' );
+		if ( ! titulo ) {
+			return;
+		}
+
+		if ( grupo !== grupoAtual ) {
+			grupoAtual = grupo;
+			var cabeca = document.createElement( 'li' );
+			cabeca.className = 'indice__grupo';
+			cabeca.textContent = grupo;
+			cabeca.setAttribute( 'data-grupo-de', grupo );
+			lista.appendChild( cabeca );
+		}
+
+		var li = document.createElement( 'li' );
+		var a = document.createElement( 'a' );
+		a.href = '#' + secao.id;
+		a.textContent = titulo.textContent;
+		li.appendChild( a );
+		lista.appendChild( li );
+
+		itens.push( { li: li, link: a, secao: secao, grupo: grupo } );
+	} );
+
+	// Busca: filtra pelo texto inteiro da seção, não só pelo título — quem
+	// procura "galeria" ou "CPF" quer a seção que fala disso, mesmo que a
+	// palavra não esteja no cabeçalho.
+	function filtrar() {
+		var termo = busca.value.trim().toLowerCase();
+		var achou = 0;
+		var gruposVivos = {};
+
+		itens.forEach( function ( item ) {
+			var combina = termo === '' ||
+				item.secao.textContent.toLowerCase().indexOf( termo ) !== -1;
+			item.li.hidden = ! combina;
+			if ( combina ) {
+				achou++;
+				gruposVivos[ item.grupo ] = true;
+			}
+		} );
+
+		// Um título de grupo sem nenhum item visível embaixo só confunde.
+		Array.prototype.forEach.call(
+			lista.querySelectorAll( '[data-grupo-de]' ),
+			function ( cabeca ) {
+				cabeca.hidden = ! gruposVivos[ cabeca.getAttribute( 'data-grupo-de' ) ];
+			}
+		);
+
+		vazio.hidden = achou !== 0;
+	}
+
+	busca.addEventListener( 'input', filtrar );
+
+	// Marca no índice a seção que está na tela. rootMargin recorta a janela
+	// numa faixa no alto: sem isso, duas seções visíveis ao mesmo tempo ficam
+	// as duas marcadas.
+	if ( 'IntersectionObserver' in window ) {
+		var observador = new IntersectionObserver( function ( entradas ) {
+			entradas.forEach( function ( entrada ) {
+				if ( ! entrada.isIntersecting ) {
+					return;
+				}
+				itens.forEach( function ( item ) {
+					var atual = item.secao === entrada.target;
+					item.link.classList.toggle( 'is-atual', atual );
+					if ( atual ) {
+						item.link.setAttribute( 'aria-current', 'true' );
+					} else {
+						item.link.removeAttribute( 'aria-current' );
+					}
+				} );
+			} );
+		}, { rootMargin: '-10% 0px -80% 0px' } );
+
+		secoes.forEach( function ( secao ) {
+			observador.observe( secao );
+		} );
+	}
+} )();
+</script>
