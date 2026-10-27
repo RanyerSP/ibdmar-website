@@ -29,18 +29,86 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 * pro texto padrão do instituto.
 	 */
 	$ibdmar_meta_description = __( 'O IBDMAR (BILOS) produz pesquisa e promove diálogo institucional sobre o Direito do Mar, unindo soberania, sustentabilidade e cooperação internacional.', 'ibdmar' );
-	if ( is_singular() && has_excerpt() ) {
-		$ibdmar_meta_description = wp_strip_all_tags( get_the_excerpt() );
+	/**
+	 * 2026-10-21: só o excerpt manual contava, e o CPT 'noticia' nem tem
+	 * suporte a excerpt (o resumo dele é o campo ACF 'resumo') — toda
+	 * notícia saía com a descrição genérica do instituto. Agora, nas páginas
+	 * de um conteúdo só: excerpt manual → ACF 'resumo' → começo do próprio
+	 * texto (cortado em ~30 palavras logo abaixo). A descrição genérica fica
+	 * só pra quando nada disso existe. Lê pelo ID do objeto consultado (não
+	 * pelo loop, que ainda não começou aqui no <head>).
+	 */
+	$ibdmar_meta_post = is_singular() ? get_queried_object() : null;
+	if ( $ibdmar_meta_post instanceof WP_Post ) {
+		$ibdmar_meta_candidata = '';
+		if ( has_excerpt( $ibdmar_meta_post ) ) {
+			$ibdmar_meta_candidata = get_the_excerpt( $ibdmar_meta_post );
+		} elseif ( function_exists( 'get_field' ) && get_field( 'resumo', $ibdmar_meta_post->ID ) ) {
+			$ibdmar_meta_candidata = (string) get_field( 'resumo', $ibdmar_meta_post->ID );
+		} else {
+			$ibdmar_meta_candidata = strip_shortcodes( $ibdmar_meta_post->post_content );
+		}
+		$ibdmar_meta_candidata = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $ibdmar_meta_candidata ) ) );
+		if ( '' !== $ibdmar_meta_candidata ) {
+			$ibdmar_meta_description = $ibdmar_meta_candidata;
+		}
 	}
 	$ibdmar_meta_description = wp_trim_words( $ibdmar_meta_description, 30, '…' );
+
+	/**
+	 * 2026-10-21: og:url era home_url( add_query_arg( null, null ) ), que
+	 * repetia a URL pedida com query string e tudo (?utm_..., ?fbclid=...) —
+	 * cada compartilhamento virava um endereço "diferente" pras redes. Em
+	 * conteúdo único usa a URL canônica do WP (a mesma do <link
+	 * rel="canonical">); no resto, o caminho atual sem query string.
+	 */
+	$ibdmar_meta_url = '';
+	if ( $ibdmar_meta_post instanceof WP_Post ) {
+		$ibdmar_meta_url = wp_get_canonical_url( $ibdmar_meta_post );
+	}
+	if ( ! $ibdmar_meta_url ) {
+		$ibdmar_meta_path = wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- só o caminho, escapado por esc_url() na saída.
+		// Esquema + domínio do site e o caminho pedido como veio (REQUEST_URI
+		// já traz subpasta e prefixo de idioma do Polylang, se houver) — não
+		// passa por home_url( $caminho ), que repetiria esses prefixos.
+		$ibdmar_meta_home = wp_parse_url( home_url( '/' ) );
+		$ibdmar_meta_url  = ( isset( $ibdmar_meta_home['scheme'] ) ? $ibdmar_meta_home['scheme'] : 'https' ) . '://'
+			. ( isset( $ibdmar_meta_home['host'] ) ? $ibdmar_meta_home['host'] : '' )
+			. ( isset( $ibdmar_meta_home['port'] ) ? ':' . $ibdmar_meta_home['port'] : '' )
+			. ( $ibdmar_meta_path ? $ibdmar_meta_path : '/' );
+	}
+
+	/**
+	 * 2026-10-21: notícia (e post nativo) é "article" pro Open Graph, com a
+	 * data de publicação — o LinkedIn/Facebook mostram a data na prévia.
+	 */
+	$ibdmar_meta_is_article = $ibdmar_meta_post instanceof WP_Post && is_singular( array( 'noticia', 'post' ) );
+
+	/**
+	 * 2026-10-21: imagem de prévia = imagem destacada do conteúdo, quando
+	 * existe ('large', não 'full': as redes reduzem a ~1200px de qualquer
+	 * jeito e o original pode ter vários MB). Sem imagem destacada, segue
+	 * og-default.jpg (ver bloco abaixo).
+	 */
+	$ibdmar_meta_image = array( IBDMAR_THEME_URI . '/assets/images/og-default.jpg', 1200, 630 );
+	if ( $ibdmar_meta_post instanceof WP_Post && has_post_thumbnail( $ibdmar_meta_post ) ) {
+		$ibdmar_meta_thumb = wp_get_attachment_image_src( get_post_thumbnail_id( $ibdmar_meta_post ), 'large' );
+		if ( $ibdmar_meta_thumb && ! empty( $ibdmar_meta_thumb[0] ) ) {
+			$ibdmar_meta_image = array( $ibdmar_meta_thumb[0], (int) $ibdmar_meta_thumb[1], (int) $ibdmar_meta_thumb[2] );
+		}
+	}
 	?>
 	<meta name="description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
 	<meta name="author" content="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
-	<meta property="og:type" content="website">
+	<meta property="og:type" content="<?php echo $ibdmar_meta_is_article ? 'article' : 'website'; ?>">
+	<?php if ( $ibdmar_meta_is_article ) : ?>
+		<meta property="article:published_time" content="<?php echo esc_attr( get_post_time( 'c', true, $ibdmar_meta_post ) ); ?>">
+		<meta property="article:modified_time" content="<?php echo esc_attr( get_post_modified_time( 'c', true, $ibdmar_meta_post ) ); ?>">
+	<?php endif; ?>
 	<meta property="og:site_name" content="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
 	<meta property="og:title" content="<?php echo esc_attr( wp_get_document_title() ); ?>">
 	<meta property="og:description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
-	<meta property="og:url" content="<?php echo esc_url( home_url( add_query_arg( null, null ) ) ); ?>">
+	<meta property="og:url" content="<?php echo esc_url( $ibdmar_meta_url ); ?>">
 	<?php
 	/**
 	 * 2026-09-29: a prévia de link passa a usar og-default.jpg (1200x630),
@@ -51,11 +119,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	 * usam — nada é cortado. 40 KB contra 488 KB da logo.
 	 * og:image:width/height deixam o card montar o espaço antes de baixar a
 	 * imagem (sem isso a prévia "pula" no WhatsApp).
+	 * 2026-10-21: og-default.jpg virou o padrão — conteúdo com imagem
+	 * destacada usa a dele ($ibdmar_meta_image, calculado acima).
 	 */
 	?>
-	<meta property="og:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/og-default.jpg' ); ?>">
-	<meta property="og:image:width" content="1200">
-	<meta property="og:image:height" content="630">
+	<meta property="og:image" content="<?php echo esc_url( $ibdmar_meta_image[0] ); ?>">
+	<?php if ( $ibdmar_meta_image[1] && $ibdmar_meta_image[2] ) : ?>
+		<meta property="og:image:width" content="<?php echo (int) $ibdmar_meta_image[1]; ?>">
+		<meta property="og:image:height" content="<?php echo (int) $ibdmar_meta_image[2]; ?>">
+	<?php endif; ?>
 	<?php
 	/**
 	 * 2026-09-09: Twitter/X Card — sem isso, colar o link no X cai no
@@ -67,7 +139,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<meta name="twitter:card" content="summary_large_image">
 	<meta name="twitter:title" content="<?php echo esc_attr( wp_get_document_title() ); ?>">
 	<meta name="twitter:description" content="<?php echo esc_attr( $ibdmar_meta_description ); ?>">
-	<meta name="twitter:image" content="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/og-default.jpg' ); ?>">
+	<meta name="twitter:image" content="<?php echo esc_url( $ibdmar_meta_image[0] ); ?>">
 	<?php
 	/**
 	 * 2026-09-09: theme-color — pinta a barra de endereço do navegador
@@ -213,6 +285,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 					$ibdmar_header_user        = wp_get_current_user();
 					$ibdmar_header_nome_partes = explode( ' ', trim( $ibdmar_header_user->display_name ) );
 					$ibdmar_header_label       = $ibdmar_header_nome_partes[0];
+					// 2026-10-21: conta sem nome de exibição (display_name vazio)
+					// deixava o botão sem texto nenhum. Cai num rótulo genérico —
+					// não no login, que é meia credencial e não deve ir pra tela.
+					$ibdmar_header_sem_nome = ( '' === $ibdmar_header_label );
+					if ( $ibdmar_header_sem_nome ) {
+						$ibdmar_header_label = __( 'Minha conta', 'ibdmar' );
+					}
 					$ibdmar_header_badge       = null;
 
 					if ( ibdmar_pode_usar_painel( $ibdmar_header_user_id ) ) {
@@ -238,7 +317,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<?php echo esc_html( $ibdmar_header_label ); ?>
 						</a>
 						<div class="ibdmar-header__associado-menu">
-							<p class="ibdmar-header__associado-menu-nome"><?php echo esc_html( $ibdmar_header_user->display_name ); ?></p>
+							<p class="ibdmar-header__associado-menu-nome"><?php echo esc_html( '' !== trim( $ibdmar_header_user->display_name ) ? $ibdmar_header_user->display_name : $ibdmar_header_label ); ?></p>
 							<?php if ( $ibdmar_header_tag ) : ?>
 								<span class="ibdmar-header__associado-menu-tag"><?php echo esc_html( $ibdmar_header_tag ); ?></span>
 							<?php elseif ( $ibdmar_header_badge && $ibdmar_header_badge['label'] ) : ?>
@@ -355,12 +434,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 					 */
 					if ( $ibdmar_header_user_id ) :
 						?>
-						<p class="ibdmar-nav__mobile-greeting">
-							<?php
-							/* translators: %s: primeiro nome do usuário logado */
-							printf( esc_html__( 'Olá, %s', 'ibdmar' ), esc_html( $ibdmar_header_label ) );
-							?>
-						</p>
+						<?php // 2026-10-21: sem nome de exibição, "Olá, Minha conta" não faz sentido — pula a saudação. ?>
+						<?php if ( ! $ibdmar_header_sem_nome ) : ?>
+							<p class="ibdmar-nav__mobile-greeting">
+								<?php
+								/* translators: %s: primeiro nome do usuário logado */
+								printf( esc_html__( 'Olá, %s', 'ibdmar' ), esc_html( $ibdmar_header_label ) );
+								?>
+							</p>
+						<?php endif; ?>
 						<a href="<?php echo esc_url( $ibdmar_header_url ); ?>" class="ibdmar-nav__mobile-cta">
 							<?php echo esc_html( $ibdmar_header_menu_label ); ?>
 						</a>

@@ -27,7 +27,12 @@ function ibdmar_admin_associado_save_handler() {
 	}
 
 	$ibdmar_nome       = isset( $_POST['nome'] ) ? sanitize_text_field( wp_unslash( $_POST['nome'] ) ) : '';
-	$ibdmar_situacao   = isset( $_POST['situacao'] ) && 'publish' === $_POST['situacao'] ? 'publish' : 'pending';
+	// (2026-10-21) 'draft' = Inativa (mapeamento em inc/associado.php). Antes
+	// qualquer valor que não fosse 'publish' virava 'pending', então um
+	// cadastro inativo voltava para "Em análise" ao ser salvo. Valor
+	// desconhecido mantém o status atual em vez de rebaixar o cadastro.
+	$ibdmar_situacao_post = isset( $_POST['situacao'] ) ? sanitize_key( wp_unslash( $_POST['situacao'] ) ) : '';
+	$ibdmar_situacao      = in_array( $ibdmar_situacao_post, array( 'publish', 'pending', 'draft' ), true ) ? $ibdmar_situacao_post : get_post_status( $ibdmar_post_id );
 	$ibdmar_categoria  = isset( $_POST['categoria_associado'] ) ? sanitize_text_field( wp_unslash( $_POST['categoria_associado'] ) ) : '';
 	$ibdmar_pagamento  = isset( $_POST['status_pagamento'] ) && 'adimplente' === $_POST['status_pagamento'] ? 'adimplente' : 'inadimplente';
 	$ibdmar_cpf        = isset( $_POST['cpf'] ) ? sanitize_text_field( wp_unslash( $_POST['cpf'] ) ) : '';
@@ -54,13 +59,20 @@ function ibdmar_admin_associado_save_handler() {
 		$ibdmar_cpf = ibdmar_normalizar_cpf( $ibdmar_cpf );
 	}
 
-	wp_update_post(
+	$ibdmar_atualizado = wp_update_post(
 		array(
 			'ID'          => $ibdmar_post_id,
 			'post_title'  => $ibdmar_nome,
 			'post_status' => $ibdmar_situacao,
-		)
+		),
+		true
 	);
+
+	// (2026-10-21) Antes um erro aqui seguia para "salvo com sucesso".
+	if ( is_wp_error( $ibdmar_atualizado ) ) {
+		wp_safe_redirect( home_url( '/administrativo/associados/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=1' ) );
+		exit;
+	}
 
 	if ( function_exists( 'update_field' ) ) {
 		update_field( 'categoria_associado', $ibdmar_categoria, $ibdmar_post_id );

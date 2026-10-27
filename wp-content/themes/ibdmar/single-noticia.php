@@ -24,7 +24,9 @@ while ( have_posts() ) :
 	// por contagem de palavras) — cai pro cálculo por palavra só se estiver vazio.
 	$ibdmar_tempo_leitura = function_exists( 'get_field' ) ? get_field( 'tempo_leitura' ) : '';
 	if ( ! $ibdmar_tempo_leitura ) {
-		$ibdmar_word_count    = str_word_count( wp_strip_all_tags( get_the_content() ) );
+		// 2026-10-21: str_word_count() não entende UTF-8 — palavras com
+		// acento ("informação") viravam 2 ou 3, inflando o tempo de leitura.
+		$ibdmar_word_count    = count( preg_split( '/\s+/u', trim( wp_strip_all_tags( get_the_content() ) ), -1, PREG_SPLIT_NO_EMPTY ) );
 		$ibdmar_tempo_leitura = max( 1, (int) ceil( $ibdmar_word_count / 200 ) );
 	}
 
@@ -54,9 +56,24 @@ while ( have_posts() ) :
 			<?php endif; ?>
 
 			<div class="ibdmar-article__meta">
-				<?php echo get_avatar( get_the_author_meta( 'ID' ), 36, '', '', array( 'class' => 'ibdmar-article__avatar' ) ); ?>
+				<?php
+				/**
+				 * 2026-10-21 (privacidade): era get_avatar() + the_author(). O
+				 * nome de exibição costuma ser o próprio login da conta (meia
+				 * credencial à mostra), e o Gravatar entrega o hash do e-mail de
+				 * quem publicou e o IP de cada visitante a um serviço externo.
+				 * Agora a assinatura é o nome do instituto (mesma escolha dos
+				 * feeds, ver ibdmar_feed_sem_autor() em inc/protecao-site.php), e
+				 * o lugar do avatar fica com o selo do IBDMAR — mesma classe, o
+				 * layout flex de .ibdmar-article__meta não muda.
+				 */
+				?>
+				<img
+					src="<?php echo esc_url( IBDMAR_THEME_URI . '/assets/images/logo-chip.png' ); ?>"
+					alt="" width="36" height="36" class="ibdmar-article__avatar" decoding="async"
+				>
 				<div>
-					<p class="ibdmar-article__author"><?php the_author(); ?></p>
+					<p class="ibdmar-article__author"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></p>
 					<p class="ibdmar-article__date">
 						<?php
 						printf(

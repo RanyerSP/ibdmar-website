@@ -13,9 +13,20 @@ $ibdmar_card_post = $args['post'] ?? null;
 if ( ! $ibdmar_card_post instanceof WP_Post ) {
 	return;
 }
+// 2026-10-21 (acessibilidade): nível do título do card. Padrão h3 (Home e
+// "Notícias relacionadas" já têm um h2 acima); a listagem de Notícias passa
+// 2, porque lá o card vem logo abaixo do h1 do hero. O visual não muda: o
+// CSS (.ibdmar-card-noticia__title em home.css) define a fonte pela classe.
+$ibdmar_card_heading = ( isset( $args['heading_level'] ) && 2 === (int) $args['heading_level'] ) ? 'h2' : 'h3';
 ?>
 <article class="ibdmar-card-noticia">
-	<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>" class="ibdmar-card-noticia__media">
+	<?php
+	// 2026-10-21 (acessibilidade): o link da imagem repete o do título (mesmo
+	// destino) e, com a imagem de alt vazio, não tinha nome nenhum — leitor
+	// de tela anunciava "link" sem texto. Sai da ordem do Tab e da árvore de
+	// acessibilidade; o clique com mouse/toque continua funcionando.
+	?>
+	<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>" class="ibdmar-card-noticia__media" aria-hidden="true" tabindex="-1">
 		<?php if ( has_post_thumbnail( $ibdmar_card_post ) ) : ?>
 			<?php
 			// Caixa 4:5, o formato dos cartazes de Instagram que o Instituto
@@ -42,9 +53,9 @@ if ( ! $ibdmar_card_post instanceof WP_Post ) {
 	</a>
 	<div class="ibdmar-card-noticia__body">
 		<p class="ibdmar-card-noticia__date"><?php echo esc_html( get_the_date( '', $ibdmar_card_post ) ); ?></p>
-		<h3 class="ibdmar-card-noticia__title">
+		<<?php echo $ibdmar_card_heading; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 'h2' ou 'h3', fixo acima. ?> class="ibdmar-card-noticia__title">
 			<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>"><?php echo esc_html( get_the_title( $ibdmar_card_post ) ); ?></a>
-		</h3>
+		</<?php echo $ibdmar_card_heading; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 		<?php
 		// 'resumo' é o campo real do backend (mu-plugin do Marcelo, CPT
 		// 'noticia') pensado pra isso — usa quando existir, senão cai pro

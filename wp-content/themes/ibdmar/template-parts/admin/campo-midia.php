@@ -82,6 +82,15 @@ $ibdmar_m_tem_img = (bool) $ibdmar_m_img;
 	data-largura="<?php echo esc_attr( (int) $ibdmar_m['largura'] ); ?>"
 	data-min-w="<?php echo esc_attr( (int) $ibdmar_m['min_w'] ); ?>"
 	data-min-h="<?php echo esc_attr( (int) $ibdmar_m['min_h'] ); ?>"
+	<?php
+	// (2026-10-21) Teto do POST inteiro (post_max_size), para o JS somar
+	// todos os arquivos do formulário antes de enviar: acima disso o PHP
+	// descarta o POST todo e a pessoa via uma página em branco. Fica aqui,
+	// e não no wp_localize_script de inc/enqueue.php, porque é o template
+	// que todo formulário com imagem já usa.
+	?>
+	data-ibdmar-post-max="<?php echo esc_attr( (int) wp_convert_hr_to_bytes( (string) ini_get( 'post_max_size' ) ) ); ?>"
+	data-ibdmar-aviso-envio="<?php /* translators: 1: soma dos arquivos escolhidos, ex.: "12,4 MB"; 2: limite do servidor, ex.: "8,0 MB". */ echo esc_attr__( 'Os arquivos escolhidos somam %s e o servidor aceita no máximo %s por envio. Envie menos arquivos de cada vez ou reduza as imagens.', 'ibdmar' ); ?>"
 	style="--ibdmar-media-ratio: <?php echo esc_attr( $ibdmar_m['ratio'] ); ?>; --ibdmar-media-max: <?php echo esc_attr( $ibdmar_m['frame_max'] ); ?>; --ibdmar-media-position: <?php echo esc_attr( $ibdmar_m['position'] ); ?>;">
 
 	<?php if ( $ibdmar_m['label'] ) : ?>

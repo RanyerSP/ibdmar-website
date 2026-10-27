@@ -31,6 +31,7 @@ require IBDMAR_THEME_DIR . '/inc/setup.php';
 require IBDMAR_THEME_DIR . '/inc/enqueue.php';
 require IBDMAR_THEME_DIR . '/inc/icons.php';
 require IBDMAR_THEME_DIR . '/inc/moldura.php';
+require IBDMAR_THEME_DIR . '/inc/imagens-conteudo.php';
 require IBDMAR_THEME_DIR . '/inc/endereco.php';
 require IBDMAR_THEME_DIR . '/inc/class-ibdmar-nav-walker.php';
 require IBDMAR_THEME_DIR . '/inc/nav-fallback.php';
@@ -49,3 +50,7 @@ require IBDMAR_THEME_DIR . '/inc/admin-rede.php';
 require IBDMAR_THEME_DIR . '/inc/admin-associados.php';
 require IBDMAR_THEME_DIR . '/inc/admin-mensagens.php';
 require IBDMAR_THEME_DIR . '/inc/admin-institucional.php';
+// (2026-10-27) Migrações de uma vez só que o deploy roda sozinho
+// (`wp ibdmar pos-deploy --executar`); fora do WP-CLI as funções ficam declaradas,
+// mas o comando não é registrado e nenhum gancho é posto.
+require IBDMAR_THEME_DIR . '/inc/pos-deploy.php';

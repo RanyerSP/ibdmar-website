@@ -41,6 +41,25 @@ function ibdmar_admin_count( $post_type, $status = 'publish' ) {
 	return isset( $counts->$status ) ? (int) $counts->$status : 0;
 }
 
+// (2026-10-21) "Associados ativos" contava todo associado publicado,
+// inclusive os inadimplentes — que inc/associado.php mostra como
+// "Pendente", não "Ativa". Agora conta só publish + adimplente.
+$ibdmar_associados_ativos = ( new WP_Query(
+	array(
+		'post_type'      => 'associado',
+		'post_status'    => 'publish',
+		'posts_per_page' => 1,
+		'fields'         => 'ids',
+		'lang'           => '',
+		'meta_query'     => array(
+			array(
+				'key'   => 'status_pagamento',
+				'value' => 'adimplente',
+			),
+		),
+	)
+) )->found_posts;
+
 $ibdmar_cards = array(
 	array(
 		'label' => __( 'Notícias', 'ibdmar' ),
@@ -64,7 +83,7 @@ $ibdmar_cards = array(
 	),
 	array(
 		'label' => __( 'Associados', 'ibdmar' ),
-		'desc'  => sprintf( _n( '%d associado ativo', '%d associados ativos', ibdmar_admin_count( 'associado' ), 'ibdmar' ), ibdmar_admin_count( 'associado' ) ),
+		'desc'  => sprintf( _n( '%d associado ativo', '%d associados ativos', $ibdmar_associados_ativos, 'ibdmar' ), $ibdmar_associados_ativos ),
 		'link'  => home_url( '/administrativo/associados/' ),
 	),
 	array(

@@ -415,8 +415,13 @@
 	}
 
 	.ibdmar-nav__item--has-children:hover .ibdmar-nav__chevron,
+	.ibdmar-nav__item--has-children.is-foco .ibdmar-nav__chevron,
 	.ibdmar-nav__item--has-children.is-open .ibdmar-nav__chevron {
 		transform: rotate(180deg);
+	}
+
+	.ibdmar-nav__item--has-children.is-fechado .ibdmar-nav__chevron {
+		transform: none;
 	}
 
 	.ibdmar-nav__submenu {
@@ -452,11 +457,34 @@
 		right: 0;
 	}
 
+	/* 2026-10-21 (acessibilidade): .is-foco incluído — só com :hover o
+	   submenu ficava em visibility:hidden pra quem navega por teclado, e o
+	   Tab pulava todos os sublinks (Instituto → História e Missão etc.).
+	   Agora o Tab no link pai abre o submenu e o próximo Tab entra nele;
+	   o Enter no link pai continua indo pra página dele. O nav.js põe a
+	   classe só para foco de teclado (:focus-visible): com :focus-within,
+	   o foco que fica no link depois de um clique de mouse (ex.: Revista
+	   LACJLOS, que abre em outra aba) deixava o submenu aberto. */
 	.ibdmar-nav__item--has-children:hover > .ibdmar-nav__submenu,
+	.ibdmar-nav__item--has-children.is-foco > .ibdmar-nav__submenu,
 	.ibdmar-nav__item--has-children.is-open > .ibdmar-nav__submenu {
 		opacity: 1;
 		visibility: visible;
 		transform: none;
+		/* visibility aparece na hora (o fade fica na opacidade): com os
+		   0.15s da regra base, um Tab rápido (tecla segurada, leitor de
+		   tela) achava os sublinks ainda escondidos e pulava todos
+		   (2026-10-21). Ao fechar continua o atraso da regra base. */
+		transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s;
+	}
+
+	/* Esc fecha mesmo com o foco ou o mouse ainda no item: o nav.js põe
+	   .is-fechado e tira quando o foco/mouse saem (2026-10-21). Vem depois
+	   da regra acima, mesma especificidade, então ganha. */
+	.ibdmar-nav__item--has-children.is-fechado > .ibdmar-nav__submenu {
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(4px);
 	}
 
 	.ibdmar-nav__subitem .ibdmar-nav__sublink {

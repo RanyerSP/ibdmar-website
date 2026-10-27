@@ -46,6 +46,15 @@ get_header( 'blank' );
 
 		<a class="ibdmar-admin__back" href="<?php echo esc_url( home_url( '/administrativo/mensagens/' ) ); ?>">← <?php esc_html_e( 'Voltar para Mensagens', 'ibdmar' ); ?></a>
 
+		<?php
+		// (2026-10-21) O handler já redirecionava com ibdmar_status=salvo,
+		// mas a tela não dizia nada — a pessoa ficava sem saber se o
+		// "Respondida" tinha sido gravado.
+		if ( isset( $_GET['ibdmar_status'] ) && 'salvo' === $_GET['ibdmar_status'] ) :
+			?>
+			<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Salvo com sucesso.', 'ibdmar' ); ?></div>
+		<?php endif; ?>
+
 		<div class="ibdmar-admin__form-columns">
 			<div class="ibdmar-admin__form-col-main">
 				<div class="ibdmar-admin__field">

@@ -26,7 +26,21 @@
 		iframe.referrerPolicy = 'no-referrer-when-downgrade';
 		iframe.setAttribute( 'allowfullscreen', '' );
 		caixa.appendChild( iframe );
+
+		// 2026-10-21 (acessibilidade): o .is-carregado esconde o botão
+		// "Ver mapa" (display:none, base.css). Se o foco estava nele — quem
+		// clicou ou apertou Enter/Espaço —, ele "caía no vazio" e voltava
+		// pro início da página. Passa pro mapa recém-criado. No carregamento
+		// automático (cookies já aceitos) o foco está em outro lugar e não
+		// é mexido.
+		var botao = caixa.querySelector( 'button' );
+		var focoNoBotao = botao && document.activeElement === botao;
+
 		caixa.classList.add( 'is-carregado' );
+
+		if ( focoNoBotao ) {
+			iframe.focus();
+		}
 	}
 
 	document.addEventListener( 'DOMContentLoaded', function () {

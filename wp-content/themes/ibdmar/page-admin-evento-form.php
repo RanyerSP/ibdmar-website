@@ -40,9 +40,13 @@ $ibdmar_data_fim       = $ibdmar_editing && function_exists( 'get_field' ) ? get
 $ibdmar_link_inscricao = $ibdmar_editing && function_exists( 'get_field' ) ? get_field( 'link_inscricao', $ibdmar_post_id ) : '';
 $ibdmar_status         = $ibdmar_editing ? $ibdmar_post->post_status : 'draft';
 $ibdmar_capa_id        = $ibdmar_editing ? get_post_thumbnail_id( $ibdmar_post_id ) : 0;
-$ibdmar_galeria_fotos  = $ibdmar_editing ? get_attached_media( 'image', $ibdmar_post_id ) : array();
-$ibdmar_documentos     = $ibdmar_editing ? get_posts( array( 'post_type' => 'evento_documento', 'posts_per_page' => -1, 'meta_key' => 'evento', 'meta_value' => $ibdmar_post_id ) ) : array();
-$ibdmar_colaboracoes   = $ibdmar_editing ? get_posts( array( 'post_type' => 'evento_colaboracao', 'posts_per_page' => -1, 'meta_key' => 'evento', 'meta_value' => $ibdmar_post_id ) ) : array();
+// (2026-10-21) Galeria sem a capa (ver ibdmar_evento_galeria_fotos() em
+// inc/admin-eventos.php) — antes a capa aparecia aqui e "Excluir" a apagava.
+// Documentos/colaborações com 'lang' => '': sem isso o Polylang filtrava
+// pelo idioma do painel e itens em outro idioma sumiam da lista.
+$ibdmar_galeria_fotos  = $ibdmar_editing ? ibdmar_evento_galeria_fotos( $ibdmar_post_id ) : array();
+$ibdmar_documentos     = $ibdmar_editing ? get_posts( array( 'post_type' => 'evento_documento', 'posts_per_page' => -1, 'meta_key' => 'evento', 'meta_value' => $ibdmar_post_id, 'lang' => '' ) ) : array();
+$ibdmar_colaboracoes   = $ibdmar_editing ? get_posts( array( 'post_type' => 'evento_colaboracao', 'posts_per_page' => -1, 'meta_key' => 'evento', 'meta_value' => $ibdmar_post_id, 'lang' => '' ) ) : array();
 
 // Campos ACF date_picker guardam "AAAAMMDD"; o input HTML5 type="date"
 // espera "AAAA-MM-DD".
@@ -83,6 +87,8 @@ get_header( 'blank' );
 					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Fotos enviadas com sucesso.', 'ibdmar' ); ?></div>
 				<?php elseif ( 'excluido' === $_GET['ibdmar_status'] ) : ?>
 					<div class="ibdmar-admin__notice ibdmar-admin__notice--success"><?php esc_html_e( 'Foto excluída.', 'ibdmar' ); ?></div>
+				<?php elseif ( 'sem_fotos' === $_GET['ibdmar_status'] ) : ?>
+					<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Nenhuma foto selecionada.', 'ibdmar' ); ?></div>
 				<?php endif; ?>
 			<?php endif; ?>
 
@@ -239,7 +245,7 @@ get_header( 'blank' );
 						<?php foreach ( $ibdmar_galeria_fotos as $ibdmar_foto ) : ?>
 							<div class="ibdmar-admin__gallery-item">
 								<?php echo wp_get_attachment_image( $ibdmar_foto->ID, 'medium', false, array( 'class' => 'ibdmar-admin__gallery-img' ) ); ?>
-								<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_evento_foto_delete&attachment_id=' . $ibdmar_foto->ID . '&evento_id=' . $ibdmar_post_id ), 'ibdmar_admin_evento_foto_delete_' . $ibdmar_foto->ID ) ); ?>" class="ibdmar-admin__gallery-delete" onclick="return confirm('<?php echo esc_js( __( 'Excluir esta foto?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
+								<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_evento_foto_delete&attachment_id=' . $ibdmar_foto->ID . '&evento_id=' . $ibdmar_post_id ), 'ibdmar_admin_evento_foto_delete_' . $ibdmar_post_id . '_' . $ibdmar_foto->ID ) ); ?>" class="ibdmar-admin__gallery-delete" onclick="return confirm('<?php echo esc_js( __( 'Excluir esta foto?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 							</div>
 						<?php endforeach; ?>
 					</div>

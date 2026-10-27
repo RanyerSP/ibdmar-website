@@ -19,6 +19,13 @@ while ( have_posts() ) :
 	the_post();
 
 	$ibdmar_subtitulo   = function_exists( 'get_field' ) ? get_field( 'subtitulo' ) : '';
+	// (2026-10-21) Até esta data o painel gravava o subtítulo em
+	// 'subtitulo_memorial' (campo do mu-plugin), que esta página não lia.
+	// O painel passou a gravar 'subtitulo'; o antigo fica de reserva para
+	// os memoriais salvos antes.
+	if ( ! $ibdmar_subtitulo && function_exists( 'get_field' ) ) {
+		$ibdmar_subtitulo = get_field( 'subtitulo_memorial' );
+	}
 	$ibdmar_homenagem   = function_exists( 'get_field' ) ? get_field( 'texto_homenagem' ) : '';
 	// "Trajetória" e "Contribuições e Legado" eram repeaters (parágrafo a
 	// parágrafo / contribuição a contribuição), mas viraram um campo de

@@ -4,6 +4,7 @@ msgstr ""
 "Project-Id-Version: IBDMAR theme\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "Pular para o conteúdo"
 msgstr "Skip to content"
@@ -229,9 +230,6 @@ msgstr "News pagination"
 
 msgid "Nenhuma notícia encontrada nesta categoria."
 msgstr "No news found in this category."
-
-msgid "Estatuto Social do IBDMAR — 2024"
-msgstr "IBDMAR Bylaws — 2024"
 
 msgid "Baixar PDF"
 msgstr "Download PDF"
@@ -780,11 +778,9 @@ msgstr "Sign up"
 
 #: template-parts/sections/podcast-home.php:96
 msgid "Podcast oficial do IBDMAR · %d episódio no Spotify"
-msgstr "IBDMAR's official podcast · %d episode on Spotify"
-
-#: template-parts/sections/podcast-home.php:97
-msgid "Podcast oficial do IBDMAR · %d episódios no Spotify"
-msgstr "IBDMAR's official podcast · %d episodes on Spotify"
+msgid_plural "Podcast oficial do IBDMAR · %d episódios no Spotify"
+msgstr[0] "IBDMAR's official podcast · %d episode on Spotify"
+msgstr[1] "IBDMAR's official podcast · %d episodes on Spotify"
 
 #: template-parts/sections/podcast-home.php:106
 msgid "Ouvir no Spotify"
@@ -889,11 +885,9 @@ msgstr "Inactive"
 
 #: template-parts/sections/videos-home.php:65
 msgid "@ibdmar_bilos · %d vídeo · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · %d video · IBDMAR's official channel"
-
-#: template-parts/sections/videos-home.php:66
-msgid "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · %d videos · IBDMAR's official channel"
+msgid_plural "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
+msgstr[0] "@ibdmar_bilos · %d video · IBDMAR's official channel"
+msgstr[1] "@ibdmar_bilos · %d videos · IBDMAR's official channel"
 
 #: template-parts/sections/videos-home.php:106
 msgid "Nenhum vídeo cadastrado ainda."
@@ -1150,3 +1144,162 @@ msgstr "Other"
 #: page-cadastro.php
 msgid "Informe o CPF. Ele é obrigatório para brasileiros."
 msgstr "Please enter your CPF. It is required for Brazilian citizens."
+
+# Textos novos da varredura de 2026-10-21 (404, conta, livros, cadastro,
+# privacidade, estatuto, paginação, envio de arquivos).
+msgid "Página não encontrada"
+msgstr "Page not found"
+
+msgid "O endereço que você acessou não existe ou foi alterado. Confira se ele foi digitado corretamente ou use os links abaixo para continuar navegando."
+msgstr "The address you tried to open does not exist or has changed. Check that it was typed correctly or use the links below to keep browsing."
+
+msgid "Erro 404"
+msgstr "Error 404"
+
+msgid "Volte ao início"
+msgstr "Back to the home page"
+
+msgid "Na página inicial você encontra as últimas notícias, o podcast e os vídeos do IBDMAR."
+msgstr "On the home page you will find IBDMAR's latest news, podcast and videos."
+
+msgid "← Ir para o Início"
+msgstr "← Go to Home"
+
+msgid "Minha conta"
+msgstr "My account"
+
+msgid "O PDF dos livros é exclusivo para associados com a anuidade em dia."
+msgstr "Book PDFs are available only to members whose annual fee is up to date."
+
+msgid "Acesso restrito"
+msgstr "Restricted access"
+
+msgid "Ir para a Minha Área"
+msgstr "Go to My Area"
+
+msgid "Tentativa de cadastro com seu e-mail — IBDMAR"
+msgstr "Sign-up attempt with your e-mail — IBDMAR"
+
+msgid "Olá,\n\nAlguém tentou criar uma conta no IBDMAR com este endereço de e-mail, que já tem uma conta. Nenhuma conta nova foi criada.\n\nSe foi você, não precisa se cadastrar de novo: entre com sua senha. Se não lembra dela, peça uma nova pelo link abaixo:\n\n%s\n\nSe não foi você, ignore esta mensagem — sua conta continua como está."
+msgstr "Hello,\n\nSomeone tried to create an IBDMAR account with this e-mail address, which already has an account. No new account was created.\n\nIf it was you, there is no need to sign up again: log in with your password. If you don't remember it, request a new one through the link below:\n\n%s\n\nIf it wasn't you, ignore this message — your account stays as it is."
+
+msgid "Mensagens do Fale Conosco e inscrições na newsletter feitas com este e-mail antes da criação ou da confirmação desta conta não entram neste arquivo. Para recebê-las, escreva ao IBDMAR."
+msgstr "Contact form messages and newsletter sign-ups made with this e-mail before this account was created or confirmed are not included in this file. To receive them, write to IBDMAR."
+
+msgid "Estatuto Social do IBDMAR — %s"
+msgstr "IBDMAR Bylaws — %s"
+
+msgid "PDF · %s"
+msgstr "PDF · %s"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Página anterior"
+msgstr "Previous page"
+
+msgid "Próxima página"
+msgstr "Next page"
+
+msgid "Os arquivos escolhidos somam %s e o servidor aceita no máximo %s por envio. Envie menos arquivos de cada vez ou reduza as imagens."
+msgstr "The selected files add up to %s and the server accepts at most %s per upload. Send fewer files at a time or make the images smaller."
+
+msgid "Nenhuma foto selecionada."
+msgstr "No photo selected."
+
+# Textos novos de 2026-10-21, segunda parte (cadastro com senha depois da
+# confirmação, newsletter com confirmação por e-mail, busca).
+msgid "Inscrição confirmada! Você vai receber as novidades do IBDMAR por e-mail."
+msgstr "Subscription confirmed! You will receive IBDMAR's news by e-mail."
+
+msgid "Este link de confirmação não vale mais. Inscreva-se de novo no rodapé do site."
+msgstr "This confirmation link is no longer valid. Please subscribe again in the site footer."
+
+msgid "Quase lá! Enviamos um link para o seu e-mail. Clique nele para confirmar a inscrição — se não encontrar a mensagem, confira a caixa de spam."
+msgstr "Almost there! We sent a link to your e-mail. Click it to confirm your subscription — if you can't find the message, check your spam folder."
+
+msgid "Confirmada"
+msgstr "Confirmed"
+
+msgid "Aguardando confirmação"
+msgstr "Awaiting confirmation"
+
+msgid "Consentimento em"
+msgstr "Consent given on"
+
+msgid "IP do consentimento"
+msgstr "Consent IP address"
+
+msgid "Navegador"
+msgstr "Browser"
+
+msgid "Política de Privacidade aceita"
+msgstr "Privacy Policy accepted"
+
+msgid "Confirmada em"
+msgstr "Confirmed on"
+
+msgid "IP da confirmação"
+msgstr "Confirmation IP address"
+
+msgid "Resultados da busca por “%s”"
+msgstr "Search results for “%s”"
+
+msgid "Preencha nome e e-mail."
+msgstr "Please fill in your name and e-mail."
+
+msgid "Você vai receber um link no seu e-mail: ao abri-lo, você confirma o endereço e cria a senha da sua conta."
+msgstr "You will receive a link by e-mail: opening it confirms your address and lets you create your account password."
+
+msgid "Conta criada! Enviamos um link para o seu e-mail. Abra-o para confirmar o endereço e criar a senha da sua conta."
+msgstr "Account created! We sent a link to your e-mail. Open it to confirm your address and create your account password."
+
+msgid "E-mail confirmado! Para criar sua senha, use \"Esqueci minha senha\" com o e-mail do cadastro."
+msgstr "E-mail confirmed! To create your password, use \"Forgot my password\" with the e-mail you signed up with."
+
+msgid "Link de confirmação inválido, vencido ou já usado. Para criar sua senha, use \"Esqueci minha senha\" com o e-mail do cadastro."
+msgstr "Confirmation link invalid, expired or already used. To create your password, use \"Forgot my password\" with the e-mail you signed up with."
+
+msgid "Criar sua senha"
+msgstr "Create your password"
+
+msgid "Senha criada! Já pode entrar com seu e-mail e a senha que acabou de criar."
+msgstr "Password created! You can now log in with your e-mail and the password you just created."
+
+msgid "E-mail confirmado! Agora crie a senha que você vai usar para entrar."
+msgstr "E-mail confirmed! Now create the password you will use to log in."
+
+msgid "Mínimo de 8 caracteres, com letras e números."
+msgstr "At least 8 characters, with letters and numbers."
+
+msgid "Criar senha"
+msgstr "Create password"
+
+msgid "Olá,\n\nPara ativar sua conta no IBDMAR, abra o link abaixo. Ele confirma este endereço de e-mail e leva à tela onde você cria a senha da sua conta:\n\n%1$s\n\nO link vale por %2$d horas.\n\nSe você não fez este cadastro, ignore esta mensagem."
+msgstr "Hello,\n\nTo activate your IBDMAR account, open the link below. It confirms this e-mail address and takes you to the screen where you create your account password:\n\n%1$s\n\nThe link is valid for %2$d hours.\n\nIf you did not sign up, please ignore this message."
+
+msgid "Confirme sua inscrição na newsletter — IBDMAR"
+msgstr "Confirm your newsletter subscription — IBDMAR"
+
+msgid "Olá,\n\nRecebemos um pedido para inscrever este e-mail na IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar. Para confirmar, clique no link abaixo (ele vale por %2$d dias):\n\n%1$s\n\nSe você não fez este pedido, ignore esta mensagem: sem a confirmação, este e-mail não entra na lista."
+msgstr "Hello,\n\nWe received a request to subscribe this e-mail to IBDMAR à Proa, the newsletter of the Brazilian Institute for the Law of the Sea. To confirm, click the link below (it is valid for %2$d days):\n\n%1$s\n\nIf you did not make this request, ignore this message: without confirmation, this e-mail will not be added to the list."
+
+msgid "Não foi possível enviar o e-mail de confirmação. Tente de novo mais tarde."
+msgstr "We couldn't send the confirmation e-mail. Please try again later."
+
+# Página de confirmação da newsletter (2026-10-21).
+msgid "Confirmar inscrição na newsletter"
+msgstr "Confirm newsletter subscription"
+
+msgid "Falta um passo para %s receber a IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar: clique no botão abaixo."
+msgstr "One step left for %s to receive IBDMAR à Proa, the newsletter of the Brazilian Institute for the Law of the Sea: click the button below."
+
+msgid "Confirmar inscrição"
+msgstr "Confirm subscription"
+
+msgid "Se você não pediu esta inscrição, feche esta página: sem a confirmação, o e-mail não entra na lista."
+msgstr "If you did not request this subscription, close this page: without confirmation, the e-mail is not added to the list."
+
+# Assunto do e-mail de redefinição de senha (2026-10-21).
+msgid "Redefinição de senha — IBDMAR"
+msgstr "Password reset — IBDMAR"

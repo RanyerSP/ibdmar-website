@@ -61,11 +61,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Todos os grupos de uma pessoa, de uma vez.
  *
- * @param string $email   E-mail do titular.
- * @param int    $user_id Conta WP, se já conhecida (evita buscar de novo).
+ * $so_da_conta (2026-10-21) é para o autoatendimento da Minha Área (seção 3):
+ * mensagens do Fale Conosco e inscrições na newsletter, que só têm o e-mail,
+ * entram apenas se forem da conta (ver ibdmar_privacidade_registro_da_conta()).
+ * As ferramentas do wp-admin (seção 2) continuam buscando só pelo e-mail: lá
+ * o pedido é confirmado pelo próprio WordPress num link mandado para esse
+ * e-mail, e a equipe confere.
+ *
+ * @param string $email       E-mail do titular.
+ * @param int    $user_id     Conta WP, se já conhecida (evita buscar de novo).
+ * @param bool   $so_da_conta Filtrar os registros que só têm e-mail (acima).
  * @return array Lista de grupos, só os que têm registros.
  */
-function ibdmar_privacidade_grupos( $email, $user_id = 0 ) {
+function ibdmar_privacidade_grupos( $email, $user_id = 0, $so_da_conta = false ) {
 	$ibdmar_email = sanitize_email( $email );
 
 	if ( ! $user_id ) {
@@ -77,8 +85,8 @@ function ibdmar_privacidade_grupos( $email, $user_id = 0 ) {
 		ibdmar_privacidade_grupo_conta( $user_id ),
 		ibdmar_privacidade_grupo_associado( $user_id ),
 		ibdmar_privacidade_grupo_aceite( $user_id ),
-		ibdmar_privacidade_grupo_mensagens( $ibdmar_email ),
-		ibdmar_privacidade_grupo_newsletter( $ibdmar_email ),
+		ibdmar_privacidade_grupo_mensagens( $ibdmar_email, $so_da_conta ? $user_id : 0 ),
+		ibdmar_privacidade_grupo_newsletter( $ibdmar_email, $so_da_conta ? $user_id : 0 ),
 	);
 
 	return array_values(
@@ -329,11 +337,75 @@ function ibdmar_privacidade_mensagens_por_email( $email ) {
 	return $ibdmar_do_titular;
 }
 
-/** Mensagens enviadas pelo Fale Conosco. */
-function ibdmar_privacidade_grupo_mensagens( $email ) {
+/**
+ * Desde quando esta conta provou ser de quem lê o e-mail dela — em GMT,
+ * 'Y-m-d H:i:s', para comparar com post_date_gmt (2026-10-21).
+ *
+ * O cadastro é aberto: alguém pode criar uma conta com o e-mail de outra
+ * pessoa. Até 2026-10-21 a senha era escolhida por quem cadastrava, e se a
+ * dona clicasse no link de confirmação (ou se a conta fosse de antes da
+ * confirmação de e-mail), quem cadastrou entrava numa conta "com" aquele
+ * e-mail. Hoje a senha só é criada depois do link (ver
+ * ibdmar_processar_verificacao_email()), mas contas antigas seguem como
+ * eram. Buscando só pelo e-mail, a
+ * exportação da Minha Área entregaria a essa pessoa as mensagens do Fale
+ * Conosco e a newsletter da verdadeira dona do endereço, de antes de a conta
+ * existir.
+ *
+ * Regra: vale a hora da confirmação do e-mail (IBDMAR_META_EMAIL_OK_EM, em
+ * inc/auth-security.php, gravada desde 2026-10-21); sem ela (conta
+ * confirmada antes disso, conta anterior à confirmação de e-mail, conta da
+ * equipe), a hora de criação da conta. Antes disso, não há nada que ligue o
+ * registro à conta além do endereço.
+ *
+ * @param int $user_id Conta.
+ * @return string
+ */
+function ibdmar_privacidade_conta_desde( $user_id ) {
+	$ibdmar_confirmado = (int) get_user_meta( $user_id, IBDMAR_META_EMAIL_OK_EM, true );
+	if ( $ibdmar_confirmado ) {
+		return gmdate( 'Y-m-d H:i:s', $ibdmar_confirmado );
+	}
+
+	$ibdmar_user = get_userdata( $user_id );
+	return $ibdmar_user ? (string) $ibdmar_user->user_registered : '';
+}
+
+/**
+ * Uma mensagem ou inscrição encontrada pelo e-mail é desta conta?
+ *
+ * Sim se foi feita com a conta logada (post_author: o Fale Conosco grava pelo
+ * admin-post.php, que já sabe quem está logado; conta não confirmada não
+ * consegue entrar) ou se é posterior a ibdmar_privacidade_conta_desde(). Sem
+ * data de referência, não é.
+ *
+ * @param WP_Post $post    Mensagem ou inscrição.
+ * @param int     $user_id Conta.
+ * @return bool
+ */
+function ibdmar_privacidade_registro_da_conta( $post, $user_id ) {
+	if ( (int) $post->post_author === (int) $user_id ) {
+		return true;
+	}
+
+	$ibdmar_desde = ibdmar_privacidade_conta_desde( $user_id );
+
+	return '' !== $ibdmar_desde && '0000-00-00 00:00:00' !== $post->post_date_gmt && $post->post_date_gmt >= $ibdmar_desde;
+}
+
+/**
+ * Mensagens enviadas pelo Fale Conosco.
+ *
+ * @param string $email   E-mail do titular.
+ * @param int    $user_id Com uma conta, só as dela (ibdmar_privacidade_registro_da_conta()).
+ */
+function ibdmar_privacidade_grupo_mensagens( $email, $user_id = 0 ) {
 	$ibdmar_grupo = ibdmar_privacidade_grupo( 'ibdmar_mensagens', __( 'Mensagens pelo Fale Conosco', 'ibdmar' ) );
 
 	foreach ( ibdmar_privacidade_mensagens_por_email( $email ) as $ibdmar_post ) {
+		if ( $user_id && ! ibdmar_privacidade_registro_da_conta( $ibdmar_post, $user_id ) ) {
+			continue;
+		}
 		$ibdmar_grupo['registros'][] = array(
 			'item_id' => 'ibdmar-mensagem-' . $ibdmar_post->ID,
 			'campos'  => array(
@@ -349,18 +421,44 @@ function ibdmar_privacidade_grupo_mensagens( $email ) {
 	return $ibdmar_grupo;
 }
 
-/** Inscrição na newsletter. */
-function ibdmar_privacidade_grupo_newsletter( $email ) {
+/**
+ * Inscrição na newsletter.
+ *
+ * @param string $email   E-mail do titular.
+ * @param int    $user_id Com uma conta, só as dela (ibdmar_privacidade_registro_da_conta()).
+ */
+function ibdmar_privacidade_grupo_newsletter( $email, $user_id = 0 ) {
 	$ibdmar_grupo = ibdmar_privacidade_grupo( 'ibdmar_newsletter', __( 'Inscrição na newsletter', 'ibdmar' ) );
 
 	foreach ( ibdmar_privacidade_newsletter_por_email( $email ) as $ibdmar_post ) {
+		if ( $user_id && ! ibdmar_privacidade_registro_da_conta( $ibdmar_post, $user_id ) ) {
+			continue;
+		}
+		// Situação e prova do consentimento (2026-10-21): desde a confirmação
+		// por e-mail, a inscrição guarda quando, de que IP e com que versão
+		// da Política de Privacidade a pessoa aceitou, e quando confirmou
+		// (mu-plugin, ibdmar_newsletter_registro_consentimento()). Inscrições
+		// antigas não têm esses dados; os campos vazios saem do arquivo.
+		$ibdmar_consentimento = get_post_meta( $ibdmar_post->ID, 'consentimento', true );
+		$ibdmar_consentimento = is_array( $ibdmar_consentimento ) ? $ibdmar_consentimento : array();
+		$ibdmar_confirmacao   = get_post_meta( $ibdmar_post->ID, 'confirmacao', true );
+		$ibdmar_confirmacao   = is_array( $ibdmar_confirmacao ) ? $ibdmar_confirmacao : array();
+		$ibdmar_politica      = (array) ( $ibdmar_consentimento['documentos']['politica-de-privacidade'] ?? array() );
+
 		$ibdmar_grupo['registros'][] = array(
 			'item_id' => 'ibdmar-newsletter-' . $ibdmar_post->ID,
 			'campos'  => array(
-				__( 'E-mail', 'ibdmar' )       => (string) get_post_meta( $ibdmar_post->ID, 'email', true ),
-				__( 'Nome', 'ibdmar' )         => (string) get_post_meta( $ibdmar_post->ID, 'nome', true ),
-				__( 'Idioma', 'ibdmar' )       => (string) get_post_meta( $ibdmar_post->ID, 'idioma', true ),
-				__( 'Inscrito em', 'ibdmar' )  => (string) get_post_meta( $ibdmar_post->ID, 'data_inscricao', true ),
+				__( 'E-mail', 'ibdmar' )                         => (string) get_post_meta( $ibdmar_post->ID, 'email', true ),
+				__( 'Nome', 'ibdmar' )                           => (string) get_post_meta( $ibdmar_post->ID, 'nome', true ),
+				__( 'Idioma', 'ibdmar' )                         => (string) get_post_meta( $ibdmar_post->ID, 'idioma', true ),
+				__( 'Inscrito em', 'ibdmar' )                    => (string) get_post_meta( $ibdmar_post->ID, 'data_inscricao', true ),
+				__( 'Situação', 'ibdmar' )                       => 'publish' === $ibdmar_post->post_status ? __( 'Confirmada', 'ibdmar' ) : __( 'Aguardando confirmação', 'ibdmar' ),
+				__( 'Consentimento em', 'ibdmar' )               => $ibdmar_consentimento ? ibdmar_aceite_quando( $ibdmar_consentimento, 'd/m/Y H:i' ) : '',
+				__( 'IP do consentimento', 'ibdmar' )            => (string) ( $ibdmar_consentimento['ip'] ?? '' ),
+				__( 'Navegador', 'ibdmar' )                      => (string) ( $ibdmar_consentimento['navegador'] ?? '' ),
+				__( 'Política de Privacidade aceita', 'ibdmar' ) => trim( ( $ibdmar_politica['titulo'] ?? '' ) . ' — ' . ( $ibdmar_politica['versao'] ?? '' ) . ' — ' . ( $ibdmar_politica['md5'] ?? '' ), ' —' ),
+				__( 'Confirmada em', 'ibdmar' )                  => $ibdmar_confirmacao ? ibdmar_aceite_quando( $ibdmar_confirmacao, 'd/m/Y H:i' ) : '',
+				__( 'IP da confirmação', 'ibdmar' )              => (string) ( $ibdmar_confirmacao['ip'] ?? '' ),
 			),
 		);
 	}
@@ -608,10 +706,14 @@ function ibdmar_meus_dados_download() {
 		'gerado_em'  => current_time( 'mysql' ),
 		'origem'     => home_url( '/' ),
 		'observacao' => __( 'Exportação dos dados pessoais mantidos pelo IBDMAR sobre o titular identificado acima (LGPD Art. 18, II e V).', 'ibdmar' ),
+		// Ver ibdmar_privacidade_conta_desde(): o que é de antes da conta sai
+		// só a pedido, pela equipe, com confirmação pelo e-mail.
+		'aviso'      => __( 'Mensagens do Fale Conosco e inscrições na newsletter feitas com este e-mail antes da criação ou da confirmação desta conta não entram neste arquivo. Para recebê-las, escreva ao IBDMAR.', 'ibdmar' ),
 		'grupos'     => array(),
 	);
 
-	foreach ( ibdmar_privacidade_grupos( $ibdmar_user->user_email, $ibdmar_user->ID ) as $ibdmar_grupo ) {
+	// true: mensagens e newsletter só da conta (ibdmar_privacidade_registro_da_conta()).
+	foreach ( ibdmar_privacidade_grupos( $ibdmar_user->user_email, $ibdmar_user->ID, true ) as $ibdmar_grupo ) {
 		$ibdmar_registros = array();
 		foreach ( $ibdmar_grupo['registros'] as $ibdmar_registro ) {
 			$ibdmar_registros[] = array_filter(

@@ -46,6 +46,80 @@
 
 	var loja = armazem();
 
+	/*
+	 * (2026-10-21) Rascunho apagado depois de salvar. Antes ele nunca era
+	 * apagado: ao abrir o formulário de um item novo (mesma chave, post_id 0)
+	 * a faixa "Restaurar" voltava com o conteúdo do item já salvo.
+	 *
+	 * No envio guardamos a chave do rascunho em sessionStorage (só esta aba),
+	 * com carimbo de hora. O rascunho só é apagado diante de um SINAL
+	 * POSITIVO de sucesso: a tela de chegada traz ibdmar_status=salvo (ou
+	 * ibdmar_doc_status/ibdmar_colab_status=salvo), que é o que os handlers
+	 * mandam ao gravar. Ausência de erro não basta: sessão expirada que
+	 * termina em wp_die, erro fatal do PHP, queda de rede ou "Sem
+	 * permissão" nunca chegam a redirecionar, e o texto se perderia.
+	 * Sem o sinal, a marca fica (até 1 hora) para um sucesso posterior.
+	 *
+	 * O sucesso costuma cair na listagem; por isso este script também é
+	 * carregado lá, em modo 'somenteLimpar' (inc/enqueue.php).
+	 */
+	var MARCA_ENVIO = 'ibdmar-rascunho-enviado';
+	var MARCA_VALIDADE = 60 * 60 * 1000; // 1 hora
+
+	function sessao() {
+		try {
+			return window.sessionStorage;
+		} catch ( e ) {
+			return null;
+		}
+	}
+
+	function marcarEnvio( chave ) {
+		var s = sessao();
+		if ( ! s ) {
+			return;
+		}
+		try {
+			s.setItem( MARCA_ENVIO, JSON.stringify( { chave: chave, em: Date.now() } ) );
+		} catch ( e ) {}
+	}
+
+	function limparEnviado() {
+		var s = sessao();
+		if ( ! s ) {
+			return;
+		}
+		try {
+			var bruto = s.getItem( MARCA_ENVIO );
+			if ( ! bruto ) {
+				return;
+			}
+			var marca = null;
+			try {
+				marca = JSON.parse( bruto );
+			} catch ( e ) {}
+			if ( ! marca || ! marca.chave || Date.now() - marca.em > MARCA_VALIDADE ) {
+				// Marca velha ou ilegível: sai, mas o rascunho fica.
+				s.removeItem( MARCA_ENVIO );
+				return;
+			}
+			if ( ! /[?&]ibdmar_([a-z]+_)?status=salvo(&|$)/.test( window.location.search ) ) {
+				return;
+			}
+			s.removeItem( MARCA_ENVIO );
+			if ( loja ) {
+				loja.removeItem( marca.chave );
+			}
+		} catch ( e ) {}
+	}
+
+	limparEnviado();
+
+	// Listagens: só a limpeza acima, sem vigiar formulário nem beforeunload.
+	if ( t.somenteLimpar ) {
+		return;
+	}
+
 	/**
 	 * "há 7 minutos" em vez de "9/28/2026, 9:05:52 PM": o formato absoluto sai
 	 * na convenção do navegador (mês/dia nos EUA) e obriga a pessoa a fazer a
@@ -64,6 +138,25 @@
 			return txt( 'horas', 'há %s horas' ).replace( '%s', horas );
 		}
 		return txt( 'dias', 'há %s dias' ).replace( '%s', Math.round( horas / 24 ) );
+	}
+
+	/**
+	 * (2026-10-21) Forma comparável de um valor. Antes do TinyMCE carregar,
+	 * o campo de texto rico só tem o HTML cru do textarea (sem <p>, com
+	 * quebras de linha), enquanto o rascunho guardou o getContent() do
+	 * editor (com <p>, entidades). Comparados como texto, nunca batiam, e a
+	 * faixa "Restaurar" aparecia para um rascunho igual ao que já estava
+	 * salvo. Aqui as tags viram espaço, as entidades são decodificadas e os
+	 * espaços colapsados.
+	 */
+	var decodificador = document.createElement( 'textarea' );
+	function normalizar( valor ) {
+		var s = String( null == valor ? '' : valor );
+		if ( /[<&]/.test( s ) ) {
+			decodificador.innerHTML = s.replace( /<[^>]*>/g, ' ' );
+			s = decodificador.value;
+		}
+		return s.replace( /[\s\u00a0]+/g, ' ' ).trim();
 	}
 
 	function editorDe( campo ) {
@@ -95,7 +188,11 @@
 	function iniciar( form, indice ) {
 		var acao = form.querySelector( 'input[name="action"]' );
 		var postId = form.querySelector( 'input[name="post_id"], input[name="evento_id"]' );
-		var chave = PREFIXO + ( acao ? acao.value : 'form' + indice ) + ':' + ( postId ? postId.value : '0' );
+		// (2026-10-21) As telas Institucionais usam a mesma action para os 9
+		// tipos: sem o tipo na chave, o rascunho de um "Novo Memorial"
+		// aparecia no formulário de "Nova Portaria".
+		var tipo = form.querySelector( 'input[name="ibdmar_tipo"]' );
+		var chave = PREFIXO + ( acao ? acao.value : 'form' + indice ) + ':' + ( tipo && tipo.value ? tipo.value + ':' : '' ) + ( postId ? postId.value : '0' );
 
 		/*
 		 * data-ibdmar-sem-rascunho: formulário com dado pessoal (o de Associado
@@ -122,7 +219,7 @@
 				if ( ! campo.name || 'file' === campo.type || 'submit' === campo.type || 'button' === campo.type ) {
 					return false;
 				}
-				if ( 'action' === campo.name || 'post_id' === campo.name || 'evento_id' === campo.name ) {
+				if ( 'action' === campo.name || 'post_id' === campo.name || 'evento_id' === campo.name || 'ibdmar_tipo' === campo.name ) {
 					return false;
 				}
 				return ! /nonce|_wp_http_referer/.test( campo.name );
@@ -185,7 +282,7 @@
 				return false;
 			}
 			return chaves.every( function ( k ) {
-				return String( a[ k ] ).trim() === String( b[ k ] || '' ).trim();
+				return normalizar( a[ k ] ) === normalizar( b[ k ] );
 			} );
 		}
 
@@ -297,17 +394,58 @@
 
 		form.addEventListener( 'input', marcarSujo );
 		form.addEventListener( 'change', marcarSujo );
-		form.addEventListener( 'submit', function () {
+		form.addEventListener( 'submit', function ( evento ) {
+			// Outro script (ex.: o limite de tamanho do envio, em
+			// admin-upload-preview.js) pode ter barrado o envio.
+			if ( evento.defaultPrevented ) {
+				return;
+			}
 			enviando = true;
+			if ( ! semRascunho ) {
+				marcarEnvio( chave );
+			}
 		} );
 
-		// O wp_editor roda dentro de um iframe: eventos de teclado lá dentro
-		// não sobem para o formulário.
-		if ( window.tinymce ) {
+		/*
+		 * O wp_editor roda dentro de um iframe: eventos de teclado lá dentro
+		 * não sobem para o formulário. (2026-10-21) O tinymce é impresso no
+		 * rodapé depois deste script, então quase nunca existia aqui e as
+		 * edições no texto rico não marcavam a tela como alterada. Agora tenta
+		 * de novo no 'load' e, se preciso, por alguns segundos.
+		 */
+		var tinymceLigado = false;
+		function ouvirEditor( ed ) {
+			if ( ! ed || ! ed.id || ! form.querySelector( '[id="' + ed.id + '"]' ) ) {
+				return;
+			}
+			var ligar = function () {
+				ed.on( 'change keyup', marcarSujo );
+			};
+			if ( ed.initialized ) {
+				ligar();
+			} else {
+				ed.on( 'init', ligar );
+			}
+		}
+		function ligarTinymce() {
+			if ( tinymceLigado || ! window.tinymce ) {
+				return tinymceLigado;
+			}
+			tinymceLigado = true;
+			( window.tinymce.editors || [] ).forEach( ouvirEditor );
 			window.tinymce.on( 'AddEditor', function ( e ) {
-				e.editor.on( 'init', function () {
-					e.editor.on( 'change keyup', marcarSujo );
-				} );
+				ouvirEditor( e.editor );
+			} );
+			return true;
+		}
+		if ( form.querySelector( '.wp-editor-area' ) && ! ligarTinymce() ) {
+			window.addEventListener( 'load', function () {
+				var tentativas = 0;
+				( function tentar() {
+					if ( ! ligarTinymce() && ++tentativas < 30 ) {
+						setTimeout( tentar, 100 );
+					}
+				} )();
 			} );
 		}
 

@@ -17,50 +17,49 @@ get_header();
 $ibdmar_quem_somos = function_exists( 'get_field' ) ? get_field( 'quem_somos_texto' ) : '';
 $ibdmar_historia    = function_exists( 'get_field' ) ? get_field( 'historia_texto' ) : '';
 $ibdmar_missao      = function_exists( 'get_field' ) ? get_field( 'missao_texto' ) : '';
-$ibdmar_endereco    = function_exists( 'get_field' ) ? get_field( 'contato_endereco' ) : '';
+// 2026-10-21: endereço pela mesma função do rodapé (inc/endereco.php) —
+// lia o campo cru desta página e, vazio, mostrava "A confirmar." enquanto o
+// rodapé, logo abaixo, já mostrava o endereço (cai pro PT e pro padrão).
+$ibdmar_endereco    = ibdmar_endereco();
 
 // "Pilares" (Áreas de Atuação) e Diretoria vêm de CPTs reais do backend
 // (mu-plugin do Marcelo); Conselho Fiscal e Apoios Permanentes são CPTs do
 // tema (sem equivalente no backend ainda) — todos ordenados pelo campo
 // 'ordem' de cada post, mesmo padrão em todo o site desde que repeaters
 // deixaram de ser usados (sem ACF PRO, ver ibdmar-project memory).
-$ibdmar_pilares = get_posts(
-	array(
-		'post_type'      => 'area_atuacao',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_pilares = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'area_atuacao',
+			'posts_per_page' => -1,
+		)
 	)
 );
 
-$ibdmar_diretoria = get_posts(
-	array(
-		'post_type'      => 'diretoria',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_diretoria = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'diretoria',
+			'posts_per_page' => -1,
+		)
 	)
 );
 
-$ibdmar_conselho = get_posts(
-	array(
-		'post_type'      => 'conselho_fiscal',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_conselho = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'conselho_fiscal',
+			'posts_per_page' => -1,
+		)
 	)
 );
 
-$ibdmar_apoios = get_posts(
-	array(
-		'post_type'      => 'apoio_permanente',
-		'posts_per_page' => -1,
-		'orderby'        => 'meta_value_num',
-		'meta_key'       => 'ordem',
-		'order'          => 'ASC',
+$ibdmar_apoios = ibdmar_ordenar_por_ordem(
+	get_posts(
+		array(
+			'post_type'      => 'apoio_permanente',
+			'posts_per_page' => -1,
+		)
 	)
 );
 
@@ -89,7 +88,7 @@ get_template_part(
 	</div>
 </section>
 
-<section class="ibdmar-page-section">
+<section id="missao" class="ibdmar-page-section">
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Nossa Missão', 'ibdmar' ); ?></h2>
 		<div class="ibdmar-page-section__body">
@@ -99,7 +98,7 @@ get_template_part(
 		<?php if ( ! empty( $ibdmar_pilares ) ) : ?>
 			<div class="ibdmar-pilares-grid">
 				<?php foreach ( $ibdmar_pilares as $ibdmar_pilar ) : ?>
-					<?php $ibdmar_pilar_icone = get_field( 'icone', $ibdmar_pilar->ID ); ?>
+					<?php $ibdmar_pilar_icone = function_exists( 'get_field' ) ? get_field( 'icone', $ibdmar_pilar->ID ) : ''; ?>
 					<div class="ibdmar-pilar-card">
 						<?php if ( $ibdmar_pilar_icone ) : ?>
 							<?php echo ibdmar_icon( $ibdmar_pilar_icone, array( 'size' => 26, 'class' => 'ibdmar-pilar-card__icon' ) ); ?>
@@ -113,9 +112,15 @@ get_template_part(
 	</div>
 </section>
 
-<?php if ( ! empty( $ibdmar_diretoria ) ) : ?>
+<?php
+// Conselho Fiscal mora dentro da seção da Diretoria. Até 2026-10-21 a seção
+// inteira dependia de haver Diretoria: sem nenhuma listada, o Conselho
+// salvo no painel não aparecia no site.
+if ( ! empty( $ibdmar_diretoria ) || ! empty( $ibdmar_conselho ) ) :
+	?>
 <section id="diretoria" class="ibdmar-page-section ibdmar-page-section--subtle">
 	<div class="ibdmar-container">
+		<?php if ( ! empty( $ibdmar_diretoria ) ) : ?>
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Diretoria Executiva', 'ibdmar' ); ?></h2>
 		<div class="ibdmar-people-grid">
 			<?php foreach ( $ibdmar_diretoria as $ibdmar_membro ) : ?>
@@ -127,11 +132,11 @@ get_template_part(
 					<?php endif; ?>
 					<div class="ibdmar-people-card__body">
 						<p class="ibdmar-people-card__name"><?php echo esc_html( get_the_title( $ibdmar_membro ) ); ?></p>
-						<?php $ibdmar_cargo = get_field( 'cargo', $ibdmar_membro->ID ); ?>
+						<?php $ibdmar_cargo = function_exists( 'get_field' ) ? get_field( 'cargo', $ibdmar_membro->ID ) : ''; ?>
 							<?php if ( $ibdmar_cargo ) : ?>
 								<p class="ibdmar-people-card__role"><?php echo esc_html( $ibdmar_cargo ); ?></p>
 							<?php endif; ?>
-							<?php $ibdmar_lattes = get_field( 'link_lattes', $ibdmar_membro->ID ); ?>
+							<?php $ibdmar_lattes = function_exists( 'get_field' ) ? get_field( 'link_lattes', $ibdmar_membro->ID ) : ''; ?>
 							<?php if ( $ibdmar_lattes ) : ?>
 								<a href="<?php echo esc_url( $ibdmar_lattes ); ?>" class="ibdmar-people-card__lattes" target="_blank" rel="noopener">
 									<?php esc_html_e( 'Currículo Lattes ↗', 'ibdmar' ); ?>
@@ -141,13 +146,14 @@ get_template_part(
 				</div>
 			<?php endforeach; ?>
 		</div>
+		<?php endif; ?>
 
 		<?php if ( ! empty( $ibdmar_conselho ) ) : ?>
 			<div id="conselho-fiscal" class="ibdmar-institucional-subsection">
 				<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Conselho Fiscal', 'ibdmar' ); ?></h2>
 				<div class="ibdmar-people-grid">
 					<?php foreach ( $ibdmar_conselho as $ibdmar_conselheiro ) : ?>
-						<?php $ibdmar_cf_tipo = get_field( 'tipo', $ibdmar_conselheiro->ID ); ?>
+						<?php $ibdmar_cf_tipo = function_exists( 'get_field' ) ? get_field( 'tipo', $ibdmar_conselheiro->ID ) : ''; ?>
 						<div class="ibdmar-people-card">
 							<?php if ( has_post_thumbnail( $ibdmar_conselheiro->ID ) ) : ?>
 								<?php echo ibdmar_moldura( get_post_thumbnail_id( $ibdmar_conselheiro->ID ), array( 'class' => 'ibdmar-people-card__photo', 'sizes' => '(min-width: 1280px) 342px, (min-width: 768px) 50vw, calc(100vw - 32px)', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -207,7 +213,7 @@ get_template_part(
 					<?php echo ibdmar_icon( 'map-pin', array( 'size' => 20 ) ); ?>
 					<div>
 						<strong><?php esc_html_e( 'Endereço', 'ibdmar' ); ?></strong>
-						<p><?php echo esc_html( $ibdmar_endereco ? $ibdmar_endereco : __( 'A confirmar.', 'ibdmar' ) ); ?></p>
+						<p><?php echo esc_html( $ibdmar_endereco ); ?></p>
 					</div>
 				</div>
 				<div class="ibdmar-contact-info__card">
@@ -229,7 +235,7 @@ get_template_part(
 </section>
 
 <?php if ( ! empty( $ibdmar_apoios ) ) : ?>
-<section class="ibdmar-page-section ibdmar-page-section--subtle">
+<section id="apoios-permanentes" class="ibdmar-page-section ibdmar-page-section--subtle">
 	<div class="ibdmar-container">
 		<h2 class="ibdmar-page-section__title"><?php esc_html_e( 'Apoios Permanentes', 'ibdmar' ); ?></h2>
 		<p class="ibdmar-page-section__lead"><?php esc_html_e( 'Instituições que sustentam continuamente as atividades do IBDMAR.', 'ibdmar' ); ?></p>

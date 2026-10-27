@@ -20,7 +20,10 @@ if ( ! ibdmar_pode_usar_painel() ) {
 
 $ibdmar_current_user = wp_get_current_user();
 
-$ibdmar_search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+// (2026-10-21) 'busca', não 's': 's' é query var pública do WordPress —
+// com ela na URL a consulta principal da página vira uma busca e a tela
+// do painel pode cair em 404.
+$ibdmar_search = isset( $_GET['busca'] ) ? sanitize_text_field( wp_unslash( $_GET['busca'] ) ) : '';
 $ibdmar_filtro = isset( $_GET['situacao'] ) ? sanitize_text_field( wp_unslash( $_GET['situacao'] ) ) : '';
 
 $ibdmar_query_args = array(
@@ -61,7 +64,7 @@ get_header( 'blank' );
 		<?php endif; ?>
 
 		<form class="ibdmar-admin__toolbar" method="get" action="<?php echo esc_url( home_url( '/administrativo/mensagens/' ) ); ?>">
-			<input type="search" name="s" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar por assunto…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
+			<input type="search" name="busca" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar por assunto…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
 			<select name="situacao" class="ibdmar-admin__select" onchange="this.form.submit()">
 				<option value=""><?php esc_html_e( 'Todas', 'ibdmar' ); ?></option>
 				<option value="pendente" <?php selected( $ibdmar_filtro, 'pendente' ); ?>><?php esc_html_e( 'Sem resposta', 'ibdmar' ); ?></option>

@@ -484,6 +484,79 @@
 		} );
 	}
 
+	/* ------------------------------- 3. limite do envio inteiro (post_max_size) */
+
+	/*
+	 * (2026-10-21) O teto por arquivo (maxUpload, acima) não basta: várias
+	 * fotos de uma vez, cada uma dentro do limite, podem somar mais que o
+	 * post_max_size. Aí o PHP descarta o POST inteiro e o envio termina numa
+	 * página em branco. Aqui a soma de todos os arquivos do formulário é
+	 * conferida antes de enviar, e o envio é barrado com uma explicação.
+	 *
+	 * O teto vem de ibdmarUploadPreview.postMax quando existir, senão do
+	 * data-ibdmar-post-max que template-parts/admin/campo-midia.php imprime.
+	 */
+	function tetoEnvio( form ) {
+		var teto = parseInt( t.postMax, 10 ) || 0;
+		var fonte = form.querySelector( '[data-ibdmar-post-max]' ) || document.querySelector( '[data-ibdmar-post-max]' );
+		if ( ! teto && fonte ) {
+			teto = parseInt( fonte.getAttribute( 'data-ibdmar-post-max' ), 10 ) || 0;
+		}
+		return { teto: teto, fonte: fonte };
+	}
+
+	function somaArquivos( form ) {
+		var total = 0;
+		Array.prototype.forEach.call( form.querySelectorAll( 'input[type="file"]' ), function ( input ) {
+			Array.prototype.forEach.call( input.files || [], function ( f ) {
+				total += f.size;
+			} );
+		} );
+		return total;
+	}
+
+	function avisoEnvio( form, texto ) {
+		var aviso = form.previousElementSibling && form.previousElementSibling.hasAttribute( 'data-ibdmar-aviso-envio-box' )
+			? form.previousElementSibling
+			: null;
+		if ( ! texto ) {
+			if ( aviso ) {
+				aviso.remove();
+			}
+			return;
+		}
+		if ( ! aviso ) {
+			aviso = document.createElement( 'div' );
+			aviso.className = 'ibdmar-admin__notice ibdmar-admin__notice--error';
+			aviso.setAttribute( 'role', 'alert' );
+			aviso.setAttribute( 'data-ibdmar-aviso-envio-box', '' );
+			form.parentNode.insertBefore( aviso, form );
+		}
+		aviso.textContent = texto;
+		aviso.scrollIntoView( { block: 'center', behavior: 'smooth' } );
+	}
+
+	// Na fase de captura do document: roda antes de qualquer outro ouvinte
+	// de submit (o rascunho de admin-form-guard.js só marca "enviado" se o
+	// envio não foi barrado aqui).
+	document.addEventListener( 'submit', function ( e ) {
+		var form = e.target;
+		if ( ! form || 'FORM' !== form.nodeName || ! form.querySelector( 'input[type="file"]' ) ) {
+			return;
+		}
+		var limite = tetoEnvio( form );
+		var total = somaArquivos( form );
+		if ( ! limite.teto || total <= limite.teto ) {
+			avisoEnvio( form, '' );
+			return;
+		}
+		e.preventDefault();
+		e.stopPropagation();
+		var modelo = ( limite.fonte && limite.fonte.getAttribute( 'data-ibdmar-aviso-envio' ) ) ||
+			txt( 'avisoEnvio', 'Os arquivos escolhidos somam %s e o servidor aceita no máximo %s por envio. Envie menos arquivos de cada vez ou reduza as imagens.' );
+		avisoEnvio( form, modelo.replace( '%s', formatarPeso( total ) ).replace( '%s', formatarPeso( limite.teto ) ) );
+	}, true );
+
 	/* ------------------------------------------------------------- arranque */
 
 	Array.prototype.forEach.call( document.querySelectorAll( '[data-ibdmar-media]' ), iniciarCampoMidia );

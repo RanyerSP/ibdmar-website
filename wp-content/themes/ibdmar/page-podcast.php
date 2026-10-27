@@ -82,7 +82,13 @@ get_template_part(
 					$ibdmar_numero_ep    = function_exists( 'get_field' ) ? get_field( 'numero_episodio' ) : '';
 					?>
 					<article class="ibdmar-episode-row">
-						<a href="<?php the_permalink(); ?>" class="ibdmar-episode-row__thumb">
+						<?php
+						// 2026-10-21 (acessibilidade): link da capa só com imagem de alt
+						// vazio e ícone aria-hidden — sem nome acessível. Repete o link
+						// do título (mesmo destino), então sai do Tab e do leitor de
+						// tela; o clique continua funcionando.
+						?>
+						<a href="<?php the_permalink(); ?>" class="ibdmar-episode-row__thumb" aria-hidden="true" tabindex="-1">
 							<?php if ( has_post_thumbnail() ) : ?>
 								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'class' => 'ibdmar-episode-row__moldura', 'sizes' => '(min-width: 768px) 150px, 220px', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php endif; ?>
@@ -90,11 +96,12 @@ get_template_part(
 						</a>
 						<div class="ibdmar-episode-row__body">
 							<?php if ( $ibdmar_numero_ep ) : ?>
-								<p class="ibdmar-episode-row__ep"><?php echo esc_html( sprintf( __( 'EP %s', 'ibdmar' ), $ibdmar_numero_ep ) ); ?><?php echo $ibdmar_duracao ? ' · ' . esc_html( $ibdmar_duracao ) : ''; ?></p>
+								<p class="ibdmar-episode-row__ep"><?php /* translators: %s: número do episódio do podcast (EP = abreviação de "episódio") */ echo esc_html( sprintf( __( 'EP %s', 'ibdmar' ), $ibdmar_numero_ep ) ); ?><?php echo $ibdmar_duracao ? ' · ' . esc_html( $ibdmar_duracao ) : ''; ?></p>
 							<?php elseif ( $ibdmar_duracao ) : ?>
 								<p class="ibdmar-episode-row__ep"><?php echo esc_html( $ibdmar_duracao ); ?></p>
 							<?php endif; ?>
-							<h3 class="ibdmar-episode-row__title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+							<?php // 2026-10-21 (acessibilidade): era h3 logo abaixo do h1 do hero — a fonte vem da classe (publicacoes.css), o visual não muda. ?>
+							<h2 class="ibdmar-episode-row__title"><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h2>
 							<?php if ( get_the_excerpt() ) : ?>
 								<p class="ibdmar-episode-row__convidado"><?php echo esc_html( wp_trim_words( get_the_excerpt(), 20 ) ); ?></p>
 							<?php endif; ?>

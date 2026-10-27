@@ -4,6 +4,7 @@ msgstr ""
 "Project-Id-Version: IBDMAR theme\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 msgid "Pular para o conteúdo"
 msgstr "Aller au contenu"
@@ -232,9 +233,6 @@ msgstr "Pagination des actualités"
 
 msgid "Nenhuma notícia encontrada nesta categoria."
 msgstr "Aucune actualité trouvée dans cette catégorie."
-
-msgid "Estatuto Social do IBDMAR — 2024"
-msgstr "Statuts de l'IBDMAR — 2024"
 
 msgid "Baixar PDF"
 msgstr "Télécharger le PDF"
@@ -783,11 +781,9 @@ msgstr "Inscrivez-vous"
 
 #: template-parts/sections/podcast-home.php:96
 msgid "Podcast oficial do IBDMAR · %d episódio no Spotify"
-msgstr "Podcast officiel de l'IBDMAR · %d épisode sur Spotify"
-
-#: template-parts/sections/podcast-home.php:97
-msgid "Podcast oficial do IBDMAR · %d episódios no Spotify"
-msgstr "Podcast officiel de l'IBDMAR · %d épisodes sur Spotify"
+msgid_plural "Podcast oficial do IBDMAR · %d episódios no Spotify"
+msgstr[0] "Podcast officiel de l'IBDMAR · %d épisode sur Spotify"
+msgstr[1] "Podcast officiel de l'IBDMAR · %d épisodes sur Spotify"
 
 #: template-parts/sections/podcast-home.php:106
 msgid "Ouvir no Spotify"
@@ -892,11 +888,9 @@ msgstr "Inactive"
 
 #: template-parts/sections/videos-home.php:65
 msgid "@ibdmar_bilos · %d vídeo · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · %d vidéo · Chaîne officielle de l'IBDMAR"
-
-#: template-parts/sections/videos-home.php:66
-msgid "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
-msgstr "@ibdmar_bilos · %d vidéos · Chaîne officielle de l'IBDMAR"
+msgid_plural "@ibdmar_bilos · %d vídeos · Canal oficial do IBDMAR"
+msgstr[0] "@ibdmar_bilos · %d vidéo · Chaîne officielle de l'IBDMAR"
+msgstr[1] "@ibdmar_bilos · %d vidéos · Chaîne officielle de l'IBDMAR"
 
 #: template-parts/sections/videos-home.php:106
 msgid "Nenhum vídeo cadastrado ainda."
@@ -1153,3 +1147,162 @@ msgstr "Autre"
 #: page-cadastro.php
 msgid "Informe o CPF. Ele é obrigatório para brasileiros."
 msgstr "Veuillez indiquer votre CPF. Il est obligatoire pour les citoyens brésiliens."
+
+# Textos novos da varredura de 2026-10-21 (404, conta, livros, cadastro,
+# privacidade, estatuto, paginação, envio de arquivos).
+msgid "Página não encontrada"
+msgstr "Page introuvable"
+
+msgid "O endereço que você acessou não existe ou foi alterado. Confira se ele foi digitado corretamente ou use os links abaixo para continuar navegando."
+msgstr "L'adresse que vous avez consultée n'existe pas ou a été modifiée. Vérifiez qu'elle a été saisie correctement ou utilisez les liens ci-dessous pour poursuivre votre navigation."
+
+msgid "Erro 404"
+msgstr "Erreur 404"
+
+msgid "Volte ao início"
+msgstr "Retour à l'accueil"
+
+msgid "Na página inicial você encontra as últimas notícias, o podcast e os vídeos do IBDMAR."
+msgstr "Sur la page d'accueil, vous trouverez les dernières actualités, le podcast et les vidéos de l'IBDMAR."
+
+msgid "← Ir para o Início"
+msgstr "← Aller à l'Accueil"
+
+msgid "Minha conta"
+msgstr "Mon compte"
+
+msgid "O PDF dos livros é exclusivo para associados com a anuidade em dia."
+msgstr "Le PDF des livres est réservé aux membres à jour de leur cotisation annuelle."
+
+msgid "Acesso restrito"
+msgstr "Accès restreint"
+
+msgid "Ir para a Minha Área"
+msgstr "Aller à Mon Espace"
+
+msgid "Tentativa de cadastro com seu e-mail — IBDMAR"
+msgstr "Tentative d'inscription avec votre e-mail — IBDMAR"
+
+msgid "Olá,\n\nAlguém tentou criar uma conta no IBDMAR com este endereço de e-mail, que já tem uma conta. Nenhuma conta nova foi criada.\n\nSe foi você, não precisa se cadastrar de novo: entre com sua senha. Se não lembra dela, peça uma nova pelo link abaixo:\n\n%s\n\nSe não foi você, ignore esta mensagem — sua conta continua como está."
+msgstr "Bonjour,\n\nQuelqu'un a essayé de créer un compte IBDMAR avec cette adresse e-mail, qui a déjà un compte. Aucun nouveau compte n'a été créé.\n\nSi c'était vous, inutile de vous inscrire à nouveau : connectez-vous avec votre mot de passe. Si vous ne vous en souvenez plus, demandez-en un nouveau via le lien ci-dessous :\n\n%s\n\nSi ce n'était pas vous, ignorez ce message — votre compte reste inchangé."
+
+msgid "Mensagens do Fale Conosco e inscrições na newsletter feitas com este e-mail antes da criação ou da confirmação desta conta não entram neste arquivo. Para recebê-las, escreva ao IBDMAR."
+msgstr "Les messages du formulaire de contact et les inscriptions à la newsletter faits avec cet e-mail avant la création ou la confirmation de ce compte ne figurent pas dans ce fichier. Pour les recevoir, écrivez à l'IBDMAR."
+
+msgid "Estatuto Social do IBDMAR — %s"
+msgstr "Statuts de l'IBDMAR — %s"
+
+msgid "PDF · %s"
+msgstr "PDF · %s"
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Página anterior"
+msgstr "Page précédente"
+
+msgid "Próxima página"
+msgstr "Page suivante"
+
+msgid "Os arquivos escolhidos somam %s e o servidor aceita no máximo %s por envio. Envie menos arquivos de cada vez ou reduza as imagens."
+msgstr "Les fichiers choisis totalisent %s et le serveur accepte au maximum %s par envoi. Envoyez moins de fichiers à la fois ou réduisez les images."
+
+msgid "Nenhuma foto selecionada."
+msgstr "Aucune photo sélectionnée."
+
+# Textos novos de 2026-10-21, segunda parte (cadastro com senha depois da
+# confirmação, newsletter com confirmação por e-mail, busca).
+msgid "Inscrição confirmada! Você vai receber as novidades do IBDMAR por e-mail."
+msgstr "Inscription confirmée ! Vous recevrez les actualités de l'IBDMAR par e-mail."
+
+msgid "Este link de confirmação não vale mais. Inscreva-se de novo no rodapé do site."
+msgstr "Ce lien de confirmation n'est plus valable. Inscrivez-vous à nouveau dans le pied de page du site."
+
+msgid "Quase lá! Enviamos um link para o seu e-mail. Clique nele para confirmar a inscrição — se não encontrar a mensagem, confira a caixa de spam."
+msgstr "Presque terminé ! Nous avons envoyé un lien à votre adresse e-mail. Cliquez dessus pour confirmer votre inscription — si vous ne trouvez pas le message, vérifiez vos courriers indésirables."
+
+msgid "Confirmada"
+msgstr "Confirmée"
+
+msgid "Aguardando confirmação"
+msgstr "En attente de confirmation"
+
+msgid "Consentimento em"
+msgstr "Consentement le"
+
+msgid "IP do consentimento"
+msgstr "Adresse IP du consentement"
+
+msgid "Navegador"
+msgstr "Navigateur"
+
+msgid "Política de Privacidade aceita"
+msgstr "Politique de confidentialité acceptée"
+
+msgid "Confirmada em"
+msgstr "Confirmée le"
+
+msgid "IP da confirmação"
+msgstr "Adresse IP de la confirmation"
+
+msgid "Resultados da busca por “%s”"
+msgstr "Résultats de recherche pour « %s »"
+
+msgid "Preencha nome e e-mail."
+msgstr "Veuillez indiquer votre nom et votre e-mail."
+
+msgid "Você vai receber um link no seu e-mail: ao abri-lo, você confirma o endereço e cria a senha da sua conta."
+msgstr "Vous recevrez un lien par e-mail : en l'ouvrant, vous confirmez votre adresse et créez le mot de passe de votre compte."
+
+msgid "Conta criada! Enviamos um link para o seu e-mail. Abra-o para confirmar o endereço e criar a senha da sua conta."
+msgstr "Compte créé ! Nous avons envoyé un lien à votre adresse e-mail. Ouvrez-le pour confirmer votre adresse et créer le mot de passe de votre compte."
+
+msgid "E-mail confirmado! Para criar sua senha, use \"Esqueci minha senha\" com o e-mail do cadastro."
+msgstr "E-mail confirmé ! Pour créer votre mot de passe, utilisez « Mot de passe oublié » avec l'e-mail de l'inscription."
+
+msgid "Link de confirmação inválido, vencido ou já usado. Para criar sua senha, use \"Esqueci minha senha\" com o e-mail do cadastro."
+msgstr "Lien de confirmation invalide, expiré ou déjà utilisé. Pour créer votre mot de passe, utilisez « Mot de passe oublié » avec l'e-mail de l'inscription."
+
+msgid "Criar sua senha"
+msgstr "Créez votre mot de passe"
+
+msgid "Senha criada! Já pode entrar com seu e-mail e a senha que acabou de criar."
+msgstr "Mot de passe créé ! Vous pouvez maintenant vous connecter avec votre e-mail et le mot de passe que vous venez de créer."
+
+msgid "E-mail confirmado! Agora crie a senha que você vai usar para entrar."
+msgstr "E-mail confirmé ! Créez maintenant le mot de passe que vous utiliserez pour vous connecter."
+
+msgid "Mínimo de 8 caracteres, com letras e números."
+msgstr "Au moins 8 caractères, avec des lettres et des chiffres."
+
+msgid "Criar senha"
+msgstr "Créer le mot de passe"
+
+msgid "Olá,\n\nPara ativar sua conta no IBDMAR, abra o link abaixo. Ele confirma este endereço de e-mail e leva à tela onde você cria a senha da sua conta:\n\n%1$s\n\nO link vale por %2$d horas.\n\nSe você não fez este cadastro, ignore esta mensagem."
+msgstr "Bonjour,\n\nPour activer votre compte IBDMAR, ouvrez le lien ci-dessous. Il confirme cette adresse e-mail et mène à l'écran où vous créez le mot de passe de votre compte :\n\n%1$s\n\nLe lien est valable %2$d heures.\n\nSi vous n'êtes pas à l'origine de cette inscription, ignorez ce message."
+
+msgid "Confirme sua inscrição na newsletter — IBDMAR"
+msgstr "Confirmez votre inscription à la newsletter — IBDMAR"
+
+msgid "Olá,\n\nRecebemos um pedido para inscrever este e-mail na IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar. Para confirmar, clique no link abaixo (ele vale por %2$d dias):\n\n%1$s\n\nSe você não fez este pedido, ignore esta mensagem: sem a confirmação, este e-mail não entra na lista."
+msgstr "Bonjour,\n\nNous avons reçu une demande d'inscription de cette adresse à IBDMAR à Proa, la newsletter de l'Institut brésilien du droit de la mer. Pour confirmer, cliquez sur le lien ci-dessous (il est valable %2$d jours) :\n\n%1$s\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : sans confirmation, cette adresse ne sera pas ajoutée à la liste."
+
+msgid "Não foi possível enviar o e-mail de confirmação. Tente de novo mais tarde."
+msgstr "Impossible d'envoyer l'e-mail de confirmation. Réessayez plus tard."
+
+# Página de confirmação da newsletter (2026-10-21).
+msgid "Confirmar inscrição na newsletter"
+msgstr "Confirmer l'inscription à la newsletter"
+
+msgid "Falta um passo para %s receber a IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar: clique no botão abaixo."
+msgstr "Plus qu'une étape pour que %s reçoive IBDMAR à Proa, la newsletter de l'Institut brésilien du droit de la mer : cliquez sur le bouton ci-dessous."
+
+msgid "Confirmar inscrição"
+msgstr "Confirmer l'inscription"
+
+msgid "Se você não pediu esta inscrição, feche esta página: sem a confirmação, o e-mail não entra na lista."
+msgstr "Si vous n'avez pas demandé cette inscription, fermez cette page : sans confirmation, l'adresse ne sera pas ajoutée à la liste."
+
+# Assunto do e-mail de redefinição de senha (2026-10-21).
+msgid "Redefinição de senha — IBDMAR"
+msgstr "Réinitialisation du mot de passe — IBDMAR"

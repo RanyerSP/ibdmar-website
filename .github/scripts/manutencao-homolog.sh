@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base) ;;
+        diagnostico | pos-deploy | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | traducao-registrar-base-campos | traducao-corrigir-termos | videos-importar-miniaturas | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -198,8 +198,11 @@ diagnostico() {
     secao "~/deploy-homolog.sh (linha com key/token/senha ocultada)"
     if [ -r "$HOME/deploy-homolog.sh" ]; then
         # Também esconde credencial embutida em URL (https://usuario:token@...)
-        # e tokens do GitHub soltos na linha.
-        awk '{ l = tolower($0); if (l ~ /key|token|senha|password|passwd|secret/ || $0 ~ /:\/\/[^\/@ ]+@/ || $0 ~ /ghp_|github_pat_|gho_/) print "# [linha " NR " ocultada]"; else print }' "$HOME/deploy-homolog.sh"
+        # e tokens do GitHub soltos na linha. Desde 2026-10-21 só aparecem
+        # as linhas de comandos conhecidos (git, rsync, cd, set, echo,
+        # comentário e controle do shell): uma senha num nome que a lista
+        # acima não pega (PASS=, PWD=, mysql -p...) não vai mais pro log.
+        awk '{ l = tolower($0); if (l ~ /key|token|senha|password|passwd|secret/ || $0 ~ /:\/\/[^\/@ ]+@/ || $0 ~ /ghp_|github_pat_|gho_/) print "# [linha " NR " ocultada]"; else if ($0 ~ /^[[:space:]]*(#|$|(git|rsync|cd|set|echo|exit|if|then|else|elif|fi|for|do|done)([[:space:]]|$))/) print; else print "# [linha " NR " omitida]" }' "$HOME/deploy-homolog.sh"
     else
         echo "  (não existe ou não dá pra ler)"
     fi
@@ -305,11 +308,48 @@ principal() {
                 args+=("--excluir=$EXCLUIR")
             fi
             ;;
+        # Base dos campos fixos (datas, links, arquivos, capa) das traduções
+        # de antes de 2026-10-21: sem ela, elas não acompanham mais o
+        # original nesses campos (ver mu-plugin).
+        traducao-registrar-base-campos)
+            args=(ibdmar traducao registrar-base-campos)
+            if [ -n "$EXCLUIR" ]; then
+                args+=("--excluir=$EXCLUIR")
+            fi
+            ;;
+        # Migrações de uma vez só do tema (2026-10-27, inc/pos-deploy.php).
+        # O deploy roda isto sozinho depois de publicar; aqui serve para
+        # rodar de novo à mão.
+        pos-deploy)
+            args=(ibdmar pos-deploy)
+            ;;
+        # Traduções que ficaram sem o termo do original (o Podcast de
+        # EN/ES/FR) ganham o termo do idioma (2026-10-26, mu-plugin).
+        traducao-corrigir-termos)
+            args=(ibdmar traducao corrigir-termos)
+            if [ -n "$EXCLUIR" ]; then
+                args+=("--excluir=$EXCLUIR")
+            fi
+            ;;
+        # Vídeos já cadastrados ganham a cópia local da miniatura do YouTube
+        # (2026-10-26, tema: inc/youtube.php).
+        videos-importar-miniaturas)
+            args=(ibdmar videos importar-miniaturas)
+            ;;
         migracao-links-drupal)
             args=(ibdmar migracao links-drupal)
             ;;
         migracao-importar-no)
             args=(ibdmar migracao importar-no "$NID")
+            ;;
+        # Arquivos que ainda estão no caminho público de uploads vão para
+        # uploads/ibdmar-privado/ (2026-10-21). Os dois comandos são do tema
+        # (inc/comprovante.php), não do mu-plugin: o wp daqui carrega o tema.
+        privado-mover-pdfs-livros)
+            args=(ibdmar privado mover-pdfs-livros)
+            ;;
+        privado-mover-comprovantes)
+            args=(ibdmar privado mover-comprovantes-antigos)
             ;;
     esac
     if [ "$EXECUTAR" = true ]; then

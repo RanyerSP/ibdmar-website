@@ -60,7 +60,8 @@ get_header( 'blank' );
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" class="ibdmar-admin__form">
 			<input type="hidden" name="action" value="ibdmar_admin_institucional_save">
-			<input type="hidden" name="tipo" value="<?php echo esc_attr( $ibdmar_tipo ); ?>">
+			<?php // (2026-10-21) 'ibdmar_tipo', não 'tipo': colidia com o campo ACF 'tipo' do Conselho Fiscal (ver inc/admin-institucional.php). ?>
+			<input type="hidden" name="ibdmar_tipo" value="<?php echo esc_attr( $ibdmar_tipo ); ?>">
 			<input type="hidden" name="post_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
 			<?php wp_nonce_field( 'ibdmar_admin_institucional_save_' . $ibdmar_tipo, 'ibdmar_admin_institucional_nonce' ); ?>
 
@@ -72,10 +73,34 @@ get_header( 'blank' );
 					</div>
 
 					<?php foreach ( $ibdmar_tipo_config['fields'] as $ibdmar_field ) : ?>
-						<?php $ibdmar_field_val = $ibdmar_editing ? get_field( $ibdmar_field['name'], $ibdmar_post_id ) : ''; ?>
+						<?php
+						$ibdmar_field_val = $ibdmar_editing ? get_field( $ibdmar_field['name'], $ibdmar_post_id ) : '';
+						// 'fallback': campo antigo que guardava o mesmo dado (ver
+						// config do Memorial em inc/admin-institucional.php).
+						if ( $ibdmar_editing && ! $ibdmar_field_val && ! empty( $ibdmar_field['fallback'] ) ) {
+							$ibdmar_field_val = get_field( $ibdmar_field['fallback'], $ibdmar_post_id );
+						}
+						// wp_editor exige id só com letras minúsculas e "_".
+						$ibdmar_field_id = 'wysiwyg' === $ibdmar_field['type'] ? 'ibdmar_' . $ibdmar_field['name'] : ( 'file' === $ibdmar_field['type'] ? 'ibdmar-arquivo-' : 'ibdmar-' ) . $ibdmar_field['name'];
+						?>
 						<div class="ibdmar-admin__field">
-							<label for="<?php echo 'file' === $ibdmar_field['type'] ? 'ibdmar-arquivo-' : 'ibdmar-'; ?><?php echo esc_attr( $ibdmar_field['name'] ); ?>"><?php echo esc_html( $ibdmar_field['label'] ); ?></label>
-							<?php if ( 'select' === $ibdmar_field['type'] ) : ?>
+							<label for="<?php echo esc_attr( $ibdmar_field_id ); ?>"><?php echo esc_html( $ibdmar_field['label'] ); ?></label>
+							<?php if ( 'textarea' === $ibdmar_field['type'] ) : ?>
+								<textarea id="<?php echo esc_attr( $ibdmar_field_id ); ?>" name="<?php echo esc_attr( $ibdmar_field['name'] ); ?>" rows="4"><?php echo esc_textarea( (string) $ibdmar_field_val ); ?></textarea>
+							<?php elseif ( 'wysiwyg' === $ibdmar_field['type'] ) : ?>
+								<?php
+								wp_editor(
+									(string) $ibdmar_field_val,
+									$ibdmar_field_id,
+									array(
+										'textarea_name' => $ibdmar_field['name'],
+										'media_buttons' => false,
+										'teeny'         => true,
+										'textarea_rows' => 10,
+									)
+								);
+								?>
+							<?php elseif ( 'select' === $ibdmar_field['type'] ) : ?>
 								<select id="ibdmar-<?php echo esc_attr( $ibdmar_field['name'] ); ?>" name="<?php echo esc_attr( $ibdmar_field['name'] ); ?>">
 									<?php foreach ( $ibdmar_field['choices'] as $ibdmar_choice_val => $ibdmar_choice_label ) : ?>
 										<option value="<?php echo esc_attr( $ibdmar_choice_val ); ?>" <?php selected( $ibdmar_field_val, $ibdmar_choice_val ); ?>><?php echo esc_html( $ibdmar_choice_label ); ?></option>

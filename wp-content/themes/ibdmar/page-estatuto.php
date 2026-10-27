@@ -30,21 +30,21 @@ $ibdmar_comunicados     = get_posts( array( 'post_type' => 'comunicado', 'posts_
 $ibdmar_portarias = array();
 
 foreach ( $ibdmar_portarias_reais as $ibdmar_p ) {
-	$ibdmar_numero = get_field( 'numero_portaria', $ibdmar_p->ID );
+	$ibdmar_numero = function_exists( 'get_field' ) ? get_field( 'numero_portaria', $ibdmar_p->ID ) : '';
 	$ibdmar_portarias[] = array(
 		'titulo'   => $ibdmar_numero
 			? sprintf( '%1$s — %2$s', sprintf( __( 'Portaria nº %s', 'ibdmar' ), $ibdmar_numero ), get_the_title( $ibdmar_p ) )
 			: get_the_title( $ibdmar_p ),
-		'data_ymd' => get_field( 'data_publicacao', $ibdmar_p->ID ),
-		'url'      => (string) get_field( 'arquivo_pdf', $ibdmar_p->ID ),
+		'data_ymd' => function_exists( 'get_field' ) ? get_field( 'data_publicacao', $ibdmar_p->ID ) : '',
+		'url'      => (string) ( function_exists( 'get_field' ) ? get_field( 'arquivo_pdf', $ibdmar_p->ID ) : '' ),
 	);
 }
 
 foreach ( $ibdmar_comunicados as $ibdmar_c ) {
-	$ibdmar_arquivo_c = get_field( 'arquivo', $ibdmar_c->ID );
+	$ibdmar_arquivo_c = function_exists( 'get_field' ) ? get_field( 'arquivo', $ibdmar_c->ID ) : '';
 	$ibdmar_portarias[] = array(
 		'titulo'   => sprintf( __( 'Comunicado — %s', 'ibdmar' ), get_the_title( $ibdmar_c ) ),
-		'data_ymd' => get_field( 'data_publicacao', $ibdmar_c->ID ),
+		'data_ymd' => function_exists( 'get_field' ) ? get_field( 'data_publicacao', $ibdmar_c->ID ) : '',
 		'url'      => ! empty( $ibdmar_arquivo_c['url'] ) ? $ibdmar_arquivo_c['url'] : '',
 	);
 }
@@ -70,11 +70,45 @@ get_template_part(
 		</div>
 
 		<?php if ( ! empty( $ibdmar_arquivo['url'] ) ) : ?>
+			<?php
+			/**
+			 * 2026-10-21: tamanho do arquivo. Era filesize( get_attached_file() )
+			 * direto — com o arquivo ausente do disco (mídia apagada por fora,
+			 * sync parcial entre Local e homolog) o PHP emitia warning na página
+			 * e o tamanho saía "0 B". Usa o 'filesize' que o ACF já devolve no
+			 * array do campo; sem ele, lê do disco só se o arquivo existir; sem
+			 * nenhum dos dois, mostra só "PDF".
+			 */
+			$ibdmar_arquivo_bytes = ! empty( $ibdmar_arquivo['filesize'] ) ? (int) $ibdmar_arquivo['filesize'] : 0;
+			if ( ! $ibdmar_arquivo_bytes && ! empty( $ibdmar_arquivo['id'] ) ) {
+				$ibdmar_arquivo_caminho = get_attached_file( $ibdmar_arquivo['id'] );
+				if ( $ibdmar_arquivo_caminho && file_exists( $ibdmar_arquivo_caminho ) ) {
+					$ibdmar_arquivo_bytes = (int) filesize( $ibdmar_arquivo_caminho );
+				}
+			}
+			// Ano da versão vigente do Estatuto — fora do texto traduzível, pra
+			// uma nova versão não exigir retraduzir a frase nos 4 idiomas.
+			$ibdmar_estatuto_ano = '2024';
+			?>
 			<div class="ibdmar-doc-download">
 				<?php echo ibdmar_icon( 'file', array( 'size' => 28 ) ); ?>
 				<div class="ibdmar-doc-download__meta">
-					<p class="ibdmar-doc-download__title"><?php esc_html_e( 'Estatuto Social do IBDMAR — 2024', 'ibdmar' ); ?></p>
-					<p class="ibdmar-doc-download__size">PDF · <?php echo esc_html( size_format( filesize( get_attached_file( $ibdmar_arquivo['id'] ) ) ) ); ?></p>
+					<p class="ibdmar-doc-download__title">
+						<?php
+						/* translators: %s: ano da versão vigente do Estatuto (ex.: 2024) */
+						echo esc_html( sprintf( __( 'Estatuto Social do IBDMAR — %s', 'ibdmar' ), $ibdmar_estatuto_ano ) );
+						?>
+					</p>
+					<p class="ibdmar-doc-download__size">
+						<?php
+						if ( $ibdmar_arquivo_bytes ) {
+							/* translators: %s: tamanho do arquivo já formatado (ex.: 1,2 MB) */
+							echo esc_html( sprintf( __( 'PDF · %s', 'ibdmar' ), size_format( $ibdmar_arquivo_bytes ) ) );
+						} else {
+							esc_html_e( 'PDF', 'ibdmar' );
+						}
+						?>
+					</p>
 				</div>
 				<a href="<?php echo esc_url( $ibdmar_arquivo['url'] ); ?>" class="ibdmar-btn ibdmar-btn--secondary" download>
 					<?php esc_html_e( 'Baixar PDF', 'ibdmar' ); ?>

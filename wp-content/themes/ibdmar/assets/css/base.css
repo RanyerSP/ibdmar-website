@@ -149,6 +149,17 @@ svg {
 	background: var(--color-brand-primary-light);
 }
 
+/* 2026-10-21 (acessibilidade): o botão ocupa a caixa inteira e a caixa tem
+   overflow:hidden (cantos arredondados), então o anel de foco padrão —
+   desenhado 2px PARA FORA — era cortado e não aparecia. Com offset negativo
+   ele é desenhado por dentro. Cor --color-secondary (#145e6e): 5,18:1 sobre
+   o fundo de foco #c7d9ff; o #3d8a8a padrão daria só 2,85:1 ali. A versão
+   escura do rodapé troca a cor pra branco (footer.css). */
+.ibdmar-mapa__btn:focus-visible {
+	outline-color: var(--color-secondary);
+	outline-offset: -3px;
+}
+
 .ibdmar-mapa__btn svg {
 	color: var(--color-secondary);
 }
