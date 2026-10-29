@@ -86,13 +86,21 @@ Código em `inc/newsletter-envio.php` (tema) e, no mu-plugin, a seção
   fotografia é pulado. Pede confirmação, e avisa se já saiu outra newsletter
   no mesmo dia. Uma notícia sai uma vez só: depois, o botão fica desativado
   e há só o link pequeno **Enviar de novo** (todos recebem outra vez; é para
-  erro grave, e fica registrado no `error_log`).
+  erro grave, e fica registrado no `error_log`). Notícia com senha não sai
+  (o resumo iria aberto no e-mail); tradução com senha: vai a portuguesa.
+- **Tentar de novo as N falhas** (link, depois de concluído): põe de volta na
+  fila só quem teve o e-mail recusado. Quem estava no meio de um envio
+  interrompido (processo morto) não volta, porque pode ter recebido.
+- **Continuar envio**: se a notícia saiu do ar (ou ganhou senha) no meio do
+  envio, ele para; com ela de volta, o botão retoma a fila de onde parou.
 - **Lotes**: `IBDMAR_NEWSLETTER_LOTE` e-mails (padrão 20) a cada
   `IBDMAR_NEWSLETTER_INTERVALO` segundos (padrão 60), pelo WP-Cron. O
   primeiro lote sai na hora. Falha de envio conta como falha e não é
-  repetida; três falhas seguidas adiam o lote seguinte por
-  `IBDMAR_NEWSLETTER_PAUSA` (padrão 15 min). Uma trava por notícia impede que
-  dois processos (WP-Cron, WP-CLI, o próprio botão) mandem o mesmo lote.
+  repetida sozinha; três falhas seguidas adiam o lote seguinte por
+  `IBDMAR_NEWSLETTER_PAUSA` (padrão 15 min), em qualquer caso (WP-Cron ou
+  WP-CLI). Uma trava por notícia impede que dois processos (WP-Cron, WP-CLI,
+  o próprio botão) mandem o mesmo lote; se o processo morrer no meio de um
+  lote, um evento "vigia" retoma a fila quando a trava vence (~16 min).
 - **Limite da Hostinger**: todo e-mail do site sai da mesma caixa
   (`contato@ibdmar.org`, ver "E-MAIL" no mu-plugin), e a caixa tem limite de
   mensagens. A central de ajuda da Hostinger fala, hoje, em 1.000 mensagens
@@ -111,15 +119,24 @@ Código em `inc/newsletter-envio.php` (tema) e, no mu-plugin, a seção
     inscrições que falharam e os envios anteriores).
   - `wp ibdmar newsletter processar [--noticia=<id>] [--sem-intervalo] [--lotes=<n>]`:
     manda agora os lotes pendentes, no mesmo ritmo do WP-Cron (espera o
-    intervalo entre lotes); `--sem-intervalo` não espera — cuidado com o
-    limite da caixa.
+    intervalo entre lotes); `--sem-intervalo` não espera o intervalo, mas
+    respeita a pausa depois de falhas seguidas (o comando avisa e para).
+  - `wp ibdmar newsletter reenviar-falhas --noticia=<id>`: o mesmo que o
+    link "Tentar de novo as N falhas" (fica no `error_log`).
 - **Descadastro (LGPD)**: cada e-mail tem o link "Cancelar inscrição" e os
   cabeçalhos `List-Unsubscribe` / `List-Unsubscribe-Post` (o "cancelar
   inscrição" que Gmail, Yahoo e Apple mostram ao lado do remetente). Abrir o
   link só mostra a página com o botão; o botão (ou o clique no provedor)
-  descadastra. A inscrição vira rascunho com a data e o IP do pedido, aparece
-  como "Descadastrado em …" na lista do wp-admin e não volta a receber; se a
-  pessoa se inscrever de novo pelo rodapé, precisa confirmar pelo e-mail.
+  descadastra o endereço (todas as inscrições com aquele e-mail, sem
+  diferença de maiúsculas). A inscrição vira rascunho com a data e o IP do
+  pedido, aparece como "Descadastrado em …" na lista do wp-admin e não volta
+  a receber (o wp-admin não deixa publicá-la à mão). Se a pessoa se inscrever
+  de novo pelo rodapé, o pedido fica à parte até ela confirmar pelo e-mail:
+  um pedido sem confirmação não mexe no registro (qualquer um digita um
+  e-mail no rodapé). Na confirmação, o registro anterior (nome, idioma,
+  consentimento, confirmação, descadastro) vai para o histórico, que sai na
+  exportação de dados. A limpeza diária nunca apaga uma inscrição que já foi
+  confirmada.
 
 ## Deploy para produção (Hostinger)
 

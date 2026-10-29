@@ -477,9 +477,66 @@ function ibdmar_privacidade_grupo_newsletter( $email, $user_id = 0 ) {
 				__( 'IP do cancelamento', 'ibdmar' )             => (string) ( $ibdmar_descadastro['ip'] ?? '' ),
 			),
 		);
+
+		// (2026-10-29, revisão) Pedido novo de uma inscrição cancelada, ainda
+		// sem confirmação (mu-plugin, ibdmar_assinar_newsletter()), e os
+		// registros que um pedido confirmado substituiu
+		// ('historico_consentimento', ibdmar_newsletter_arquivar_consentimento()).
+		$ibdmar_ultimo  = count( $ibdmar_grupo['registros'] ) - 1;
+		$ibdmar_pedido  = get_post_meta( $ibdmar_post->ID, 'pedido_pendente', true );
+		if ( is_array( $ibdmar_pedido ) && ! empty( $ibdmar_pedido['consentimento'] ) ) {
+			$ibdmar_grupo['registros'][ $ibdmar_ultimo ]['campos'][ __( 'Pedido de inscrição aguardando confirmação', 'ibdmar' ) ] = ibdmar_privacidade_newsletter_registro_texto(
+				array(
+					'nome'          => $ibdmar_pedido['nome'] ?? '',
+					'idioma'        => $ibdmar_pedido['idioma'] ?? '',
+					'consentimento' => $ibdmar_pedido['consentimento'],
+				)
+			);
+		}
+		$ibdmar_historico = get_post_meta( $ibdmar_post->ID, 'historico_consentimento', true );
+		foreach ( is_array( $ibdmar_historico ) ? array_values( $ibdmar_historico ) : array() as $ibdmar_i => $ibdmar_antes ) {
+			/* translators: %d: número do registro anterior (1 = o mais antigo) */
+			$ibdmar_grupo['registros'][ $ibdmar_ultimo ]['campos'][ sprintf( __( 'Registro anterior %d', 'ibdmar' ), $ibdmar_i + 1 ) ] = ibdmar_privacidade_newsletter_registro_texto( (array) $ibdmar_antes );
+		}
 	}
 
 	return $ibdmar_grupo;
+}
+
+/**
+ * Uma linha de texto com um registro de inscrição na newsletter (o pedido
+ * que espera confirmação ou um registro anterior, 2026-10-29): nome,
+ * idioma, consentimento, confirmação e cancelamento, com hora e IP, e
+ * quando foi substituído.
+ *
+ * @param array $registro Chaves: nome, idioma, consentimento, confirmacao, descadastro, arquivado_gmt.
+ * @return string
+ */
+function ibdmar_privacidade_newsletter_registro_texto( $registro ) {
+	$ibdmar_partes = array();
+	foreach ( array( 'nome' => __( 'Nome', 'ibdmar' ), 'idioma' => __( 'Idioma', 'ibdmar' ) ) as $ibdmar_chave => $ibdmar_rotulo ) {
+		if ( ! empty( $registro[ $ibdmar_chave ] ) ) {
+			$ibdmar_partes[] = $ibdmar_rotulo . ': ' . $registro[ $ibdmar_chave ];
+		}
+	}
+	$ibdmar_momentos = array(
+		'consentimento' => __( 'Consentimento em', 'ibdmar' ),
+		'confirmacao'   => __( 'Confirmada em', 'ibdmar' ),
+		'descadastro'   => __( 'Inscrição cancelada em', 'ibdmar' ),
+	);
+	foreach ( $ibdmar_momentos as $ibdmar_chave => $ibdmar_rotulo ) {
+		if ( empty( $registro[ $ibdmar_chave ] ) || ! is_array( $registro[ $ibdmar_chave ] ) ) {
+			continue;
+		}
+		$ibdmar_ip       = (string) ( $registro[ $ibdmar_chave ]['ip'] ?? '' );
+		$ibdmar_partes[] = $ibdmar_rotulo . ': ' . ibdmar_aceite_quando( $registro[ $ibdmar_chave ], 'd/m/Y H:i' ) . ( '' !== $ibdmar_ip ? ' (IP ' . $ibdmar_ip . ')' : '' );
+	}
+	if ( ! empty( $registro['arquivado_gmt'] ) ) {
+		/* translators: %s: data e hora em que o registro foi substituído */
+		$ibdmar_partes[] = sprintf( __( 'substituído em %s', 'ibdmar' ), ibdmar_aceite_quando( array( 'data_gmt' => $registro['arquivado_gmt'] ), 'd/m/Y H:i' ) );
+	}
+
+	return implode( '; ', $ibdmar_partes );
 }
 
 /* =========================================================================

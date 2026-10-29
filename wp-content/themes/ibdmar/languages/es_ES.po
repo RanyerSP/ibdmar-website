@@ -1343,3 +1343,13 @@ msgstr "Suscripción cancelada el"
 
 msgid "IP do cancelamento"
 msgstr "IP de la cancelación"
+
+# Newsletter: histórico de consentimento na exportação de dados (2026-10-29, revisão).
+msgid "Pedido de inscrição aguardando confirmação"
+msgstr "Solicitud de suscripción pendiente de confirmación"
+
+msgid "Registro anterior %d"
+msgstr "Registro anterior %d"
+
+msgid "substituído em %s"
+msgstr "reemplazado el %s"

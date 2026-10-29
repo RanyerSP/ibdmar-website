@@ -1587,3 +1587,10 @@ body {
 		gap: 0;
 	}
 }
+
+/* "Tentar de novo as N falhas" (2026-10-29, revisão): mesmo formato de link
+   do "Enviar de novo", sem o vermelho — só quem falhou recebe, ninguém
+   recebe duas vezes. */
+.ibdmar-admin__newsletter-link--falhas {
+	color: var(--color-interactive-link);
+}

@@ -46,11 +46,25 @@
  *     com TODOS os confirmados: quem já recebeu recebe outra vez. É para
  *     erro grave no primeiro envio; o envio anterior fica em 'historico' e o
  *     reenvio vai para o error_log.
+ *  6. (2026-10-29, revisão) "Tentar de novo as N falhas" põe de volta na
+ *     fila só quem teve wp_mail() recusado (falhas_ids). Quem estava no meio
+ *     de um envio interrompido (incertos_ids) não volta: pode ter recebido.
+ *     "Continuar envio" retoma, com a fila que ficou, um envio interrompido
+ *     porque a notícia saiu do ar ou ganhou senha ('cancelado').
+ *  7. (2026-10-29, revisão) Vigia: cada lote agenda, ao começar, um evento
+ *     extra para depois do prazo da trava. Se o processo morrer no meio do
+ *     lote (sem agendar o próximo e com a trava presa), o vigia retoma a fila
+ *     quando a trava vence; no fim normal do lote ele é desmarcado.
+ *
+ * Notícia com senha (post_password) não sai: o resumo e o começo do texto
+ * iriam no e-mail. Tradução com senha: quem lê naquele idioma recebe a
+ * original.
  *
  * WP-CLI (para quando o WP-Cron do servidor está lento ou desligado):
  *
  *   wp ibdmar newsletter processar [--noticia=<id>] [--sem-intervalo] [--lotes=<n>]
  *   wp ibdmar newsletter status [--noticia=<id>]
+ *   wp ibdmar newsletter reenviar-falhas --noticia=<id>
  *
  * O e-mail é HTML com CSS inline (largura máxima de 600 px) e uma versão em
  * texto puro, com os cabeçalhos List-Unsubscribe e List-Unsubscribe-Post
@@ -88,6 +102,14 @@ const IBDMAR_NEWSLETTER_OPCAO_ULTIMA = 'ibdmar_newsletter_ultima';
 
 /** Evento do WP-Cron que manda um lote; argumento: o ID da notícia original. */
 const IBDMAR_NEWSLETTER_GANCHO = 'ibdmar_newsletter_processar';
+
+/**
+ * Segundo argumento do evento vigia (item 7 do cabeçalho): o mesmo gancho,
+ * que só recebe o primeiro argumento, mas com argumentos diferentes do
+ * evento do próximo lote, para um não esconder o outro em wp_next_scheduled()
+ * nem contar como duplicado no wp_schedule_single_event().
+ */
+const IBDMAR_NEWSLETTER_VIGIA = 'vigia';
 
 /** Marca, no e-mail montado, o lugar do link de descadastro de cada inscrito. */
 const IBDMAR_NEWSLETTER_MARCADOR = '%%IBDMAR_DESCADASTRO%%';
@@ -205,7 +227,9 @@ function ibdmar_newsletter_inscritos_por_idioma( $ids = null ) {
 function ibdmar_newsletter_versao( $original_id, $idioma ) {
 	if ( function_exists( 'pll_get_post' ) ) {
 		$ibdmar_traducao = pll_get_post( $original_id, $idioma );
-		if ( $ibdmar_traducao && 'publish' === get_post_status( $ibdmar_traducao ) ) {
+		// (2026-10-29, revisão) Tradução com senha: vai a original (o resumo
+		// e o começo do texto da protegida iriam abertos no e-mail).
+		if ( $ibdmar_traducao && 'publish' === get_post_status( $ibdmar_traducao ) && '' === (string) get_post_field( 'post_password', $ibdmar_traducao ) ) {
 			return (int) $ibdmar_traducao;
 		}
 	}
@@ -469,9 +493,12 @@ function ibdmar_newsletter_mandar( $para, $partes, $descadastro, &$erro = '' ) {
  *
  * Chaves: estado ('andamento', 'concluido' ou 'cancelado'), iniciado_em,
  * por (usuário), total, enviados, falhas, pulados, fila (IDs que faltam),
- * falhas_ids, atual (inscrito cujo e-mail estava saindo), ultimo_lote_em,
- * pausa_ate, concluido_em, rodada (1 no primeiro envio, 2 no "Enviar de
- * novo"...) e historico (os envios anteriores, resumidos).
+ * falhas_ids (wp_mail() recusou), incertos_ids (o processo morreu no meio do
+ * envio; contam como falha, mas podem ter recebido), atual (inscrito cujo
+ * e-mail estava saindo), ultimo_lote_em, pausa_ate, concluido_em, motivo (de
+ * 'cancelado': 'despublicada' ou 'protegida'), rodada (1 no primeiro envio,
+ * 2 no "Enviar de novo"...), historico (os envios anteriores, resumidos),
+ * retentativas e continuacoes (quem pediu e quando).
  *
  * @param int $original_id Notícia original.
  * @return array
@@ -617,35 +644,58 @@ function ibdmar_newsletter_envio_processar( $original_id, $respeitar_intervalo =
 		return 'nada';
 	}
 
-	// A notícia saiu do ar no meio do envio: para aqui, e o painel mostra
-	// quantos chegaram a receber. "Enviar de novo" recomeça, se for o caso.
-	if ( 'publish' !== get_post_status( $original_id ) || 'noticia' !== get_post_type( $original_id ) ) {
+	// (2026-10-29, revisão) A original e as traduções do banco, e não do
+	// cache: no WP-CLI um processo só manda vários lotes (com pausas), e a
+	// notícia pode ter saído do ar, ganhado senha ou perdido uma tradução
+	// nesse meio-tempo.
+	$ibdmar_grupo = function_exists( 'pll_get_post_translations' ) ? (array) pll_get_post_translations( $original_id ) : array();
+	foreach ( array_unique( array_merge( array( $original_id ), array_map( 'intval', $ibdmar_grupo ) ) ) as $ibdmar_versao_id ) {
+		clean_post_cache( $ibdmar_versao_id );
+	}
+
+	// A notícia saiu do ar (ou ganhou senha) no meio do envio: para aqui, e o
+	// painel mostra quantos chegaram a receber. "Continuar envio" retoma de
+	// onde parou, depois de a notícia voltar ao ar.
+	$ibdmar_motivo = ibdmar_newsletter_impedimento( $original_id );
+	if ( $ibdmar_motivo ) {
 		$ibdmar_estado['estado']       = 'cancelado';
+		$ibdmar_estado['motivo']       = $ibdmar_motivo;
 		$ibdmar_estado['concluido_em'] = time();
 		ibdmar_newsletter_envio_gravar( $original_id, $ibdmar_estado, $ibdmar_trava );
 		ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
 		wp_clear_scheduled_hook( IBDMAR_NEWSLETTER_GANCHO, array( $original_id ) );
-		error_log( "IBDMar: newsletter da notícia {$original_id} interrompida: a notícia não está mais publicada ({$ibdmar_estado['enviados']} de {$ibdmar_estado['total']} enviados)." ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		wp_clear_scheduled_hook( IBDMAR_NEWSLETTER_GANCHO, array( $original_id, IBDMAR_NEWSLETTER_VIGIA ) );
+		error_log( "IBDMar: newsletter da notícia {$original_id} interrompida ({$ibdmar_motivo}): {$ibdmar_estado['enviados']} de {$ibdmar_estado['total']} enviados." ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		return 'nada';
 	}
 
 	// O processo anterior morreu entre marcar o inscrito e gravar o
 	// resultado: não dá para saber se o e-mail saiu. Conta como falha, e ele
 	// não é tentado de novo (ninguém recebe duas vezes).
+	// (2026-10-29, revisão) Vai para incertos_ids, e não para falhas_ids:
+	// "Tentar de novo as falhas" não o põe de volta na fila.
 	if ( ! empty( $ibdmar_estado['atual'] ) ) {
-		$ibdmar_estado['falhas']        = (int) ( $ibdmar_estado['falhas'] ?? 0 ) + 1;
-		$ibdmar_estado['falhas_ids'][] = (int) $ibdmar_estado['atual'];
+		$ibdmar_estado['falhas']          = (int) ( $ibdmar_estado['falhas'] ?? 0 ) + 1;
+		$ibdmar_estado['incertos_ids'][] = (int) $ibdmar_estado['atual'];
 		error_log( "IBDMar: newsletter da notícia {$original_id}: o envio para a inscrição {$ibdmar_estado['atual']} foi interrompido; contado como falha." ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		$ibdmar_estado['atual'] = 0;
 		ibdmar_newsletter_envio_gravar( $original_id, $ibdmar_estado, $ibdmar_trava );
 	}
 
-	$ibdmar_liberado = max( (int) ( $ibdmar_estado['ultimo_lote_em'] ?? 0 ) + (int) IBDMAR_NEWSLETTER_INTERVALO, (int) ( $ibdmar_estado['pausa_ate'] ?? 0 ) );
-	if ( $respeitar_intervalo && time() < $ibdmar_liberado - 2 ) {
+	// (2026-10-29, revisão) A pausa depois de falhas seguidas vale sempre; o
+	// --sem-intervalo do WP-CLI só pula o intervalo entre lotes. Antes ele
+	// pulava as duas coisas, e com o limite da caixa estourado a lista
+	// inteira virava falha em um segundo.
+	$ibdmar_liberado = ibdmar_newsletter_liberado( $ibdmar_estado, $respeitar_intervalo );
+	if ( time() < $ibdmar_liberado - 2 ) {
 		ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
 		ibdmar_newsletter_envio_agendar( $original_id, $ibdmar_liberado );
 		return 'cedo';
 	}
+
+	// Vigia (item 7 do cabeçalho): se este processo morrer no meio do lote,
+	// este evento retoma a fila depois que a trava vencer.
+	wp_schedule_single_event( time() + ibdmar_newsletter_trava_validade() + 60, IBDMAR_NEWSLETTER_GANCHO, array( $original_id, IBDMAR_NEWSLETTER_VIGIA ) );
 
 	// Um lote pode passar dos 30 s de limite comuns em hospedagem (cada
 	// e-mail espera até 15 s pelo servidor). No WP-CLI não há limite, e não é
@@ -724,10 +774,11 @@ function ibdmar_newsletter_envio_processar( $original_id, $respeitar_intervalo =
 	if ( ! ibdmar_newsletter_envio_gravar( $original_id, $ibdmar_estado, $ibdmar_trava ) ) {
 		return 'ocupado';
 	}
+	wp_clear_scheduled_hook( IBDMAR_NEWSLETTER_GANCHO, array( $original_id, IBDMAR_NEWSLETTER_VIGIA ) );
 	if ( 'concluido' === $ibdmar_resultado ) {
 		wp_clear_scheduled_hook( IBDMAR_NEWSLETTER_GANCHO, array( $original_id ) );
 	} else {
-		ibdmar_newsletter_envio_agendar( $original_id, max( $ibdmar_estado['ultimo_lote_em'] + (int) IBDMAR_NEWSLETTER_INTERVALO, (int) $ibdmar_estado['pausa_ate'] ) );
+		ibdmar_newsletter_envio_agendar( $original_id, ibdmar_newsletter_liberado( $ibdmar_estado ) );
 	}
 	ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
 
@@ -742,13 +793,18 @@ function ibdmar_newsletter_envio_processar( $original_id, $respeitar_intervalo =
  * @param int  $original_id Notícia original, publicada.
  * @param int  $user_id     Quem mandou.
  * @param bool $reenviar    "Enviar de novo": recomeça um envio já terminado.
- * @return string 'iniciado', 'ja-enviada', 'sem-inscritos' ou 'ocupado'.
+ * @return string 'iniciado', 'ja-enviada', 'sem-inscritos', 'protegida' (fora do ar ou com senha) ou 'ocupado'.
  */
 function ibdmar_newsletter_envio_iniciar( $original_id, $user_id, $reenviar = false ) {
 	$original_id  = (int) $original_id;
 	$ibdmar_trava = ibdmar_newsletter_trava( $original_id );
 	if ( ! $ibdmar_trava ) {
 		return 'ocupado';
+	}
+
+	if ( ibdmar_newsletter_impedimento( $original_id ) ) {
+		ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
+		return 'protegida';
 	}
 
 	$ibdmar_anterior = ibdmar_newsletter_envio_estado( $original_id );
@@ -794,6 +850,7 @@ function ibdmar_newsletter_envio_iniciar( $original_id, $user_id, $reenviar = fa
 		'pulados'        => 0,
 		'fila'           => $ibdmar_ids,
 		'falhas_ids'     => array(),
+		'incertos_ids'   => array(),
 		'atual'          => 0,
 		'ultimo_lote_em' => 0,
 		'pausa_ate'      => 0,
@@ -813,16 +870,156 @@ function ibdmar_newsletter_envio_iniciar( $original_id, $user_id, $reenviar = fa
 	);
 	ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
 
-	// Evento para já e o WP-Cron chamado agora: se o site alcança o próprio
-	// wp-cron.php, o primeiro lote começa por lá enquanto este pedido
-	// responde. E sai também por este pedido, no fim (abaixo), para quando o
-	// servidor não deixa o site chamar a si mesmo. A trava e o intervalo
-	// entre lotes garantem que só um dos dois manda.
-	ibdmar_newsletter_envio_agendar( $original_id );
-	spawn_cron();
-	$GLOBALS['ibdmar_newsletter_envio_agora'][ $original_id ] = true;
+	ibdmar_newsletter_envio_disparar( $original_id );
 
 	return 'iniciado';
+}
+
+/**
+ * Põe o próximo lote para sair já (ou quando o intervalo e a pausa
+ * deixarem). Evento para já e o WP-Cron chamado agora: se o site alcança o
+ * próprio wp-cron.php, o lote começa por lá enquanto este pedido responde.
+ * E sai também por este pedido, no fim (ibdmar_newsletter_envio_agora()),
+ * para quando o servidor não deixa o site chamar a si mesmo. A trava e o
+ * intervalo entre lotes garantem que só um dos dois manda.
+ *
+ * @param int  $original_id Notícia original.
+ * @param bool $neste_pedido false no WP-CLI: só agenda.
+ */
+function ibdmar_newsletter_envio_disparar( $original_id, $neste_pedido = true ) {
+	ibdmar_newsletter_envio_agendar( $original_id, ibdmar_newsletter_liberado( ibdmar_newsletter_envio_estado( $original_id ) ) );
+	if ( $neste_pedido ) {
+		spawn_cron();
+		$GLOBALS['ibdmar_newsletter_envio_agora'][ (int) $original_id ] = true;
+	}
+}
+
+/**
+ * Quando o próximo lote pode sair: depois do intervalo desde o último lote
+ * (a não ser com $respeitar_intervalo false, o --sem-intervalo do WP-CLI) e,
+ * sempre, depois da pausa por falhas seguidas.
+ *
+ * @param array $estado              Estado do envio.
+ * @param bool  $respeitar_intervalo Contar o intervalo entre lotes.
+ * @return int Timestamp.
+ */
+function ibdmar_newsletter_liberado( $estado, $respeitar_intervalo = true ) {
+	$ibdmar_pausa = (int) ( $estado['pausa_ate'] ?? 0 );
+	if ( ! $respeitar_intervalo ) {
+		return $ibdmar_pausa;
+	}
+
+	return max( (int) ( $estado['ultimo_lote_em'] ?? 0 ) + (int) IBDMAR_NEWSLETTER_INTERVALO, $ibdmar_pausa );
+}
+
+/**
+ * Por que esta notícia não pode sair agora: 'despublicada' (não está
+ * publicada, ou não é notícia), 'protegida' (tem senha: o resumo e o começo
+ * do texto iriam abertos no e-mail) ou '' (pode).
+ *
+ * @param int $original_id Notícia original.
+ * @return string
+ */
+function ibdmar_newsletter_impedimento( $original_id ) {
+	if ( 'publish' !== get_post_status( $original_id ) || 'noticia' !== get_post_type( $original_id ) ) {
+		return 'despublicada';
+	}
+
+	return '' !== (string) get_post_field( 'post_password', $original_id ) ? 'protegida' : '';
+}
+
+/**
+ * (2026-10-29, revisão) "Tentar de novo as N falhas": põe de volta na fila,
+ * de um envio concluído, só quem teve o e-mail recusado (falhas_ids). Os
+ * contadores seguem os do envio (enviados soma; as falhas tentadas de novo
+ * saem da conta e voltam se falharem outra vez). Não muda a "última
+ * newsletter": não é uma newsletter nova. A pausa por falhas seguidas, se
+ * ainda estiver valendo, continua valendo.
+ *
+ * @param int  $original_id  Notícia original.
+ * @param int  $user_id      Quem pediu (0 no WP-CLI).
+ * @param bool $neste_pedido false no WP-CLI: só agenda.
+ * @return string 'retentando', 'sem-falhas', 'protegida' ou 'ocupado'.
+ */
+function ibdmar_newsletter_envio_tentar_falhas( $original_id, $user_id, $neste_pedido = true ) {
+	$original_id  = (int) $original_id;
+	$ibdmar_trava = ibdmar_newsletter_trava( $original_id );
+	if ( ! $ibdmar_trava ) {
+		return 'ocupado';
+	}
+	if ( ibdmar_newsletter_impedimento( $original_id ) ) {
+		ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
+		return 'protegida';
+	}
+
+	$ibdmar_estado = ibdmar_newsletter_envio_estado( $original_id );
+	$ibdmar_ids    = array_values( array_unique( array_map( 'intval', (array) ( $ibdmar_estado['falhas_ids'] ?? array() ) ) ) );
+	if ( 'concluido' !== ( $ibdmar_estado['estado'] ?? '' ) || ! $ibdmar_ids ) {
+		ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
+		return 'sem-falhas';
+	}
+
+	$ibdmar_estado['fila']           = $ibdmar_ids;
+	$ibdmar_estado['falhas']         = max( 0, (int) ( $ibdmar_estado['falhas'] ?? 0 ) - count( $ibdmar_ids ) );
+	$ibdmar_estado['falhas_ids']     = array();
+	$ibdmar_estado['estado']         = 'andamento';
+	$ibdmar_estado['concluido_em']   = 0;
+	$ibdmar_estado['retentativas'][] = array(
+		'em'      => time(),
+		'por'     => (int) $user_id,
+		'quantos' => count( $ibdmar_ids ),
+	);
+	ibdmar_newsletter_envio_gravar( $original_id, $ibdmar_estado, $ibdmar_trava );
+	ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
+	error_log( sprintf( 'IBDMar: newsletter da notícia %d: %d falhas de volta à fila pelo usuário %d (inscrições %s).', $original_id, count( $ibdmar_ids ), (int) $user_id, implode( ',', $ibdmar_ids ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+
+	ibdmar_newsletter_envio_disparar( $original_id, $neste_pedido );
+
+	return 'retentando';
+}
+
+/**
+ * (2026-10-29, revisão) "Continuar envio": um envio interrompido porque a
+ * notícia saiu do ar ou ganhou senha ('cancelado') volta a 'andamento' com a
+ * fila que tinha ficado. Só com a notícia de novo no ar e sem senha.
+ *
+ * @param int $original_id Notícia original.
+ * @param int $user_id     Quem pediu.
+ * @return string 'continuado', 'nada-a-continuar', 'protegida' ou 'ocupado'.
+ */
+function ibdmar_newsletter_envio_continuar( $original_id, $user_id ) {
+	$original_id  = (int) $original_id;
+	$ibdmar_trava = ibdmar_newsletter_trava( $original_id );
+	if ( ! $ibdmar_trava ) {
+		return 'ocupado';
+	}
+	if ( ibdmar_newsletter_impedimento( $original_id ) ) {
+		ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
+		return 'protegida';
+	}
+
+	$ibdmar_estado = ibdmar_newsletter_envio_estado( $original_id );
+	if ( 'cancelado' !== ( $ibdmar_estado['estado'] ?? '' ) || empty( $ibdmar_estado['fila'] ) ) {
+		ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
+		return 'nada-a-continuar';
+	}
+
+	$ibdmar_estado['estado']          = 'andamento';
+	$ibdmar_estado['concluido_em']    = 0;
+	$ibdmar_estado['continuacoes'][]  = array(
+		'em'       => time(),
+		'por'      => (int) $user_id,
+		'faltavam' => count( $ibdmar_estado['fila'] ),
+		'motivo'   => (string) ( $ibdmar_estado['motivo'] ?? '' ),
+	);
+	unset( $ibdmar_estado['motivo'] );
+	ibdmar_newsletter_envio_gravar( $original_id, $ibdmar_estado, $ibdmar_trava );
+	ibdmar_newsletter_soltar( $original_id, $ibdmar_trava );
+	error_log( sprintf( 'IBDMar: newsletter da notícia %d retomada pelo usuário %d (faltavam %d).', $original_id, (int) $user_id, count( $ibdmar_estado['fila'] ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+
+	ibdmar_newsletter_envio_disparar( $original_id );
+
+	return 'continuado';
 }
 
 /**
@@ -891,6 +1088,11 @@ function ibdmar_newsletter_painel_conferir( $acao ) {
 	if ( 'noticia' !== get_post_type( $ibdmar_post_id ) || 'publish' !== get_post_status( $ibdmar_post_id ) || 'publish' !== get_post_status( $ibdmar_original ) ) {
 		ibdmar_newsletter_painel_voltar( $ibdmar_post_id, 'nao-publicada' );
 	}
+	// (2026-10-29, revisão) Com senha, nem o teste: o e-mail levaria o
+	// resumo e o começo do texto.
+	if ( 'protegida' === ibdmar_newsletter_impedimento( $ibdmar_original ) ) {
+		ibdmar_newsletter_painel_voltar( $ibdmar_post_id, 'protegida' );
+	}
 
 	return array( $ibdmar_post_id, $ibdmar_original );
 }
@@ -953,6 +1155,20 @@ function ibdmar_newsletter_reenviar_handler() {
 	ibdmar_newsletter_painel_voltar( $ibdmar_post_id, 'iniciado' === $ibdmar_resultado ? 'reenviado' : $ibdmar_resultado );
 }
 
+/** (2026-10-29, revisão) "Tentar de novo as N falhas" (vai para o error_log). */
+add_action( 'admin_post_ibdmar_newsletter_falhas', 'ibdmar_newsletter_falhas_handler' );
+function ibdmar_newsletter_falhas_handler() {
+	list( $ibdmar_post_id, $ibdmar_original ) = ibdmar_newsletter_painel_conferir( 'ibdmar_newsletter_falhas' );
+	ibdmar_newsletter_painel_voltar( $ibdmar_post_id, ibdmar_newsletter_envio_tentar_falhas( $ibdmar_original, get_current_user_id() ) );
+}
+
+/** (2026-10-29, revisão) "Continuar envio" depois de um 'cancelado' (vai para o error_log). */
+add_action( 'admin_post_ibdmar_newsletter_continuar', 'ibdmar_newsletter_continuar_handler' );
+function ibdmar_newsletter_continuar_handler() {
+	list( $ibdmar_post_id, $ibdmar_original ) = ibdmar_newsletter_painel_conferir( 'ibdmar_newsletter_continuar' );
+	ibdmar_newsletter_painel_voltar( $ibdmar_post_id, ibdmar_newsletter_envio_continuar( $ibdmar_original, get_current_user_id() ) );
+}
+
 /* =========================================================================
  * 5. WP-CLI
  *
@@ -977,7 +1193,7 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 					'type'        => 'flag',
 					'name'        => 'sem-intervalo',
 					'optional'    => true,
-					'description' => 'Um lote atrás do outro, sem esperar IBDMAR_NEWSLETTER_INTERVALO. Cuidado com o limite da caixa de e-mail.',
+					'description' => 'Um lote atrás do outro, sem esperar IBDMAR_NEWSLETTER_INTERVALO. A pausa depois de falhas seguidas continua valendo.',
 				),
 				array(
 					'type'        => 'assoc',
@@ -1000,6 +1216,24 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 					'name'        => 'noticia',
 					'optional'    => true,
 					'description' => 'Detalhes do envio desta notícia (ID em qualquer idioma), com as inscrições que falharam.',
+				),
+			),
+		)
+	);
+
+	// (2026-10-29, revisão) O mesmo que "Tentar de novo as N falhas" no
+	// painel: só agenda; o WP-Cron (ou o `processar`) manda.
+	WP_CLI::add_command(
+		'ibdmar newsletter reenviar-falhas',
+		'ibdmar_cli_newsletter_reenviar_falhas',
+		array(
+			'shortdesc' => 'Põe de volta na fila de um envio concluído só as inscrições cujo e-mail falhou (falhas_ids).',
+			'synopsis'  => array(
+				array(
+					'type'        => 'assoc',
+					'name'        => 'noticia',
+					'optional'    => false,
+					'description' => 'Notícia (ID em qualquer idioma).',
 				),
 			),
 		)
@@ -1041,7 +1275,7 @@ function ibdmar_cli_newsletter_linha( $original_id, $estado ) {
 		'%d "%s": %s — %d de %d enviados, %d falhas, %d pulados, faltam %d (início %s%s)',
 		$original_id,
 		get_the_title( $original_id ),
-		$estado['estado'] ?? '?',
+		( $estado['estado'] ?? '?' ) . ( empty( $estado['motivo'] ) ? '' : ' (' . $estado['motivo'] . ')' ),
 		(int) ( $estado['enviados'] ?? 0 ),
 		(int) ( $estado['total'] ?? 0 ),
 		(int) ( $estado['falhas'] ?? 0 ),
@@ -1084,8 +1318,14 @@ function ibdmar_cli_newsletter_processar( $args, $assoc_args ) {
 			$ibdmar_estado    = ibdmar_newsletter_envio_estado( $ibdmar_id );
 
 			if ( 'cedo' === $ibdmar_resultado ) {
-				$ibdmar_liberado = max( (int) ( $ibdmar_estado['ultimo_lote_em'] ?? 0 ) + (int) IBDMAR_NEWSLETTER_INTERVALO, (int) ( $ibdmar_estado['pausa_ate'] ?? 0 ) );
-				$ibdmar_espera   = max( 1, $ibdmar_liberado - time() );
+				// (2026-10-29, revisão) Pausa por falhas seguidas: não fica
+				// esperando (até IBDMAR_NEWSLETTER_PAUSA); o lote seguinte já
+				// está agendado no WP-Cron, ou rode o comando de novo depois.
+				if ( (int) ( $ibdmar_estado['pausa_ate'] ?? 0 ) > time() ) {
+					WP_CLI::warning( "Notícia {$ibdmar_id}: em pausa até " . wp_date( 'H:i', (int) $ibdmar_estado['pausa_ate'] ) . ' por falhas seguidas (servidor de e-mail fora ou limite da caixa). O WP-Cron retoma sozinho; ou rode este comando de novo depois.' );
+					break;
+				}
+				$ibdmar_espera = max( 1, ibdmar_newsletter_liberado( $ibdmar_estado, ! $ibdmar_sem_intervalo ) - time() );
 				WP_CLI::log( "Notícia {$ibdmar_id}: esperando {$ibdmar_espera} s até o próximo lote (IBDMAR_NEWSLETTER_INTERVALO; --sem-intervalo não espera)." );
 				sleep( $ibdmar_espera );
 				continue;
@@ -1144,7 +1384,23 @@ function ibdmar_cli_newsletter_status( $args, $assoc_args ) {
 			WP_CLI::log( 'Próximo lote agendado: ' . wp_date( 'd/m/Y H:i:s', $ibdmar_proximo ) );
 		}
 		if ( ! empty( $ibdmar_estado['falhas_ids'] ) ) {
-			WP_CLI::log( 'Inscrições que falharam: ' . implode( ', ', array_map( 'intval', $ibdmar_estado['falhas_ids'] ) ) );
+			WP_CLI::log( 'Inscrições que falharam (reenviar-falhas as põe de volta): ' . implode( ', ', array_map( 'intval', $ibdmar_estado['falhas_ids'] ) ) );
+		}
+		if ( ! empty( $ibdmar_estado['incertos_ids'] ) ) {
+			WP_CLI::log( 'Envio interrompido no meio (podem ter recebido; não voltam à fila): ' . implode( ', ', array_map( 'intval', $ibdmar_estado['incertos_ids'] ) ) );
+		}
+		if ( (int) ( $ibdmar_estado['pausa_ate'] ?? 0 ) > time() ) {
+			WP_CLI::log( 'Em pausa por falhas seguidas até ' . wp_date( 'd/m/Y H:i:s', (int) $ibdmar_estado['pausa_ate'] ) );
+		}
+		$ibdmar_vigia = wp_next_scheduled( IBDMAR_NEWSLETTER_GANCHO, array( $ibdmar_id, IBDMAR_NEWSLETTER_VIGIA ) );
+		if ( $ibdmar_vigia ) {
+			WP_CLI::log( 'Vigia agendado (lote em curso ou processo interrompido): ' . wp_date( 'd/m/Y H:i:s', $ibdmar_vigia ) );
+		}
+		foreach ( (array) ( $ibdmar_estado['retentativas'] ?? array() ) as $ibdmar_r ) {
+			WP_CLI::log( sprintf( 'Falhas de volta à fila: %d em %s, pelo usuário %d.', (int) $ibdmar_r['quantos'], wp_date( 'd/m/Y H:i', (int) $ibdmar_r['em'] ), (int) $ibdmar_r['por'] ) );
+		}
+		foreach ( (array) ( $ibdmar_estado['continuacoes'] ?? array() ) as $ibdmar_c ) {
+			WP_CLI::log( sprintf( 'Retomado em %s pelo usuário %d (faltavam %d).', wp_date( 'd/m/Y H:i', (int) $ibdmar_c['em'] ), (int) $ibdmar_c['por'], (int) $ibdmar_c['faltavam'] ) );
 		}
 		foreach ( (array) ( $ibdmar_estado['historico'] ?? array() ) as $ibdmar_i => $ibdmar_antes ) {
 			WP_CLI::log( sprintf( 'Envio anterior %d: %s, %d enviados, %d falhas.', $ibdmar_i + 1, wp_date( 'd/m/Y H:i', (int) ( $ibdmar_antes['iniciado_em'] ?? 0 ) ), (int) ( $ibdmar_antes['enviados'] ?? 0 ), (int) ( $ibdmar_antes['falhas'] ?? 0 ) ) );
@@ -1160,4 +1416,25 @@ function ibdmar_cli_newsletter_status( $args, $assoc_args ) {
 	foreach ( $ibdmar_envios as $ibdmar_id => $ibdmar_estado ) {
 		WP_CLI::log( ibdmar_cli_newsletter_linha( $ibdmar_id, $ibdmar_estado ) );
 	}
+}
+
+/**
+ * @param array $args       Posicionais (nenhum).
+ * @param array $assoc_args Opções.
+ */
+function ibdmar_cli_newsletter_reenviar_falhas( $args, $assoc_args ) {
+	$ibdmar_id        = ibdmar_newsletter_original( absint( $assoc_args['noticia'] ?? 0 ) );
+	$ibdmar_antes     = ibdmar_newsletter_envio_estado( $ibdmar_id );
+	$ibdmar_resultado = ibdmar_newsletter_envio_tentar_falhas( $ibdmar_id, get_current_user_id(), false );
+
+	if ( 'retentando' === $ibdmar_resultado ) {
+		WP_CLI::success( sprintf( 'Notícia %d: %d inscrições de volta à fila. O WP-Cron manda no ritmo normal; para mandar agora: wp ibdmar newsletter processar --noticia=%d', $ibdmar_id, count( (array) ( $ibdmar_antes['falhas_ids'] ?? array() ) ), $ibdmar_id ) );
+		return;
+	}
+	$ibdmar_motivos = array(
+		'sem-falhas' => 'não há envio concluído com falhas para tentar de novo',
+		'protegida'  => 'a notícia não está publicada, ou tem senha',
+		'ocupado'    => 'outro processo está mexendo nesta fila agora; tente em instantes',
+	);
+	WP_CLI::error( sprintf( 'Notícia %d: %s.', $ibdmar_id, $ibdmar_motivos[ $ibdmar_resultado ] ?? $ibdmar_resultado ) );
 }
