@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | pos-deploy | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | traducao-registrar-base-campos | traducao-corrigir-termos | videos-importar-miniaturas | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
+        diagnostico | pos-deploy | newsletter-fila | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | traducao-registrar-base-campos | traducao-corrigir-termos | videos-importar-miniaturas | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -291,6 +291,20 @@ principal() {
             ;;
         config-fuso-sao-paulo)
             config_fuso
+            return 0
+            ;;
+        # Envio da newsletter aos inscritos (2026-10-29, tema:
+        # inc/newsletter-envio.php). Simulação: só o estado de cada envio.
+        # Com "executar": manda agora os lotes pendentes, no mesmo ritmo do
+        # WP-Cron, para quando ele está lento (o site sem visitas não roda o
+        # agendador).
+        newsletter-fila)
+            secao "wp ibdmar newsletter status"
+            wpc ibdmar newsletter status
+            if [ "$EXECUTAR" = true ]; then
+                secao "wp ibdmar newsletter processar"
+                wpc ibdmar newsletter processar
+            fi
             return 0
             ;;
         traducao-corrigir-datas)

@@ -156,6 +156,16 @@ get_header( 'blank' );
 				</div>
 			</div>
 		</form>
+
+		<?php
+		// (2026-10-29) "Enviar aos inscritos": só para notícia publicada, em
+		// qualquer idioma (o envio é do grupo, a partir da original em
+		// português). Fora do formulário acima, com formulários próprios —
+		// ver template-parts/admin/newsletter-envio.php.
+		if ( $ibdmar_editing && 'publish' === $ibdmar_status ) {
+			get_template_part( 'template-parts/admin/newsletter-envio', null, array( 'post_id' => $ibdmar_post_id ) );
+		}
+		?>
 	</main>
 </div>
 <?php
