@@ -67,6 +67,60 @@ ACF usado é o plano gratuito (sem repeater fields); listas repetíveis (fotos
 de galeria, documentos, colaborações) são resolvidas com CPTs companheiros ou
 anexos nativos do WordPress (`post_parent`), não com repeaters.
 
+## Newsletter: envio de notícia aos inscritos
+
+Desde 2026-10-29, a tela de uma notícia **publicada** no painel
+(`/administrativo/noticias/formulario/?post_id=...`, em qualquer idioma) tem
+a caixa "Newsletter": quantos inscritos confirmados recebem (e em que
+idioma), se esta notícia já foi enviada e quando saiu a última newsletter.
+Código em `inc/newsletter-envio.php` (tema) e, no mu-plugin, a seção
+"ASSINATURA DE NEWSLETTER" (inscrição, confirmação e descadastro).
+
+- **Enviar teste para mim**: manda o e-mail, no idioma escolhido, só para
+  quem está logado, com "[TESTE]" no assunto.
+- **Enviar aos inscritos**: tira uma fotografia da lista de confirmados
+  (status `publish` do CPT `assinante_newsletter`) e põe todos numa fila,
+  gravada na notícia original em português (meta `_ibdmar_newsletter_envio`).
+  Cada inscrito recebe a versão no idioma em que se inscreveu, se a tradução
+  existe e está publicada; senão, a portuguesa. Quem se descadastra depois da
+  fotografia é pulado. Pede confirmação, e avisa se já saiu outra newsletter
+  no mesmo dia. Uma notícia sai uma vez só: depois, o botão fica desativado
+  e há só o link pequeno **Enviar de novo** (todos recebem outra vez; é para
+  erro grave, e fica registrado no `error_log`).
+- **Lotes**: `IBDMAR_NEWSLETTER_LOTE` e-mails (padrão 20) a cada
+  `IBDMAR_NEWSLETTER_INTERVALO` segundos (padrão 60), pelo WP-Cron. O
+  primeiro lote sai na hora. Falha de envio conta como falha e não é
+  repetida; três falhas seguidas adiam o lote seguinte por
+  `IBDMAR_NEWSLETTER_PAUSA` (padrão 15 min). Uma trava por notícia impede que
+  dois processos (WP-Cron, WP-CLI, o próprio botão) mandem o mesmo lote.
+- **Limite da Hostinger**: todo e-mail do site sai da mesma caixa
+  (`contato@ibdmar.org`, ver "E-MAIL" no mu-plugin), e a caixa tem limite de
+  mensagens. A central de ajuda da Hostinger fala, hoje, em 1.000 mensagens
+  por dia por caixa no plano Business Starter e 3.000 no Premium, contadas em
+  janela móvel de 24 h (caixa de teste: 100/dia) — confira o plano no hPanel.
+  A newsletter divide esse limite com as confirmações de cadastro e de
+  inscrição e a troca de senha: com uma lista grande, envie quando houver
+  folga. Para mudar o ritmo, defina as constantes no `wp-config.php` do
+  servidor (ex.: `define('IBDMAR_NEWSLETTER_LOTE', 10);`).
+- **WP-CLI**, pelo SSH, para quando o WP-Cron demora (ele só roda quando
+  alguém abre uma página do site que passa pelo PHP, e abrir a tela da
+  notícia no painel também serve, a não ser que `DISABLE_WP_CRON` esteja
+  ligado no `wp-config.php`):
+  - `wp ibdmar newsletter status [--noticia=<id>]`: inscritos por idioma,
+    última newsletter e o estado de cada envio (com `--noticia`, as
+    inscrições que falharam e os envios anteriores).
+  - `wp ibdmar newsletter processar [--noticia=<id>] [--sem-intervalo] [--lotes=<n>]`:
+    manda agora os lotes pendentes, no mesmo ritmo do WP-Cron (espera o
+    intervalo entre lotes); `--sem-intervalo` não espera — cuidado com o
+    limite da caixa.
+- **Descadastro (LGPD)**: cada e-mail tem o link "Cancelar inscrição" e os
+  cabeçalhos `List-Unsubscribe` / `List-Unsubscribe-Post` (o "cancelar
+  inscrição" que Gmail, Yahoo e Apple mostram ao lado do remetente). Abrir o
+  link só mostra a página com o botão; o botão (ou o clique no provedor)
+  descadastra. A inscrição vira rascunho com a data e o IP do pedido, aparece
+  como "Descadastrado em …" na lista do wp-admin e não volta a receber; se a
+  pessoa se inscrever de novo pelo rodapé, precisa confirmar pelo e-mail.
+
 ## Deploy para produção (Hostinger)
 
 Desde 2026-09-01, deploy via SSH + git (antes era zip + Extract manual pelo

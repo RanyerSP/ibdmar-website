@@ -1303,3 +1303,41 @@ msgstr "If you did not request this subscription, close this page: without confi
 # Assunto do e-mail de redefinição de senha (2026-10-21).
 msgid "Redefinição de senha — IBDMAR"
 msgstr "Password reset — IBDMAR"
+
+# Newsletter: envio de notícia aos inscritos e descadastro (2026-10-29).
+msgid "Cancelar inscrição na newsletter"
+msgstr "Unsubscribe from the newsletter"
+
+msgid "Este link não é válido. Se você ainda recebe a newsletter, use o link do e-mail mais recente ou escreva para %s."
+msgstr "This link is not valid. If you still receive the newsletter, use the link in the most recent e-mail or write to %s."
+
+msgid "Inscrição cancelada."
+msgstr "Subscription cancelled."
+
+msgid "%s não vai mais receber a IBDMAR à Proa. Se mudar de ideia, é só se inscrever de novo pelo formulário no rodapé do site."
+msgstr "%s will no longer receive IBDMAR à Proa. If you change your mind, just subscribe again using the form at the bottom of the site."
+
+msgid "Para %s deixar de receber a IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar, clique no botão abaixo."
+msgstr "For %s to stop receiving IBDMAR à Proa, the newsletter of the Brazilian Institute for the Law of the Sea, click the button below."
+
+msgid "Cancelar inscrição"
+msgstr "Unsubscribe"
+
+# Formato de data do PHP (wp_date) da notícia na newsletter.
+msgid "d/m/Y"
+msgstr "F j, Y"
+
+msgid "Leia a notícia completa"
+msgstr "Read the full story"
+
+msgid "Você recebe este e-mail porque se inscreveu na newsletter do IBDMAR."
+msgstr "You are receiving this e-mail because you subscribed to the IBDMAR newsletter."
+
+msgid "Inscrição cancelada"
+msgstr "Unsubscribed"
+
+msgid "Inscrição cancelada em"
+msgstr "Unsubscribed on"
+
+msgid "IP do cancelamento"
+msgstr "Unsubscribe IP address"

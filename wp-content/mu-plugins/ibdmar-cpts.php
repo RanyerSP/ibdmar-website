@@ -893,10 +893,16 @@ add_action('wp_authenticate_application_password_errors', function ($error, $use
  *      (ver ibdmar_confirmar_newsletter()).
  *   4. A limpeza diária apaga de vez a inscrição que ficou pendente por mais
  *      de IBDMAR_NEWSLETTER_LIMPEZA desde o último e-mail.
+ *   5. (2026-10-29) Cada newsletter leva um link de descadastro (ver
+ *      ibdmar_newsletter_descadastro_url() e ibdmar_newsletter_descadastrar()):
+ *      a inscrição vira 'draft' com a meta 'descadastro' (hora e IP). Pedir
+ *      de novo pelo rodapé reaproveita o mesmo post, que volta a 'pending' e
+ *      precisa de nova confirmação.
  *
  * Inscrito é só quem está 'publish'. A pendente não recebe a newsletter, mas
  * é dado pessoal do mesmo jeito: a exportação e a exclusão de dados do tema
- * (inc/privacidade.php) já buscam em todos os status.
+ * (inc/privacidade.php) já buscam em todos os status. A descadastrada
+ * ('draft' com 'descadastro') também.
  *
  * As inscrições publicadas antes desta data não têm 'consentimento' nem
  * 'confirmacao'; a coluna mostra "Sem confirmação registrada".
@@ -952,14 +958,24 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
     // (2026-10-21) Também as pendentes, que ainda esperam a confirmação. Se
     // houver as duas (dois pedidos no mesmo instante, um deles já
     // confirmado), vale a confirmada.
+    // (2026-10-29) E as descadastradas ('draft', ver
+    // ibdmar_newsletter_descadastrar()), por último na ordem: quem cancelou e
+    // pede de novo reaproveita o mesmo post, que volta a 'pending' e só vale
+    // depois de confirmar pelo e-mail, como uma inscrição nova. Um post só
+    // por endereço é o que faz o link de descadastro de uma newsletter antiga
+    // continuar valendo depois de uma nova inscrição (o link leva o ID do
+    // post): com um post novo a cada inscrição, quem clicasse num e-mail
+    // antigo cancelaria a inscrição velha e seguiria recebendo pela nova.
+    // Lixeira fica de fora: foi a equipe que tirou, e o pedido cria outro.
     $existentes = get_posts([
         'post_type' => 'assinante_newsletter',
         'title' => $email,
-        'post_status' => ['publish', 'pending'],
+        'post_status' => ['publish', 'pending', 'draft'],
         'posts_per_page' => -1,
     ]);
     $confirmadas = wp_list_filter($existentes, ['post_status' => 'publish']);
-    $existente = $confirmadas ? reset($confirmadas) : ($existentes[0] ?? null);
+    $pendentes = wp_list_filter($existentes, ['post_status' => 'pending']);
+    $existente = $confirmadas ? reset($confirmadas) : ($pendentes ? reset($pendentes) : ($existentes[0] ?? null));
 
     if ($existente && 'publish' === $existente->post_status) {
         // Já inscrito: responde igual a uma inscrição nova. Até 2026-09-29
@@ -980,6 +996,14 @@ function ibdmar_assinar_newsletter(WP_REST_Request $request)
         $post_id = $existente->ID;
         update_post_meta($post_id, 'nome', wp_slash($nome));
         update_post_meta($post_id, 'idioma', $lang);
+        // (2026-10-29) Descadastrada pedindo de novo: volta a 'pending' e
+        // segue o caminho de uma pendente (link novo, confirmação). A meta
+        // 'descadastro' fica, como histórico do último cancelamento; a coluna
+        // "Confirmação" e a exportação olham primeiro o status.
+        if ('draft' === $existente->post_status
+            && is_wp_error(wp_update_post(['ID' => $post_id, 'post_status' => 'pending'], true))) {
+            return new WP_Error('erro_ao_salvar', 'Não foi possível salvar a inscrição.', ['status' => 500]);
+        }
     } else {
         // (2026-10-21) wp_slash(): wp_insert_post() e o meta_input tiram uma
         // camada de barras do que recebem (esperam dados no formato de $_POST).
@@ -1348,6 +1372,232 @@ function ibdmar_newsletter_pagina_confirmar($post, $token)
     get_footer();
 }
 
+/**
+ * (2026-10-29) E-mail de uma inscrição: a meta 'email' (gravada sempre em
+ * minúsculas, ver ibdmar_assinar_newsletter()) ou, sem ela, o título, que é
+ * o mesmo endereço.
+ */
+function ibdmar_newsletter_email($post)
+{
+    $post = get_post($post);
+    if (!$post) {
+        return '';
+    }
+    $email = (string) get_post_meta($post->ID, 'email', true);
+
+    return strtolower('' !== $email ? $email : $post->post_title);
+}
+
+/**
+ * (2026-10-29) Token do link de descadastro: os 32 primeiros caracteres do
+ * HMAC-SHA256 de "<id>|<e-mail em minúsculas>" com o sal 'auth' do
+ * wp-config.php. Não fica gravado em lugar nenhum: é recalculado para
+ * conferir. Diferente do token da confirmação, não vence: o link vai em
+ * cada newsletter, e descadastro que para de funcionar é o que a LGPD
+ * (Art. 8º, §5º: revogação por "procedimento gratuito e facilitado") e os
+ * provedores (Gmail e Yahoo pedem descadastro em um clique a quem envia em
+ * volume) não aceitam. Trocar o AUTH_SALT derruba os links já enviados; a
+ * newsletter seguinte leva links novos.
+ */
+function ibdmar_newsletter_descadastro_token($post_id, $email)
+{
+    return substr(hash_hmac('sha256', (int) $post_id . '|' . strtolower((string) $email), wp_salt('auth')), 0, 32);
+}
+
+/**
+ * (2026-10-29) Link de descadastro de uma inscrição, para o rodapé da
+ * newsletter e o cabeçalho List-Unsubscribe (tema, inc/newsletter-envio.php).
+ * A base é a página inicial no idioma da inscrição
+ * (ibdmar_newsletter_inicio(), a mesma do link de confirmação): o Polylang
+ * tira o idioma do endereço, e a página do descadastro sai no idioma da
+ * pessoa, com cabeçalho e rodapé do site nesse idioma. Em português é o
+ * home_url('/?ibdmar_descadastrar=<id>&t=<token>'). Vazio se o post não é
+ * uma inscrição.
+ */
+function ibdmar_newsletter_descadastro_url($post_id)
+{
+    $post = get_post($post_id);
+    if (!$post || 'assinante_newsletter' !== $post->post_type) {
+        return '';
+    }
+
+    return add_query_arg(
+        [
+            'ibdmar_descadastrar' => (int) $post->ID,
+            't' => ibdmar_newsletter_descadastro_token($post->ID, ibdmar_newsletter_email($post)),
+        ],
+        ibdmar_newsletter_inicio((string) get_post_meta($post->ID, 'idioma', true))
+    );
+}
+
+/**
+ * (2026-10-29) Link de descadastro (/?ibdmar_descadastrar=<id>&t=<token>).
+ * Mesmo esquema da confirmação (ibdmar_confirmar_newsletter()): em
+ * template_redirect, prioridade 1, e fora de qualquer cache.
+ *
+ *   - GET mostra uma página com o botão "Cancelar inscrição" e não muda
+ *     nada: os filtros de e-mail das empresas abrem cada link da mensagem
+ *     antes da pessoa (ver o comentário da confirmação), e com o GET
+ *     descadastrando, a newsletter de quem trabalha numa empresa assim se
+ *     cancelaria sozinha.
+ *   - POST no mesmo endereço descadastra: o botão da página e o
+ *     "Cancelar inscrição" que o Gmail, o Yahoo e a Apple mostram ao lado do
+ *     remetente, que manda um POST com o corpo List-Unsubscribe=One-Click
+ *     (RFC 8058, ver o cabeçalho List-Unsubscribe-Post da newsletter). Sem
+ *     nonce, de propósito: o provedor não tem sessão no site, e o segredo é
+ *     o próprio token.
+ *
+ * Descadastrar = status 'draft' + meta 'descadastro' (data, data_gmt, ip,
+ * origem 'pagina' ou 'one-click'), e o token de confirmação some. Por que
+ * 'draft' e não a lixeira:
+ *   - a lixeira se esvazia sozinha (EMPTY_TRASH_DAYS, 30 dias) e levaria o
+ *     registro de que a pessoa revogou o consentimento, que é a prova de que
+ *     o pedido foi atendido; a exclusão de dados (tema, inc/privacidade.php)
+ *     continua apagando tudo quando a pessoa pede;
+ *   - o rascunho aparece na lista do wp-admin com "Descadastrado em …" na
+ *     coluna Confirmação, e não escondido na lixeira;
+ *   - só 'publish' recebe a newsletter, e o envio confere o status na hora
+ *     de mandar cada e-mail (ibdmar_newsletter_envio_processar(), no tema);
+ *   - não volta a 'publish' por engano: o "Publicar" do wp-admin num
+ *     descadastrado é barrado (filtro wp_insert_post_data logo abaixo), o
+ *     link de confirmação antigo dá "inválido" (o token sumiu, e a
+ *     confirmação só publica 'pending'), e um novo pedido pelo rodapé volta
+ *     a 'pending', que só vale depois de confirmar pelo e-mail.
+ *
+ * Token errado, inscrição apagada ou que não existe: a mesma mensagem
+ * genérica, que não diz se o ID existe.
+ */
+add_action('template_redirect', 'ibdmar_newsletter_descadastrar', 1);
+
+function ibdmar_newsletter_descadastrar()
+{
+    if (!isset($_GET['ibdmar_descadastrar'])) {
+        return;
+    }
+
+    // Nenhum cache guarda esta resposta: cada link tem de chegar ao PHP.
+    nocache_headers();
+    if (!defined('DONOTCACHEPAGE')) {
+        define('DONOTCACHEPAGE', true);
+    }
+    do_action('litespeed_control_set_nocache', 'ibdmar: descadastro da newsletter');
+
+    $post = get_post(absint($_GET['ibdmar_descadastrar']));
+    if ($post && 'assinante_newsletter' !== $post->post_type) {
+        $post = null;
+    }
+    $token = sanitize_text_field(wp_unslash($_GET['t'] ?? ''));
+    $token_confere = $post && '' !== $token
+        && hash_equals(ibdmar_newsletter_descadastro_token($post->ID, ibdmar_newsletter_email($post)), $token);
+
+    if (!$token_confere) {
+        ibdmar_newsletter_pagina_descadastro('invalido', null);
+        exit;
+    }
+
+    $por_post = 'POST' === ($_SERVER['REQUEST_METHOD'] ?? '');
+    $descadastrada = 'draft' === $post->post_status && get_post_meta($post->ID, 'descadastro', true);
+
+    // Um segundo POST (recarregar a página, o provedor repetindo o pedido)
+    // não regrava: vale a hora do primeiro. Na lixeira (a equipe tirou) não
+    // há o que cancelar, e a página diz que está cancelada, o que é verdade.
+    if ($por_post && !$descadastrada && 'trash' !== $post->post_status) {
+        $um_clique = isset($_POST['List-Unsubscribe']) && 'One-Click' === sanitize_text_field(wp_unslash($_POST['List-Unsubscribe']));
+        update_post_meta($post->ID, 'descadastro', [
+            'data' => current_time('mysql'),
+            'data_gmt' => current_time('mysql', true),
+            'ip' => ibdmar_newsletter_ip(),
+            'origem' => $um_clique ? 'one-click' : 'pagina',
+        ]);
+        delete_post_meta($post->ID, '_ibdmar_newsletter_token');
+        wp_update_post(['ID' => $post->ID, 'post_status' => 'draft']);
+        $descadastrada = true;
+    }
+
+    ibdmar_newsletter_pagina_descadastro($por_post || $descadastrada ? 'cancelada' : 'confirmar', $post);
+    exit;
+}
+
+/**
+ * (2026-10-29) A página do descadastro, no molde da página de confirmação
+ * (ibdmar_newsletter_pagina_confirmar()): cabeçalho e rodapé do site, fora
+ * dos buscadores. $estado: 'confirmar' (GET, com o botão), 'cancelada' ou
+ * 'invalido' (com status 404, para o POST de um clique de um link inválido
+ * não parecer atendido ao provedor).
+ */
+function ibdmar_newsletter_pagina_descadastro($estado, $post)
+{
+    add_filter('wp_robots', 'wp_robots_no_robots');
+    add_filter('pre_get_document_title', function () {
+        return __('Cancelar inscrição na newsletter', 'ibdmar') . ' – IBDMAR';
+    });
+    if ('invalido' === $estado) {
+        status_header(404);
+    }
+
+    get_header();
+    ?>
+    <section class="ibdmar-container" style="padding-block: var(--sp-48);">
+        <h1><?php esc_html_e('Cancelar inscrição na newsletter', 'ibdmar'); ?></h1>
+        <?php if ('invalido' === $estado) : ?>
+            <p>
+                <?php
+                printf(
+                    /* translators: %s: e-mail de contato do IBDMAR */
+                    esc_html__('Este link não é válido. Se você ainda recebe a newsletter, use o link do e-mail mais recente ou escreva para %s.', 'ibdmar'),
+                    '<a href="' . esc_url('mailto:' . IBDMAR_EMAIL_CONTATO) . '">' . esc_html(IBDMAR_EMAIL_CONTATO) . '</a>'
+                );
+                ?>
+            </p>
+        <?php elseif ('cancelada' === $estado) : ?>
+            <p><strong><?php esc_html_e('Inscrição cancelada.', 'ibdmar'); ?></strong></p>
+            <p>
+                <?php
+                printf(
+                    /* translators: %s: e-mail descadastrado */
+                    esc_html__('%s não vai mais receber a IBDMAR à Proa. Se mudar de ideia, é só se inscrever de novo pelo formulário no rodapé do site.', 'ibdmar'),
+                    '<strong>' . esc_html(ibdmar_newsletter_email($post)) . '</strong>'
+                );
+                ?>
+            </p>
+        <?php else : ?>
+            <p>
+                <?php
+                printf(
+                    /* translators: %s: e-mail que vai ser descadastrado */
+                    esc_html__('Para %s deixar de receber a IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar, clique no botão abaixo.', 'ibdmar'),
+                    '<strong>' . esc_html(ibdmar_newsletter_email($post)) . '</strong>'
+                );
+                ?>
+            </p>
+            <form method="post" action="<?php echo esc_url(ibdmar_newsletter_descadastro_url($post->ID)); ?>">
+                <button type="submit" class="ibdmar-btn ibdmar-btn--primary"><?php esc_html_e('Cancelar inscrição', 'ibdmar'); ?></button>
+            </form>
+        <?php endif; ?>
+    </section>
+    <?php
+    get_footer();
+}
+
+/**
+ * (2026-10-29) Inscrição descadastrada não volta a 'publish' pelo wp-admin
+ * (botão Publicar, Edição rápida, ações em massa): o status fica 'draft'.
+ * Quem cancelou só volta pedindo de novo e confirmando pelo e-mail (aí o
+ * post passa por 'pending', que este filtro não barra). Só o caminho
+ * draft → publish de quem tem a meta 'descadastro'; uma inscrição que a
+ * equipe pôs em rascunho à mão segue podendo voltar.
+ */
+add_filter('wp_insert_post_data', function ($data, $postarr) {
+    if ('assinante_newsletter' !== ($data['post_type'] ?? '') || 'publish' !== ($data['post_status'] ?? '') || empty($postarr['ID'])) {
+        return $data;
+    }
+    if ('draft' === get_post_status((int) $postarr['ID']) && get_post_meta((int) $postarr['ID'], 'descadastro', true)) {
+        $data['post_status'] = 'draft';
+    }
+
+    return $data;
+}, 10, 2);
+
 // (2026-10-21) Limpeza diária das inscrições que nunca foram confirmadas
 // (ver o cabeçalho da seção). Evento próprio, e não o retry diário da
 // tradução, porque aquele sai da agenda com IBDMAR_TRADUCAO_DESATIVADA.
@@ -1378,6 +1628,15 @@ function ibdmar_limpar_newsletter_pendente()
         if ((int) get_post_meta($post_id, '_ibdmar_newsletter_token_em', true) > $limite) {
             continue;
         }
+        // (2026-10-29) Descadastrada que pediu de novo e não confirmou: volta
+        // a ser só a descadastrada que era. Apagar perderia o registro do
+        // cancelamento por causa de um pedido que pode nem ter sido dela
+        // (qualquer um digita um e-mail no rodapé).
+        if (get_post_meta($post_id, 'descadastro', true)) {
+            delete_post_meta($post_id, '_ibdmar_newsletter_token');
+            wp_update_post(['ID' => $post_id, 'post_status' => 'draft']);
+            continue;
+        }
         // De vez, sem lixeira: é dado pessoal de quem não confirmou.
         wp_delete_post($post_id, true);
     }
@@ -1404,6 +1663,16 @@ add_action('manage_assinante_newsletter_posts_custom_column', function ($coluna,
                 ? sprintf(__('Confirmada em %s', 'ibdmar'), wp_date('d/m/Y H:i', strtotime($confirmacao['data_gmt'] . ' UTC')))
                 : __('Sem confirmação registrada', 'ibdmar')
         );
+        return;
+    }
+
+    // (2026-10-29) Descadastrada pelo link da newsletter (ver
+    // ibdmar_newsletter_descadastrar()). Não recebe mais, e só volta a
+    // receber se pedir de novo e confirmar pelo e-mail.
+    $descadastro = get_post_meta($post_id, 'descadastro', true);
+    if ('draft' === get_post_status($post_id) && is_array($descadastro) && !empty($descadastro['data_gmt'])) {
+        /* translators: %s: data e hora do descadastro */
+        echo esc_html(sprintf(__('Descadastrado em %s', 'ibdmar'), wp_date('d/m/Y H:i', strtotime($descadastro['data_gmt'] . ' UTC'))));
         return;
     }
 

@@ -52,13 +52,19 @@ function ibdmar_pagina_instituto_id() {
 
 /**
  * Endereço no idioma atual (cai para o português e, por fim, para o padrão).
+ *
+ * $idioma (slug do Polylang), 2026-10-29: para a newsletter
+ * (inc/newsletter-envio.php), que monta o e-mail no idioma de cada inscrito
+ * fora de uma página do site (WP-Cron, WP-CLI), onde não há idioma atual.
+ *
+ * @param string $idioma Slug do idioma; vazio = idioma atual.
  */
-function ibdmar_endereco() {
+function ibdmar_endereco( $idioma = '' ) {
 	$pt = ibdmar_pagina_instituto_id();
 	if ( ! $pt || ! function_exists( 'get_field' ) ) {
 		return IBDMAR_ENDERECO_PADRAO;
 	}
-	$atual = function_exists( 'pll_get_post' ) ? pll_get_post( $pt ) : $pt;
+	$atual = function_exists( 'pll_get_post' ) ? pll_get_post( $pt, (string) $idioma ) : $pt;
 	foreach ( array_filter( array( $atual, $pt ) ) as $id ) {
 		$valor = trim( (string) get_field( 'contato_endereco', $id ) );
 		if ( '' !== $valor ) {
