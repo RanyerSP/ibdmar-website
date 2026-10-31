@@ -444,6 +444,20 @@ function ibdmar_privacidade_grupo_newsletter( $email, $user_id = 0 ) {
 		$ibdmar_confirmacao   = get_post_meta( $ibdmar_post->ID, 'confirmacao', true );
 		$ibdmar_confirmacao   = is_array( $ibdmar_confirmacao ) ? $ibdmar_confirmacao : array();
 		$ibdmar_politica      = (array) ( $ibdmar_consentimento['documentos']['politica-de-privacidade'] ?? array() );
+		// (2026-10-29) Descadastro pelo link da newsletter (mu-plugin,
+		// ibdmar_newsletter_descadastrar()): a inscrição fica em 'draft' com a
+		// meta 'descadastro' (hora e IP). Se a pessoa se inscreveu de novo
+		// depois, a meta fica como o último cancelamento e a situação segue o
+		// status atual.
+		$ibdmar_descadastro = get_post_meta( $ibdmar_post->ID, 'descadastro', true );
+		$ibdmar_descadastro = is_array( $ibdmar_descadastro ) ? $ibdmar_descadastro : array();
+		if ( 'publish' === $ibdmar_post->post_status ) {
+			$ibdmar_situacao = __( 'Confirmada', 'ibdmar' );
+		} elseif ( 'pending' === $ibdmar_post->post_status ) {
+			$ibdmar_situacao = __( 'Aguardando confirmação', 'ibdmar' );
+		} else {
+			$ibdmar_situacao = $ibdmar_descadastro ? __( 'Inscrição cancelada', 'ibdmar' ) : __( 'Inativa', 'ibdmar' );
+		}
 
 		$ibdmar_grupo['registros'][] = array(
 			'item_id' => 'ibdmar-newsletter-' . $ibdmar_post->ID,
@@ -452,18 +466,77 @@ function ibdmar_privacidade_grupo_newsletter( $email, $user_id = 0 ) {
 				__( 'Nome', 'ibdmar' )                           => (string) get_post_meta( $ibdmar_post->ID, 'nome', true ),
 				__( 'Idioma', 'ibdmar' )                         => (string) get_post_meta( $ibdmar_post->ID, 'idioma', true ),
 				__( 'Inscrito em', 'ibdmar' )                    => (string) get_post_meta( $ibdmar_post->ID, 'data_inscricao', true ),
-				__( 'Situação', 'ibdmar' )                       => 'publish' === $ibdmar_post->post_status ? __( 'Confirmada', 'ibdmar' ) : __( 'Aguardando confirmação', 'ibdmar' ),
+				__( 'Situação', 'ibdmar' )                       => $ibdmar_situacao,
 				__( 'Consentimento em', 'ibdmar' )               => $ibdmar_consentimento ? ibdmar_aceite_quando( $ibdmar_consentimento, 'd/m/Y H:i' ) : '',
 				__( 'IP do consentimento', 'ibdmar' )            => (string) ( $ibdmar_consentimento['ip'] ?? '' ),
 				__( 'Navegador', 'ibdmar' )                      => (string) ( $ibdmar_consentimento['navegador'] ?? '' ),
 				__( 'Política de Privacidade aceita', 'ibdmar' ) => trim( ( $ibdmar_politica['titulo'] ?? '' ) . ' — ' . ( $ibdmar_politica['versao'] ?? '' ) . ' — ' . ( $ibdmar_politica['md5'] ?? '' ), ' —' ),
 				__( 'Confirmada em', 'ibdmar' )                  => $ibdmar_confirmacao ? ibdmar_aceite_quando( $ibdmar_confirmacao, 'd/m/Y H:i' ) : '',
 				__( 'IP da confirmação', 'ibdmar' )              => (string) ( $ibdmar_confirmacao['ip'] ?? '' ),
+				__( 'Inscrição cancelada em', 'ibdmar' )         => $ibdmar_descadastro ? ibdmar_aceite_quando( $ibdmar_descadastro, 'd/m/Y H:i' ) : '',
+				__( 'IP do cancelamento', 'ibdmar' )             => (string) ( $ibdmar_descadastro['ip'] ?? '' ),
 			),
 		);
+
+		// (2026-10-29, revisão) Pedido novo de uma inscrição cancelada, ainda
+		// sem confirmação (mu-plugin, ibdmar_assinar_newsletter()), e os
+		// registros que um pedido confirmado substituiu
+		// ('historico_consentimento', ibdmar_newsletter_arquivar_consentimento()).
+		$ibdmar_ultimo  = count( $ibdmar_grupo['registros'] ) - 1;
+		$ibdmar_pedido  = get_post_meta( $ibdmar_post->ID, 'pedido_pendente', true );
+		if ( is_array( $ibdmar_pedido ) && ! empty( $ibdmar_pedido['consentimento'] ) ) {
+			$ibdmar_grupo['registros'][ $ibdmar_ultimo ]['campos'][ __( 'Pedido de inscrição aguardando confirmação', 'ibdmar' ) ] = ibdmar_privacidade_newsletter_registro_texto(
+				array(
+					'nome'          => $ibdmar_pedido['nome'] ?? '',
+					'idioma'        => $ibdmar_pedido['idioma'] ?? '',
+					'consentimento' => $ibdmar_pedido['consentimento'],
+				)
+			);
+		}
+		$ibdmar_historico = get_post_meta( $ibdmar_post->ID, 'historico_consentimento', true );
+		foreach ( is_array( $ibdmar_historico ) ? array_values( $ibdmar_historico ) : array() as $ibdmar_i => $ibdmar_antes ) {
+			/* translators: %d: número do registro anterior (1 = o mais antigo) */
+			$ibdmar_grupo['registros'][ $ibdmar_ultimo ]['campos'][ sprintf( __( 'Registro anterior %d', 'ibdmar' ), $ibdmar_i + 1 ) ] = ibdmar_privacidade_newsletter_registro_texto( (array) $ibdmar_antes );
+		}
 	}
 
 	return $ibdmar_grupo;
+}
+
+/**
+ * Uma linha de texto com um registro de inscrição na newsletter (o pedido
+ * que espera confirmação ou um registro anterior, 2026-10-29): nome,
+ * idioma, consentimento, confirmação e cancelamento, com hora e IP, e
+ * quando foi substituído.
+ *
+ * @param array $registro Chaves: nome, idioma, consentimento, confirmacao, descadastro, arquivado_gmt.
+ * @return string
+ */
+function ibdmar_privacidade_newsletter_registro_texto( $registro ) {
+	$ibdmar_partes = array();
+	foreach ( array( 'nome' => __( 'Nome', 'ibdmar' ), 'idioma' => __( 'Idioma', 'ibdmar' ) ) as $ibdmar_chave => $ibdmar_rotulo ) {
+		if ( ! empty( $registro[ $ibdmar_chave ] ) ) {
+			$ibdmar_partes[] = $ibdmar_rotulo . ': ' . $registro[ $ibdmar_chave ];
+		}
+	}
+	$ibdmar_momentos = array(
+		'consentimento' => __( 'Consentimento em', 'ibdmar' ),
+		'confirmacao'   => __( 'Confirmada em', 'ibdmar' ),
+		'descadastro'   => __( 'Inscrição cancelada em', 'ibdmar' ),
+	);
+	foreach ( $ibdmar_momentos as $ibdmar_chave => $ibdmar_rotulo ) {
+		if ( empty( $registro[ $ibdmar_chave ] ) || ! is_array( $registro[ $ibdmar_chave ] ) ) {
+			continue;
+		}
+		$ibdmar_ip       = (string) ( $registro[ $ibdmar_chave ]['ip'] ?? '' );
+		$ibdmar_partes[] = $ibdmar_rotulo . ': ' . ibdmar_aceite_quando( $registro[ $ibdmar_chave ], 'd/m/Y H:i' ) . ( '' !== $ibdmar_ip ? ' (IP ' . $ibdmar_ip . ')' : '' );
+	}
+	if ( ! empty( $registro['arquivado_gmt'] ) ) {
+		/* translators: %s: data e hora em que o registro foi substituído */
+		$ibdmar_partes[] = sprintf( __( 'substituído em %s', 'ibdmar' ), ibdmar_aceite_quando( array( 'data_gmt' => $registro['arquivado_gmt'] ), 'd/m/Y H:i' ) );
+	}
+
+	return implode( '; ', $ibdmar_partes );
 }
 
 /* =========================================================================
@@ -640,7 +713,12 @@ function ibdmar_apagar_mensagens( $email, $pagina = 1 ) {
 	return $ibdmar_resposta;
 }
 
-/** Newsletter: sai inteira. */
+/**
+ * Newsletter: sai inteira, em qualquer status — a descadastrada (2026-10-29,
+ * 'draft' com o registro do cancelamento) inclusive. Se houver um envio em
+ * andamento, a inscrição apagada é pulada na vez dela (inc/newsletter-envio.php
+ * confere cada inscrito na hora do e-mail).
+ */
 function ibdmar_apagar_newsletter( $email, $pagina = 1 ) {
 	$ibdmar_resposta = array(
 		'items_removed'  => false,

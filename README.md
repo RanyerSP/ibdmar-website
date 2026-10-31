@@ -67,6 +67,76 @@ ACF usado é o plano gratuito (sem repeater fields); listas repetíveis (fotos
 de galeria, documentos, colaborações) são resolvidas com CPTs companheiros ou
 anexos nativos do WordPress (`post_parent`), não com repeaters.
 
+## Newsletter: envio de notícia aos inscritos
+
+Desde 2026-10-29, a tela de uma notícia **publicada** no painel
+(`/administrativo/noticias/formulario/?post_id=...`, em qualquer idioma) tem
+a caixa "Newsletter": quantos inscritos confirmados recebem (e em que
+idioma), se esta notícia já foi enviada e quando saiu a última newsletter.
+Código em `inc/newsletter-envio.php` (tema) e, no mu-plugin, a seção
+"ASSINATURA DE NEWSLETTER" (inscrição, confirmação e descadastro).
+
+- **Enviar teste para mim**: manda o e-mail, no idioma escolhido, só para
+  quem está logado, com "[TESTE]" no assunto.
+- **Enviar aos inscritos**: tira uma fotografia da lista de confirmados
+  (status `publish` do CPT `assinante_newsletter`) e põe todos numa fila,
+  gravada na notícia original em português (meta `_ibdmar_newsletter_envio`).
+  Cada inscrito recebe a versão no idioma em que se inscreveu, se a tradução
+  existe e está publicada; senão, a portuguesa. Quem se descadastra depois da
+  fotografia é pulado. Pede confirmação, e avisa se já saiu outra newsletter
+  no mesmo dia. Uma notícia sai uma vez só: depois, o botão fica desativado
+  e há só o link pequeno **Enviar de novo** (todos recebem outra vez; é para
+  erro grave, e fica registrado no `error_log`). Notícia com senha não sai
+  (o resumo iria aberto no e-mail); tradução com senha: vai a portuguesa.
+- **Tentar de novo as N falhas** (link, depois de concluído): põe de volta na
+  fila só quem teve o e-mail recusado. Quem estava no meio de um envio
+  interrompido (processo morto) não volta, porque pode ter recebido.
+- **Continuar envio**: se a notícia saiu do ar (ou ganhou senha) no meio do
+  envio, ele para; com ela de volta, o botão retoma a fila de onde parou.
+- **Lotes**: `IBDMAR_NEWSLETTER_LOTE` e-mails (padrão 20) a cada
+  `IBDMAR_NEWSLETTER_INTERVALO` segundos (padrão 60), pelo WP-Cron. O
+  primeiro lote sai na hora. Falha de envio conta como falha e não é
+  repetida sozinha; três falhas seguidas adiam o lote seguinte por
+  `IBDMAR_NEWSLETTER_PAUSA` (padrão 15 min), em qualquer caso (WP-Cron ou
+  WP-CLI). Uma trava por notícia impede que dois processos (WP-Cron, WP-CLI,
+  o próprio botão) mandem o mesmo lote; se o processo morrer no meio de um
+  lote, um evento "vigia" retoma a fila quando a trava vence (~16 min).
+- **Limite da Hostinger**: todo e-mail do site sai da mesma caixa
+  (`contato@ibdmar.org`, ver "E-MAIL" no mu-plugin), e a caixa tem limite de
+  mensagens. A central de ajuda da Hostinger fala, hoje, em 1.000 mensagens
+  por dia por caixa no plano Business Starter e 3.000 no Premium, contadas em
+  janela móvel de 24 h (caixa de teste: 100/dia) — confira o plano no hPanel.
+  A newsletter divide esse limite com as confirmações de cadastro e de
+  inscrição e a troca de senha: com uma lista grande, envie quando houver
+  folga. Para mudar o ritmo, defina as constantes no `wp-config.php` do
+  servidor (ex.: `define('IBDMAR_NEWSLETTER_LOTE', 10);`).
+- **WP-CLI**, pelo SSH, para quando o WP-Cron demora (ele só roda quando
+  alguém abre uma página do site que passa pelo PHP, e abrir a tela da
+  notícia no painel também serve, a não ser que `DISABLE_WP_CRON` esteja
+  ligado no `wp-config.php`):
+  - `wp ibdmar newsletter status [--noticia=<id>]`: inscritos por idioma,
+    última newsletter e o estado de cada envio (com `--noticia`, as
+    inscrições que falharam e os envios anteriores).
+  - `wp ibdmar newsletter processar [--noticia=<id>] [--sem-intervalo] [--lotes=<n>]`:
+    manda agora os lotes pendentes, no mesmo ritmo do WP-Cron (espera o
+    intervalo entre lotes); `--sem-intervalo` não espera o intervalo, mas
+    respeita a pausa depois de falhas seguidas (o comando avisa e para).
+  - `wp ibdmar newsletter reenviar-falhas --noticia=<id>`: o mesmo que o
+    link "Tentar de novo as N falhas" (fica no `error_log`).
+- **Descadastro (LGPD)**: cada e-mail tem o link "Cancelar inscrição" e os
+  cabeçalhos `List-Unsubscribe` / `List-Unsubscribe-Post` (o "cancelar
+  inscrição" que Gmail, Yahoo e Apple mostram ao lado do remetente). Abrir o
+  link só mostra a página com o botão; o botão (ou o clique no provedor)
+  descadastra o endereço (todas as inscrições com aquele e-mail, sem
+  diferença de maiúsculas). A inscrição vira rascunho com a data e o IP do
+  pedido, aparece como "Descadastrado em …" na lista do wp-admin e não volta
+  a receber (o wp-admin não deixa publicá-la à mão). Se a pessoa se inscrever
+  de novo pelo rodapé, o pedido fica à parte até ela confirmar pelo e-mail:
+  um pedido sem confirmação não mexe no registro (qualquer um digita um
+  e-mail no rodapé). Na confirmação, o registro anterior (nome, idioma,
+  consentimento, confirmação, descadastro) vai para o histórico, que sai na
+  exportação de dados. A limpeza diária nunca apaga uma inscrição que já foi
+  confirmada.
 ## Manual da equipe
 
 `docs/manual/manual-painel.html` é o manual de uso do painel, escrito para quem

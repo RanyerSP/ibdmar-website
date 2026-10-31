@@ -1477,3 +1477,120 @@ body {
 		display: none;
 	}
 }
+
+/* Caixa "Newsletter" da tela de notícia publicada (2026-10-29,
+   template-parts/admin/newsletter-envio.php). Fica abaixo do formulário da
+   notícia, numa moldura própria: são ações que mandam e-mail para fora, e
+   não campos que se salvam junto com o texto. */
+.ibdmar-admin__newsletter {
+	padding: var(--sp-24);
+	border: 1px solid var(--color-border-default);
+	border-radius: 8px;
+	background: var(--color-background-subtle);
+}
+
+.ibdmar-admin__newsletter-dados {
+	display: grid;
+	gap: var(--sp-8);
+	margin: 0 0 var(--sp-16);
+}
+
+.ibdmar-admin__newsletter-dados > div {
+	display: grid;
+	grid-template-columns: 180px 1fr;
+	gap: var(--sp-16);
+}
+
+.ibdmar-admin__newsletter-dados dt {
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	padding-top: 2px;
+}
+
+.ibdmar-admin__newsletter-dados dd {
+	margin: 0;
+	color: var(--color-text-primary);
+	font: var(--text-body-default);
+}
+
+.ibdmar-admin__newsletter-dados a {
+	color: var(--color-interactive-link);
+}
+
+.ibdmar-admin__newsletter-idiomas,
+.ibdmar-admin__newsletter-quem {
+	color: var(--color-text-secondary);
+	font: var(--text-caption);
+}
+
+.ibdmar-admin__newsletter-acoes {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--sp-16);
+	margin-top: var(--sp-16);
+}
+
+.ibdmar-admin__newsletter-acoes form {
+	margin: 0;
+}
+
+.ibdmar-admin__newsletter-teste {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-8);
+}
+
+.ibdmar-admin__newsletter-acoes .ibdmar-admin__btn {
+	min-height: 44px;
+}
+
+/* Botão principal já usado (enviada ou em andamento): fica no lugar, apagado,
+   com o estado escrito nele. */
+.ibdmar-admin__newsletter-acoes .ibdmar-admin__btn:disabled {
+	background: var(--color-border-default);
+	color: var(--color-text-secondary);
+	cursor: not-allowed;
+}
+
+/* "Enviar de novo": pequeno e com cara de link, de propósito — é para erro
+   grave no primeiro envio, não um segundo botão principal. */
+.ibdmar-admin__newsletter-de-novo {
+	margin-top: var(--sp-8);
+}
+
+.ibdmar-admin__newsletter-link {
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--color-feedback-error);
+	font: var(--text-caption);
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.ibdmar-admin__newsletter-link:disabled {
+	color: var(--color-text-tertiary);
+	cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+	.ibdmar-admin__newsletter {
+		padding: var(--sp-16);
+	}
+
+	.ibdmar-admin__newsletter-dados > div {
+		grid-template-columns: 1fr;
+		gap: 0;
+	}
+}
+
+/* "Tentar de novo as N falhas" (2026-10-29, revisão): mesmo formato de link
+   do "Enviar de novo", sem o vermelho — só quem falhou recebe, ninguém
+   recebe duas vezes. */
+.ibdmar-admin__newsletter-link--falhas {
+	color: var(--color-interactive-link);
+}

@@ -1306,6 +1306,53 @@ msgstr "Si usted no pidió esta suscripción, cierre esta página: sin la confir
 msgid "Redefinição de senha — IBDMAR"
 msgstr "Restablecimiento de contraseña — IBDMAR"
 
+# Newsletter: envio de notícia aos inscritos e descadastro (2026-10-29).
+msgid "Cancelar inscrição na newsletter"
+msgstr "Cancelar la suscripción al boletín"
+
+msgid "Este link não é válido. Se você ainda recebe a newsletter, use o link do e-mail mais recente ou escreva para %s."
+msgstr "Este enlace no es válido. Si todavía recibe el boletín, use el enlace del correo más reciente o escriba a %s."
+
+msgid "Inscrição cancelada."
+msgstr "Suscripción cancelada."
+
+msgid "%s não vai mais receber a IBDMAR à Proa. Se mudar de ideia, é só se inscrever de novo pelo formulário no rodapé do site."
+msgstr "%s ya no recibirá IBDMAR à Proa. Si cambia de opinión, basta con suscribirse de nuevo en el formulario al pie del sitio."
+
+msgid "Para %s deixar de receber a IBDMAR à Proa, a newsletter do Instituto Brasileiro de Direito do Mar, clique no botão abaixo."
+msgstr "Para que %s deje de recibir IBDMAR à Proa, el boletín del Instituto Brasileño de Derecho del Mar, haga clic en el botón de abajo."
+
+msgid "Cancelar inscrição"
+msgstr "Cancelar suscripción"
+
+# Formato de data do PHP (wp_date) da notícia na newsletter.
+msgid "d/m/Y"
+msgstr "d/m/Y"
+
+msgid "Leia a notícia completa"
+msgstr "Lea la noticia completa"
+
+msgid "Você recebe este e-mail porque se inscreveu na newsletter do IBDMAR."
+msgstr "Usted recibe este correo porque se suscribió al boletín del IBDMAR."
+
+msgid "Inscrição cancelada"
+msgstr "Suscripción cancelada"
+
+msgid "Inscrição cancelada em"
+msgstr "Suscripción cancelada el"
+
+msgid "IP do cancelamento"
+msgstr "IP de la cancelación"
+
+# Newsletter: histórico de consentimento na exportação de dados (2026-10-29, revisão).
+msgid "Pedido de inscrição aguardando confirmação"
+msgstr "Solicitud de suscripción pendiente de confirmación"
+
+msgid "Registro anterior %d"
+msgstr "Registro anterior %d"
+
+msgid "substituído em %s"
+msgstr "reemplazado el %s"
 # Campos do cadastro e da senha com a regra cobrada no próprio campo
 # (2026-10-27): CPF só com os 11 números, senha com a regra visível.
 msgid "O CPF tem 11 números, sem pontos nem traço."

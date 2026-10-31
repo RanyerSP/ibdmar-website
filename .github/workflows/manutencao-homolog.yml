@@ -36,6 +36,7 @@ on:
         options:
           - diagnostico
           - pos-deploy
+          - newsletter-fila
           - traducao-corrigir-datas
           - traducao-enfileirar
           - migracao-links-drupal
@@ -111,7 +112,7 @@ jobs:
           # A repetição é de propósito — o comando remoto sai sempre de uma
           # lista fechada, nunca do que se digitou — mas é fácil esquecer uma.
           case "$COMANDO" in
-            diagnostico|pos-deploy|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base|traducao-registrar-base-campos|traducao-corrigir-termos|videos-importar-miniaturas|privado-mover-pdfs-livros|privado-mover-comprovantes|usuarios-demo|usuarios-demo-remover) ;;
+            diagnostico|pos-deploy|newsletter-fila|traducao-corrigir-datas|traducao-enfileirar|migracao-links-drupal|migracao-importar-no|traducao-rodar-fila|config-fuso-sao-paulo|traducao-registrar-base|traducao-registrar-base-campos|traducao-corrigir-termos|videos-importar-miniaturas|privado-mover-pdfs-livros|privado-mover-comprovantes|usuarios-demo|usuarios-demo-remover) ;;
             *) echo "::error::Comando inválido."; exit 1 ;;
           esac
           case "$EXECUTAR" in

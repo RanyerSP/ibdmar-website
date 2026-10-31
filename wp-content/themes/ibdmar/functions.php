@@ -43,6 +43,9 @@ require IBDMAR_THEME_DIR . '/inc/admin-formularios.php';
 require IBDMAR_THEME_DIR . '/inc/admin-uploads.php';
 require IBDMAR_THEME_DIR . '/inc/comprovante.php';
 require IBDMAR_THEME_DIR . '/inc/admin-noticias.php';
+// (2026-10-29) "Enviar aos inscritos": a notícia por e-mail para a newsletter,
+// em lotes pelo WP-Cron, e os comandos `wp ibdmar newsletter ...`.
+require IBDMAR_THEME_DIR . '/inc/newsletter-envio.php';
 require IBDMAR_THEME_DIR . '/inc/admin-publicacoes.php';
 require IBDMAR_THEME_DIR . '/inc/admin-podcast.php';
 require IBDMAR_THEME_DIR . '/inc/admin-eventos.php';
