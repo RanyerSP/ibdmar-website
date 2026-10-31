@@ -958,19 +958,21 @@ details[open] summary { border-bottom: 1px solid var(--mar-linha); }
 					<thead>
 						<tr><th>Onde</th><th>Proporção</th><th>Mande assim</th></tr>
 					</thead>
+					<!-- TABELA-IMAGENS:INICIO — gerada por docs/manual/gerar-tabela-imagens.php; não editar à mão -->
 					<tbody>
-						<tr><td>Notícia — capa</td><td>4:5 retrato</td><td class="num">1080 × 1350 px</td></tr>
-						<tr><td>Livro — capa</td><td>2:3 retrato</td><td class="num">1000 × 1500 px</td></tr>
-						<tr><td>Podcast — capa</td><td>1:1 quadrado</td><td class="num">1000 × 1000 px</td></tr>
-						<tr><td>Congresso — capa</td><td>3:2 paisagem</td><td class="num">1200 × 800 px</td></tr>
-						<tr><td>Congresso — foto da galeria</td><td>3:2 paisagem</td><td class="num">1200 × 800 px</td></tr>
-						<tr><td>Congresso — logo de parceiro</td><td>livre</td><td class="num">PNG, altura ≥ 180 px</td></tr>
-						<tr><td>Diretoria e Conselho — foto</td><td>3:2 paisagem</td><td class="num">1200 × 800 px</td></tr>
-						<tr><td>Apoio Permanente — logo</td><td>livre</td><td class="num">PNG, altura ≥ 140 px</td></tr>
-						<tr><td>Rede — avatar</td><td>1:1 círculo</td><td class="num">400 × 400 px</td></tr>
-						<tr><td>Memorial — retrato</td><td>1:1 círculo</td><td class="num">800 × 800 px</td></tr>
-						<tr><td>Vídeo — miniatura</td><td>16:9 paisagem</td><td class="num">1280 × 720 px</td></tr>
+						<tr><td>Notícia — capa</td><td>4:5 (retrato)</td><td class="num">1080 × 1350 px</td></tr>
+						<tr><td>Livro — capa</td><td>2:3 (retrato)</td><td class="num">1000 × 1500 px</td></tr>
+						<tr><td>Podcast — capa do episódio</td><td>1:1 (quadrado)</td><td class="num">1000 × 1000 px</td></tr>
+						<tr><td>Congresso — capa</td><td>3:2 (paisagem)</td><td class="num">1200 × 800 px</td></tr>
+						<tr><td>Congresso — foto da galeria</td><td>3:2 (paisagem)</td><td class="num">1200 × 800 px</td></tr>
+						<tr><td>Congresso — logo de parceiro</td><td>livre</td><td class="num">PNG transparente, altura ≥ 180 px</td></tr>
+						<tr><td>Rede — avatar</td><td>1:1 (quadrado)</td><td class="num">400 × 400 px</td></tr>
+						<tr><td>Diretoria — foto</td><td>3:2 (paisagem)</td><td class="num">1200 × 800 px</td></tr>
+						<tr><td>Conselho Fiscal — foto</td><td>3:2 (paisagem)</td><td class="num">1200 × 800 px</td></tr>
+						<tr><td>Apoio Permanente — logo</td><td>livre</td><td class="num">PNG transparente, altura ≥ 140 px</td></tr>
+						<tr><td>Memorial — retrato</td><td>1:1 (quadrado)</td><td class="num">800 × 800 px</td></tr>
 					</tbody>
+					<!-- TABELA-IMAGENS:FIM -->
 				</table>
 			</div>
 
@@ -986,6 +988,11 @@ details[open] summary { border-bottom: 1px solid var(--mar-linha); }
 					<strong>Cada campo do painel mostra a prévia</strong> de como a imagem vai
 					ficar no site, com a proporção certa, antes de você salvar. Se a prévia
 					estiver estranha, a imagem está no formato errado.
+				</p>
+				<p>
+					A tabela acima é montada a partir do próprio painel: são os números que
+					cada campo declara, não uma cópia escrita à mão. Ela não fica para trás
+					quando um campo muda.
 				</p>
 			</div>
 		</section>
@@ -1134,9 +1141,10 @@ details[open] summary { border-bottom: 1px solid var(--mar-linha); }
 				<code>docs/manual/</code>.
 			</p>
 			<p>
-				Os tamanhos de imagem saem do próprio código: cada campo do painel declara
-				a proporção que espera. O guia completo, com o porquê de cada número, está
-				em <code>GUIA-IMAGENS.md</code>.
+				A tabela de imagens é gerada por <code>docs/manual/gerar-tabela-imagens.php</code>,
+				que lê a proporção e o tamanho ideal que cada campo do painel declara —
+				por isso não se edita a tabela à mão. O guia completo, com o porquê de
+				cada número, está em <code>GUIA-IMAGENS.md</code>.
 			</p>
 		</footer>
 	</main>

@@ -146,9 +146,20 @@ idiomas, e o que fazer quando algo dá errado. É uma página só, sem dependên
 externa além das fontes do Google — abre direto no navegador.
 
 O arquivo é a fonte: editar ele e publicar de novo atualiza a versão que a
-equipe acessa, no mesmo endereço. Os tamanhos de imagem que ele traz são um
-resumo do `GUIA-IMAGENS.md`, que explica o porquê de cada número — se um valor
-mudar no código, mude nos dois.
+equipe acessa, no mesmo endereço.
+
+A tabela de tamanhos de imagem, nele e no `GUIA-IMAGENS.md`, **não se escreve
+à mão**: `docs/manual/gerar-tabela-imagens.php` a monta a partir das
+declarações dos campos de upload do painel (as chamadas de
+`template-parts/admin/campo-midia` nos `page-admin-*.php` e os `'preview'` de
+`inc/admin-institucional.php`). Rodar `php docs/manual/gerar-tabela-imagens.php`
+atualiza os dois documentos de uma vez; o passo "Conferir a tabela de imagens"
+do job `lint` recusa um pull request em que eles tenham ficado para trás.
+
+O gerador para com erro, em vez de produzir uma tabela errada, quando um campo
+de imagem novo não foi nomeado na tabela, quando a frase do campo não diz a
+proporção e o tamanho ideal, ou quando esses dois não batem entre si nem com o
+`min_w`/`min_h` declarado.
 
 ## Contas de demonstração (gravação e conferência à mão)
 
