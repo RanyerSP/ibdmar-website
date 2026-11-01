@@ -80,6 +80,14 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 		// ignoradas, e a pessoa cria a senha pelo link do e-mail como todos.
 		if ( ! $nome || ! is_email( $email ) ) {
 			$ibdmar_cadastro_erro = __( 'Preencha nome e e-mail.', 'ibdmar' );
+		} elseif ( '' !== trim( $telefone ) && ! ibdmar_telefone_valido( trim( $telefone ) ) ) {
+			// (2026-11-01) O telefone passava direto: o cadastro gravava o que
+			// viesse, inclusive letras. Passa a valer aqui a mesma regra que a
+			// Minha Área já usa para a correção do próprio telefone
+			// (ibdmar_telefone_valido(), em inc/privacidade.php): 8 a 15 dígitos,
+			// '+' opcional no começo, pontuação usual aceita. O campo continua
+			// opcional — vazio passa.
+			$ibdmar_cadastro_erro = __( 'Telefone inválido. Digite só os números, com DDD — ou, de fora do Brasil, comece com "+" e o código do país.', 'ibdmar' );
 		} elseif ( 'brasileira' === $nacionalidade && $cpf_vazio ) {
 			$ibdmar_cadastro_erro = __( 'Informe o CPF. Ele é obrigatório para brasileiros.', 'ibdmar' );
 		} elseif ( ! $cpf_vazio && ! ibdmar_validar_cpf( $cpf ) ) {
@@ -165,6 +173,16 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 	}
 }
 
+// (2026-11-01) O que a pessoa digitou volta preenchido quando o envio dá
+// erro — antes o formulário voltava em branco e ela redigitava tudo por causa
+// de um dígito do CPF. São valores que já passaram por sanitize_text_field()/
+// sanitize_email() acima e saem por esc_attr() no value do campo. Só chegam
+// aqui os envios que deram erro: o que dá certo redireciona antes.
+$ibdmar_nome_digitado     = isset( $nome ) ? $nome : '';
+$ibdmar_email_digitado    = isset( $email ) ? $email : '';
+$ibdmar_telefone_digitado = isset( $telefone ) ? $telefone : '';
+$ibdmar_cpf_digitado      = isset( $cpf ) ? $cpf : '';
+
 // Nacionalidade marcada no formulário: a que a pessoa escolheu, se o envio
 // voltou com erro; senão, "Brasileira" no site em português e "Outra" nos
 // outros idiomas.
@@ -210,19 +228,28 @@ get_template_part(
 				 * pelo navegador (dado sensível, autocomplete off). O "new-password"
 				 * dos campos de senha foi junto com eles para /nova-senha/
 				 * (2026-10-21).
+				 *
+				 * 2026-11-01: CPF e telefone ganharam máscara
+				 * (data-ibdmar-mascara, ver assets/js/form-mascaras.js). O campo
+				 * passa a aceitar só o que pode ser um CPF ou um telefone e põe a
+				 * pontuação sozinho — dava para digitar
+				 * "156156asfsa561fgasgva" no CPF e só descobrir o erro depois de
+				 * enviar. É conforto de digitação: as conferências que valem
+				 * continuam sendo as do servidor, no topo deste arquivo.
 				 */
 				?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-cadastro-nome" name="nome" autocomplete="name" required autofocus>
+					<input type="text" id="ibdmar-cadastro-nome" name="nome" value="<?php echo esc_attr( $ibdmar_nome_digitado ); ?>" autocomplete="name" required autofocus>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-					<input type="email" id="ibdmar-cadastro-email" name="email" autocomplete="email" placeholder="seu@email.com" required>
+					<input type="email" id="ibdmar-cadastro-email" name="email" value="<?php echo esc_attr( $ibdmar_email_digitado ); ?>" autocomplete="email" placeholder="seu@email.com" required>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
-					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone" autocomplete="tel">
+					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone_digitado ); ?>" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone" aria-describedby="ibdmar-cadastro-telefone-ajuda">
+					<p class="ibdmar-campo-ajuda" id="ibdmar-cadastro-telefone-ajuda"><?php esc_html_e( 'Só números: DDD e telefone. De fora do Brasil, comece com "+" e o código do país.', 'ibdmar' ); ?></p>
 				</div>
 				<fieldset class="ibdmar-cadastro-nacionalidade">
 					<legend><?php esc_html_e( 'Nacionalidade', 'ibdmar' ); ?></legend>
@@ -237,7 +264,8 @@ get_template_part(
 				</fieldset>
 				<div class="ibdmar-footer__field ibdmar-cadastro-cpf-campo" id="ibdmar-cadastro-cpf-campo">
 					<label for="ibdmar-cadastro-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-cadastro-cpf" name="cpf" inputmode="numeric" autocomplete="off">
+					<input type="text" id="ibdmar-cadastro-cpf" name="cpf" value="<?php echo esc_attr( $ibdmar_cpf_digitado ); ?>" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" data-ibdmar-mascara="cpf" aria-describedby="ibdmar-cadastro-cpf-ajuda">
+					<p class="ibdmar-campo-ajuda" id="ibdmar-cadastro-cpf-ajuda"><?php esc_html_e( 'Só os 11 números do CPF — os pontos e o traço aparecem sozinhos.', 'ibdmar' ); ?></p>
 				</div>
 				<?php
 				// No lugar dos campos de senha (2026-10-21): o aviso de que ela é

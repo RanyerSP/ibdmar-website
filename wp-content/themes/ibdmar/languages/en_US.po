@@ -1351,3 +1351,96 @@ msgstr "Previous record %d"
 
 msgid "substituído em %s"
 msgstr "replaced on %s"
+
+#: inc/nav-fallback.php:206
+msgid "Vídeos"
+msgstr "Videos"
+
+#: inc/nav-fallback.php:202
+msgid "Para ler"
+msgstr "To read"
+
+#: inc/nav-fallback.php:205
+msgid "Para ver e ouvir"
+msgstr "To watch and listen"
+
+#: inc/nav-fallback.php:267
+msgid "(site externo)"
+msgstr "(external site)"
+
+#: page-videos.php:72
+msgid ""
+"Palestras, debates e aulas abertas do IBDMAR, publicados no canal do "
+"Instituto no YouTube."
+msgstr ""
+"Lectures, debates and open classes from IBDMAR, published on the "
+"Institute's YouTube channel."
+
+#: page-videos.php:131
+msgid "Assistir no YouTube"
+msgstr "Watch on YouTube"
+
+#: single-evento.php:211
+msgid "Dados do evento"
+msgstr "Event details"
+
+#: single-evento.php:216
+msgid "Quando"
+msgstr "When"
+
+#: single-evento.php:229
+msgid "Inscrições e programação"
+msgstr "Registration and programme"
+
+#: single-evento.php:129
+msgid "%1$s a %2$s"
+msgstr "%1$s to %2$s"
+
+#: single-evento.php:117
+msgctxt "formato de data de evento"
+msgid "j \\d\\e F \\d\\e Y"
+msgstr "F j, Y"
+
+#: single-evento.php:119
+msgctxt "formato de data de evento (só o dia)"
+msgid "j"
+msgstr "F j"
+
+#: single-evento.php:121
+msgctxt "formato de data de evento (dia e mês)"
+msgid "j \\d\\e F"
+msgstr "F j"
+
+#: single-evento.php:321
+msgid ""
+"As informações deste congresso ainda estão sendo preparadas. Em breve "
+"esta página traz a programação, as fotos e os documentos do evento."
+msgstr ""
+"This conference's details are still being prepared. The programme, the "
+"photos and the event's documents will be on this page soon."
+
+#: single-evento.php:325
+msgid "Preencher os dados deste evento no painel"
+msgstr "Fill in this event's details in the admin panel"
+
+#: page-cadastro.php:83
+msgid ""
+"Telefone inválido. Digite só os números, com DDD — ou, de fora do "
+"Brasil, comece com \"+\" e o código do país."
+msgstr ""
+"Invalid phone number. Type digits only, with the area code — or, outside "
+"Brazil, start with \"+\" and the country code."
+
+#: page-cadastro.php:239, page-minha-area.php:130
+msgid ""
+"Só números: DDD e telefone. De fora do Brasil, comece com \"+\" e o código "
+"do país."
+msgstr ""
+"Digits only: area code and number. Outside Brazil, start with \"+\" and "
+"the country code."
+
+#: page-cadastro.php:252
+msgid "Só os 11 números do CPF — os pontos e o traço aparecem sozinhos."
+msgstr ""
+"Just the 11 digits of the CPF — the dots and the dash appear on their "
+"own."

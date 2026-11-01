@@ -197,3 +197,76 @@
 		justify-content: flex-start;
 	}
 }
+
+/* =========================================================================
+   Página de um congresso: dados, texto e estado vazio — 2026-11-01
+   =========================================================================
+   Ver o topo de single-evento.php: até aqui a página só tinha as 3 seções
+   condicionais do Figma, e um congresso sem fotos/documentos/colaborações
+   saía em branco. */
+
+/* Faixa logo abaixo do hero, com local, período e o botão de inscrição.
+   Fundo sutil (--color-background-subtle, via .ibdmar-page-section--subtle)
+   para separar do texto sem virar outra "seção" com título. */
+.ibdmar-evento-dados {
+	/* Mais baixa que uma seção comum: é uma faixa de dados, não conteúdo. */
+	padding-block: var(--sp-24);
+}
+
+.ibdmar-evento-dados__grid {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--sp-16) var(--sp-48);
+}
+
+.ibdmar-evento-dados__item {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-4);
+	min-width: 0;
+}
+
+/* O botão empurrado para a direita quando sobra espaço; no celular ele cai
+   para a linha de baixo e ocupa a largura toda (ver a media query). */
+.ibdmar-evento-dados__item--acao {
+	margin-left: auto;
+}
+
+.ibdmar-evento-dados__rotulo {
+	font: var(--text-caption);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-evento-dados__valor {
+	font: var(--text-body-emphasis);
+	color: var(--color-text-heading);
+}
+
+/* Texto completo do evento: mesma largura de leitura das outras telas de
+   artigo, não a largura cheia do container. */
+.ibdmar-evento-texto {
+	max-width: 780px;
+}
+
+.ibdmar-evento-vazio {
+	margin: 0 auto;
+	max-width: 640px;
+	text-align: center;
+	color: var(--color-text-tertiary);
+}
+
+@media (max-width: 767px) {
+	.ibdmar-evento-dados__item--acao {
+		margin-left: 0;
+		width: 100%;
+	}
+
+	.ibdmar-evento-dados__item--acao .ibdmar-btn {
+		width: 100%;
+		justify-content: center;
+	}
+}

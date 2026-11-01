@@ -77,7 +77,21 @@ $ibdmar_secao_atual = isset( $ibdmar_admin_nav[ $ibdmar_active ] )
 	 * esconde enquanto o menu está fechado.
 	 */
 	?>
-	<a class="ibdmar-admin__nav-item ibdmar-admin__nav-item--exit" href="<?php echo esc_url( wp_logout_url( home_url( '/administrativo/' ) ) ); ?>"><?php esc_html_e( 'Sair', 'ibdmar' ); ?></a>
+	<?php
+	/*
+	 * (2026-11-01, pedido do Ranyer) Depois de sair, a pessoa vai para a
+	 * Home do site, não mais para /administrativo/. Ali ela caía direto na
+	 * tela de login do painel ("Acessar o painel", page-admin-login.php):
+	 * quem acabou de sair quase nunca quer entrar de novo, e a tela parecia
+	 * um cadastro antigo reaparecendo do nada. A Home é a mesma saída que o
+	 * "Sair" do site público já usa (header.php e page-minha-area.php).
+	 *
+	 * pll_home_url(): Home do idioma em que a pessoa estava, quando o
+	 * Polylang está ativo; sem ele, a Home normal.
+	 */
+	$ibdmar_admin_saida = function_exists( 'pll_home_url' ) ? pll_home_url() : home_url( '/' );
+	?>
+	<a class="ibdmar-admin__nav-item ibdmar-admin__nav-item--exit" href="<?php echo esc_url( wp_logout_url( $ibdmar_admin_saida ) ); ?>"><?php esc_html_e( 'Sair', 'ibdmar' ); ?></a>
 	<script>
 	/*
 	 * Recolhe o menu no celular. Fica aqui, logo depois do <details>, e não no

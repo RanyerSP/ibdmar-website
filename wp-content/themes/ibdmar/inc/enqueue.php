@@ -101,6 +101,19 @@ function ibdmar_enqueue_assets() {
 			);
 		}
 
+		// (2026-11-01) Máscaras de CPF e telefone no formulário de Associado —
+		// o único do painel com esses dois campos. Ver
+		// assets/js/form-mascaras.js.
+		if ( is_page_template( 'page-admin-associado-form.php' ) ) {
+			wp_enqueue_script(
+				'ibdmar-form-mascaras',
+				get_template_directory_uri() . '/assets/js/form-mascaras.js',
+				array(),
+				ibdmar_asset_version( '/assets/js/form-mascaras.js' ),
+				true
+			);
+		}
+
 		if ( $ibdmar_admin_guard_formulario ) {
 			wp_enqueue_script(
 				'ibdmar-admin-upload-preview',
@@ -158,13 +171,15 @@ function ibdmar_enqueue_assets() {
 	$ibdmar_single_generico = is_single() && ! is_singular( array( 'noticia', 'evento', 'memorial', 'publicacao' ) );
 	$ibdmar_lista_generica  = ! is_singular() && ! is_front_page() && ! is_404() && ! is_post_type_archive( 'evento' );
 
-	if ( is_front_page() || is_page_template( 'page-noticias.php' ) || is_singular( 'noticia' ) || $ibdmar_single_generico ) {
+	if ( is_front_page() || is_page_template( array( 'page-noticias.php', 'page-videos.php' ) ) || is_singular( 'noticia' ) || $ibdmar_single_generico ) {
 		// home.css também define o card de notícia (.ibdmar-card-noticia*),
-		// reaproveitado na listagem de Notícias e nas "relacionadas" do artigo.
+		// reaproveitado na listagem de Notícias e nas "relacionadas" do artigo,
+		// e o card de vídeo (.ibdmar-video-card*), reaproveitado pela tela de
+		// Vídeos (page-videos.php, 2026-11-01).
 		$css_files['ibdmar-home'] = '/assets/css/home.css';
 	}
 
-	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-parceiros.php', 'page-noticias.php', 'page-rede.php', 'page-associados.php', 'page-livros.php', 'page-podcast.php', 'page-login.php', 'page-legal.php', 'page-cadastro.php', 'page-minha-area.php', 'page-esqueci-senha.php', 'page-nova-senha.php' );
+	$ibdmar_subpage_templates = array( 'page-instituto.php', 'page-estatuto.php', 'page-parceiros.php', 'page-noticias.php', 'page-rede.php', 'page-associados.php', 'page-livros.php', 'page-podcast.php', 'page-videos.php', 'page-login.php', 'page-legal.php', 'page-cadastro.php', 'page-minha-area.php', 'page-esqueci-senha.php', 'page-nova-senha.php' );
 	// 2026-10-21: is_404() — 404.php usa o mesmo hero/seção das subpáginas.
 	if ( is_page_template( $ibdmar_subpage_templates ) || is_post_type_archive( 'evento' ) || is_singular( array( 'evento', 'memorial' ) ) || is_404() || $ibdmar_lista_generica ) {
 		// subpage-hero.php (breadcrumb + título sobre foto) é usado pelas
@@ -177,7 +192,7 @@ function ibdmar_enqueue_assets() {
 		$css_files['ibdmar-noticias'] = '/assets/css/noticias.css';
 	}
 
-	if ( is_page_template( array( 'page-livros.php', 'page-podcast.php' ) ) || is_singular( 'publicacao' ) ) {
+	if ( is_page_template( array( 'page-livros.php', 'page-podcast.php', 'page-videos.php' ) ) || is_singular( 'publicacao' ) ) {
 		$css_files['ibdmar-publicacoes'] = '/assets/css/publicacoes.css';
 	}
 
@@ -237,6 +252,18 @@ function ibdmar_enqueue_assets() {
 		ibdmar_asset_version( '/assets/js/mapa.js' ),
 		true
 	);
+
+	// (2026-11-01) Máscaras de CPF e telefone — só nas duas telas que têm
+	// esses campos. Ver assets/js/form-mascaras.js.
+	if ( is_page_template( array( 'page-cadastro.php', 'page-minha-area.php' ) ) ) {
+		wp_enqueue_script(
+			'ibdmar-form-mascaras',
+			get_template_directory_uri() . '/assets/js/form-mascaras.js',
+			array(),
+			ibdmar_asset_version( '/assets/js/form-mascaras.js' ),
+			true
+		);
+	}
 
 	// Newsletter — envia pro endpoint real do backend (POST /ibdmar/v1/newsletter,
 	// mu-plugin do Marcelo). Ver ibdmar-project memory.

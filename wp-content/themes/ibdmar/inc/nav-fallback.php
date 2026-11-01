@@ -187,15 +187,31 @@ function ibdmar_nav_fallback_items() {
 		array(
 			'label'    => __( 'Publicações', 'ibdmar' ),
 			'url'      => ibdmar_nav_translated_url( 'livros', '/livros/' ),
-			// Livros/Podcast agora vêm do CPT real 'publicacao' (backend do
-			// Marcelo), filtrado por tipo_publicacao — ver
-			// page-livros.php/page-podcast.php. "Revista LACJLOS" (3º item do
-			// dropdown no Figma) é link externo pro site da Dom Helder — URL
-			// real confirmada por Ranyer 2026-08-22, nunca vai ter página própria.
+			// Livros/Podcast vêm do CPT real 'publicacao' (backend do Marcelo),
+			// filtrado por tipo_publicacao — ver page-livros.php/page-podcast.php;
+			// Vídeos vem do CPT 'video' (page-videos.php). "Revista LACJLOS" é
+			// link externo pro site da Dom Helder — URL real confirmada por
+			// Ranyer 2026-08-22, nunca vai ter página própria.
+			//
+			// (2026-11-01, pedido do Ranyer) O submenu era uma lista corrida de
+			// 3 itens, onde "Revista LACJLOS" — que leva para fora do site —
+			// ficava indistinguível das páginas internas. Agora os itens são
+			// separados em dois grupos com cabeçalho ("Para ler" / "Para ver e
+			// ouvir"), nessa ordem, e o link externo fica no fim do grupo a que
+			// pertence, já marcado por 'external' (abre em nova aba). O grupo é
+			// só um rótulo: cada item continua sendo um link normal.
 			'children' => array(
+				array( 'grupo' => __( 'Para ler', 'ibdmar' ) ),
 				array( 'label' => __( 'Livros', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'livros', '/livros/' ) ),
-				array( 'label' => __( 'Podcast Ao Mar!', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'podcast', '/podcast/' ) ),
 				array( 'label' => __( 'Revista LACJLOS', 'ibdmar' ), 'url' => IBDMAR_LACJLOS_URL, 'external' => true ),
+				array( 'grupo' => __( 'Para ver e ouvir', 'ibdmar' ) ),
+				array( 'label' => __( 'Podcast Ao Mar!', 'ibdmar' ), 'url' => ibdmar_nav_translated_url( 'podcast', '/podcast/' ) ),
+				// "Vídeos" só aparece depois que a Página com o template
+				// page-videos.php existir e estiver publicada
+				// (ibdmar_cpt_url_destino() devolve '' até lá). Sem essa
+				// conferência, um deploy do tema antes de criar a Página
+				// poria no menu um item que leva a 404.
+				array( 'label' => __( 'Vídeos', 'ibdmar' ), 'url' => ibdmar_cpt_url_destino( 'videos' ) ),
 			),
 		),
 		array(
@@ -235,8 +251,62 @@ function ibdmar_nav_fallback_items() {
 	);
 }
 
+/**
+ * Limpa um submenu antes de desenhar (2026-11-01):
+ *  - tira o item cuja URL ficou vazia (página de destino ainda não criada ou
+ *    não publicada — ver ibdmar_cpt_url_destino() em inc/post-types.php);
+ *  - tira o cabeçalho de grupo que ficou sem nenhum item embaixo dele, e
+ *    também o único cabeçalho que sobraria num submenu de um grupo só.
+ *
+ * @param array $children Itens do submenu.
+ * @return array
+ */
+function ibdmar_nav_fallback_limpar_submenu( $children ) {
+	$ibdmar_com_url = array();
+	foreach ( $children as $ibdmar_child ) {
+		if ( ! empty( $ibdmar_child['grupo'] ) || ( isset( $ibdmar_child['url'] ) && '' !== $ibdmar_child['url'] ) ) {
+			$ibdmar_com_url[] = $ibdmar_child;
+		}
+	}
+
+	$ibdmar_limpo = array();
+	$ibdmar_total = count( $ibdmar_com_url );
+	for ( $i = 0; $i < $ibdmar_total; $i++ ) {
+		if ( empty( $ibdmar_com_url[ $i ]['grupo'] ) ) {
+			$ibdmar_limpo[] = $ibdmar_com_url[ $i ];
+			continue;
+		}
+		// Cabeçalho: só entra se o próximo item for um link, não outro
+		// cabeçalho nem o fim da lista.
+		if ( isset( $ibdmar_com_url[ $i + 1 ] ) && empty( $ibdmar_com_url[ $i + 1 ]['grupo'] ) ) {
+			$ibdmar_limpo[] = $ibdmar_com_url[ $i ];
+		}
+	}
+
+	// Um cabeçalho sozinho não separa nada de nada: sai.
+	$ibdmar_cabecalhos = 0;
+	foreach ( $ibdmar_limpo as $ibdmar_item ) {
+		$ibdmar_cabecalhos += empty( $ibdmar_item['grupo'] ) ? 0 : 1;
+	}
+	if ( 1 === $ibdmar_cabecalhos ) {
+		$ibdmar_limpo = array_values(
+			array_filter(
+				$ibdmar_limpo,
+				function ( $item ) {
+					return empty( $item['grupo'] );
+				}
+			)
+		);
+	}
+
+	return $ibdmar_limpo;
+}
+
 function ibdmar_nav_fallback_render_items( $items ) {
 	foreach ( $items as $item ) {
+		if ( ! empty( $item['children'] ) ) {
+			$item['children'] = ibdmar_nav_fallback_limpar_submenu( $item['children'] );
+		}
 		$has_children = ! empty( $item['children'] );
 		$li_classes   = 'ibdmar-nav__item' . ( $has_children ? ' ibdmar-nav__item--has-children' : '' );
 		$link_atts    = $has_children ? ' aria-haspopup="true" aria-expanded="false"' : '';
@@ -252,11 +322,24 @@ function ibdmar_nav_fallback_render_items( $items ) {
 		if ( $has_children ) {
 			echo '<ul class="ibdmar-nav__submenu">';
 			foreach ( $item['children'] as $child ) {
+				// Cabeçalho de grupo (2026-11-01): entrada sem 'url', só com
+				// 'grupo'. Sai como um <li> de texto, não como link — é um
+				// rótulo, e virar link levaria a lugar nenhum.
+				if ( ! empty( $child['grupo'] ) ) {
+					echo '<li class="ibdmar-nav__subgroup">' . esc_html( $child['grupo'] ) . '</li>';
+					continue;
+				}
 				$child_external = ! empty( $child['external'] );
 				$child_atts     = $child_external ? ' target="_blank" rel="noopener"' : '';
 				echo '<li class="ibdmar-nav__item ibdmar-nav__subitem">';
 				echo '<a href="' . esc_url( $child['url'] ) . '" class="ibdmar-nav__sublink"' . $child_atts . '>';
 				echo '<span class="ibdmar-nav__label">' . esc_html( $child['label'] ) . '</span>';
+				// Marca de link que sai do site, para quem só vê o menu (o
+				// target="_blank" acima não aparece em lugar nenhum). O título
+				// vai no <span> para o leitor de tela anunciar junto.
+				if ( $child_external ) {
+					echo '<span class="ibdmar-nav__externo">' . esc_html__( '(site externo)', 'ibdmar' ) . '</span>';
+				}
 				echo '</a>';
 				echo '</li>';
 			}

@@ -626,6 +626,16 @@
 	font-family: inherit;
 }
 
+/* Explicação curta abaixo de um campo (2026-11-01): como digitar o CPF e o
+   telefone, nas telas de Cadastro e Minha Área. Ligada ao <input> por
+   aria-describedby, então o leitor de tela a lê junto com o rótulo. Cinza e
+   pequena de propósito: é ajuda, não mensagem de erro. */
+.ibdmar-campo-ajuda {
+	margin: var(--sp-8) 0 0;
+	color: var(--color-text-tertiary);
+	font: var(--text-caption);
+}
+
 .ibdmar-login-card__password-wrap {
 	position: relative;
 }

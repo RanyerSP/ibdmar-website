@@ -50,9 +50,11 @@ $ibdmar_videos_query = new WP_Query(
 	)
 );
 $ibdmar_videos_total = (int) $ibdmar_videos_query->found_posts;
-// id="videos" (2026-10-21): destino do 301 das páginas individuais e do
-// arquivo do CPT 'video', que não têm template próprio (ver
-// ibdmar_cpt_destinos() em inc/post-types.php).
+// id="videos" (2026-10-21): era o destino do 301 das páginas individuais e do
+// arquivo do CPT 'video'. Desde 2026-11-01 esse 301 vai para a tela /videos/
+// (page-videos.php), e esta âncora só é usada como reserva, enquanto a Página
+// do WordPress com aquele template não existe — ver ibdmar_videos_url() em
+// inc/post-types.php. O id fica: links antigos para /#videos continuam valendo.
 ?>
 <section class="ibdmar-section-videos" id="videos" aria-labelledby="ibdmar-home-videos">
 	<div class="ibdmar-container">

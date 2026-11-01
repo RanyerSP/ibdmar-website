@@ -111,8 +111,9 @@
 	position: relative;
 	flex-shrink: 0;
 	display: flex;
-	/* Play no canto inferior direito (era no centro): com a capa inteira à
-	   mostra, o centro é onde ficam o rosto e o nome do convidado. */
+	/* O play que ficava no canto inferior direito saiu em 2026-11-01 (ver o
+	   topo de page-podcast.php). O alinhamento fica como está: não há mais
+	   nada a posicionar dentro da caixa, só a capa (em position:absolute). */
 	align-items: flex-end;
 	justify-content: flex-end;
 	padding: var(--sp-8);
@@ -123,25 +124,11 @@
 	overflow: hidden;
 }
 
-/* Moldura de imagem inteira (inc/moldura.php) atrás do botão de play.
+/* Moldura de imagem inteira (inc/moldura.php) com a capa do episódio.
    'thumbnail' (150x150, cortado) deu lugar a um tamanho sem corte. */
 .ibdmar-episode-row__moldura {
 	position: absolute;
 	inset: 0;
-}
-
-.ibdmar-episode-row__play {
-	position: relative;
-	z-index: 1;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 40px;
-	height: 40px;
-	border-radius: 50%;
-	background: var(--color-surface-primary);
-	color: var(--color-secondary);
-	box-shadow: 0 2px 8px rgba(16, 40, 61, 0.28);
 }
 
 .ibdmar-episode-row__ep {
@@ -198,5 +185,87 @@
 		width: min(100%, 220px);
 		height: auto;
 		aspect-ratio: 1 / 1;
+	}
+}
+
+/* =========================================================================
+   Vídeos (page-videos.php) — 2026-11-01
+   =========================================================================
+   Painel escuro com a grade de vídeos do canal. Os cards reaproveitam as
+   classes .ibdmar-video-card* já existentes (assets/css/home.css, enfileirado
+   junto por inc/enqueue.php): mesma miniatura 16:9, mesmo play, mesmo texto
+   claro — por isso o painel precisa do mesmo fundo escuro da seção de Vídeos
+   da Home, senão o texto branco do card ficaria sobre branco.
+
+   O que NÃO é reaproveitado é a própria .ibdmar-section-videos: ela tem
+   display:none abaixo de 768px (a Home mobile não mostra Vídeos, decisão do
+   Figma), e esta tela existe justamente para ver os vídeos no celular. Daí o
+   prefixo próprio .ibdmar-videos-panel*. */
+
+.ibdmar-videos-panel {
+	margin-top: var(--sp-32);
+	padding: var(--sp-32) var(--sp-24);
+	border-radius: 12px;
+	background: var(--color-text-secondary);
+}
+
+.ibdmar-videos-panel__channel {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-24);
+	margin-bottom: var(--sp-32);
+}
+
+.ibdmar-videos-panel__channel-info {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-16);
+}
+
+.ibdmar-videos-panel__channel-info img {
+	border-radius: 50%;
+}
+
+.ibdmar-videos-panel__channel-name {
+	margin: 0;
+	font: var(--text-h5);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-videos-panel__channel-meta {
+	margin: 0;
+	font: var(--text-caption);
+	color: rgba(255, 255, 255, 0.8);
+}
+
+/* auto-fill + minmax: 4 colunas no desktop largo, 2 no tablet e 1 no celular,
+   sem media query — diferente do carrossel da Home, que aqui não serve (a
+   tela é o acervo inteiro, não uma amostra de 4). */
+.ibdmar-videos-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: var(--sp-24) var(--sp-16);
+}
+
+.ibdmar-videos-panel__empty {
+	margin: 0;
+	color: var(--color-text-inverse);
+}
+
+/* Mesmo motivo do home.css: o anel de foco padrão (#3d8a8a) quase some no
+   fundo escuro do painel; aqui ele vira branco. */
+.ibdmar-videos-panel :focus-visible {
+	outline-color: var(--color-text-inverse);
+}
+
+@media (max-width: 767px) {
+	.ibdmar-videos-panel {
+		padding: var(--sp-24) var(--sp-16);
+	}
+
+	.ibdmar-videos-grid {
+		grid-template-columns: minmax(0, 1fr);
 	}
 }

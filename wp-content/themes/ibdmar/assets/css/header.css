@@ -344,6 +344,32 @@
 	color: var(--color-text-secondary);
 }
 
+/* Cabeçalho de grupo dentro de um submenu (2026-11-01) — hoje só em
+   "Publicações" ("Para ler" / "Para ver e ouvir"), ver inc/nav-fallback.php.
+   É um <li> de texto, não um link: nada de hover nem de cursor de mão.
+   Maiúsculas pequenas o afastam dos itens sem puxar atenção para si. */
+.ibdmar-nav__subgroup {
+	padding: var(--sp-12) 0 var(--sp-4);
+	font: var(--text-caption);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--color-text-tertiary);
+}
+
+/* O primeiro cabeçalho não precisa do respiro de cima: já há o espaço do
+   próprio submenu acima dele. */
+.ibdmar-nav__subgroup:first-child {
+	padding-top: 0;
+}
+
+/* "(site externo)" ao lado do link que sai do site (Revista LACJLOS). */
+.ibdmar-nav__externo {
+	flex-shrink: 0;
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+}
+
 .ibdmar-nav__link:hover,
 .ibdmar-nav__sublink:hover {
 	color: var(--color-brand-primary-hover);

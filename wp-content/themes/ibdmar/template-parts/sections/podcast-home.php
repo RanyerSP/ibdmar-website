@@ -21,6 +21,12 @@
  * 2026-09-02) quando cadastrado; senão cai no link fixo do show
  * (IBDMAR_SPOTIFY_PODCAST_URL).
  *
+ * (2026-11-01, pedido do Ranyer) O botão de "play" sobre a capa saiu: ele
+ * prometia tocar o episódio ali mesmo, o que o card nunca fez — o clique
+ * sempre levou ao Spotify. Com ele fora, a única ação do card é a que de
+ * fato acontece: abrir o episódio no Spotify. O ícone de play do carrossel
+ * de Vídeos (videos-home.php) continua, porque lá ele é do YouTube.
+ *
  * assets/images/podcast-ao-mar-cover.jpg: capa oficial real do programa,
  * baixada do endpoint público open.spotify.com/oembed (sem chave de API,
  * `thumbnail_url` da resposta) e comitada como asset estático. Usada só
@@ -133,7 +139,6 @@ $ibdmar_episodios = new WP_Query(
 								echo ibdmar_moldura_url( $ibdmar_podcast_cover, array( 'class' => 'ibdmar-podcast-card__thumb-img', 'width' => 300, 'height' => 300 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 								?>
 							<?php endif; ?>
-							<span class="ibdmar-podcast-card__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</span>
 						<span class="ibdmar-podcast-card__info">
 							<?php if ( $ibdmar_numero_ep || $ibdmar_duracao ) : ?>

@@ -13,6 +13,11 @@
  * 2026-09-02) quando cadastrado, senão cai no link fixo do show
  * (IBDMAR_SPOTIFY_PODCAST_URL, em functions.php). Ver ibdmar-project
  * memory (2026-08-22 e 2026-09-02).
+ *
+ * (2026-11-01, pedido do Ranyer) O "play" sobre a capa saiu, aqui e na Home
+ * (template-parts/sections/podcast-home.php): nada nesta tela toca o
+ * episódio, quem toca é o Spotify. As ações do episódio ficam só nos botões
+ * "Spotify" e "YouTube" abaixo do título.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -92,7 +97,6 @@ get_template_part(
 							<?php if ( has_post_thumbnail() ) : ?>
 								<?php echo ibdmar_moldura( get_post_thumbnail_id(), array( 'class' => 'ibdmar-episode-row__moldura', 'sizes' => '(min-width: 768px) 150px, 220px', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php endif; ?>
-							<span class="ibdmar-episode-row__play"><?php echo ibdmar_icon( 'play', array( 'size' => 20 ) ); ?></span>
 						</a>
 						<div class="ibdmar-episode-row__body">
 							<?php if ( $ibdmar_numero_ep ) : ?>

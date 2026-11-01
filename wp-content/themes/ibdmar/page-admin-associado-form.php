@@ -75,6 +75,8 @@ get_header( 'blank' );
 			?>
 			<?php if ( isset( $_GET['ibdmar_erro'] ) && 'cpf' === $_GET['ibdmar_erro'] ) : ?>
 				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'CPF inválido. Confira os números digitados ou deixe o campo em branco.', 'ibdmar' ); ?></div>
+			<?php elseif ( isset( $_GET['ibdmar_erro'] ) && 'telefone' === $_GET['ibdmar_erro'] ) : ?>
+				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Telefone inválido. Digite só os números, com DDD — ou, para número de fora do Brasil, comece com "+" e o código do país. Deixe em branco se não houver.', 'ibdmar' ); ?></div>
 			<?php elseif ( isset( $_GET['ibdmar_erro'] ) ) : ?>
 				<div class="ibdmar-admin__notice ibdmar-admin__notice--error"><?php esc_html_e( 'Não foi possível salvar. Confira o nome e tente novamente.', 'ibdmar' ); ?></div>
 			<?php endif; ?>
@@ -104,7 +106,7 @@ get_header( 'blank' );
 
 					<div class="ibdmar-admin__field">
 						<label for="ibdmar-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
-						<input type="text" id="ibdmar-cpf" name="cpf" value="<?php echo esc_attr( ibdmar_formatar_cpf( $ibdmar_cpf ) ); ?>" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
+						<input type="text" id="ibdmar-cpf" name="cpf" value="<?php echo esc_attr( ibdmar_formatar_cpf( $ibdmar_cpf ) ); ?>" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" data-ibdmar-mascara="cpf">
 					</div>
 
 					<div class="ibdmar-admin__field">
@@ -118,7 +120,7 @@ get_header( 'blank' );
 
 					<div class="ibdmar-admin__field">
 						<label for="ibdmar-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
-						<input type="text" id="ibdmar-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone ); ?>">
+						<input type="tel" id="ibdmar-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone ); ?>" inputmode="tel" maxlength="16" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone">
 					</div>
 
 					<div class="ibdmar-admin__field">
