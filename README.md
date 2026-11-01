@@ -155,6 +155,13 @@ que dizer e o erro que a pessoa provavelmente vai cometer em cada um. Não
 confundir com o `ROTEIRO-GRAVACAO.md`, na raiz, que é a demonstração do site
 inteiro para quem contratou.
 
+`docs/manual/conteudo-de-teste.md` traz o texto de cada cadastro usado nesses
+vídeos, pronto para colar. Os assuntos são reais e públicos, mas nada é
+atribuído ao IBDMar e todo nome de pessoa começa com "Demo", como as contas de
+demonstração — conteúdo que parecesse publicação real do Instituto poderia ser
+levado a sério por quem topasse com ele no homolog. Traz também o checklist de
+limpeza do que a gravação cria.
+
 A tabela de tamanhos de imagem, nele e no `GUIA-IMAGENS.md`, **não se escreve
 à mão**: `docs/manual/gerar-tabela-imagens.php` a monta a partir das
 declarações dos campos de upload do painel (as chamadas de

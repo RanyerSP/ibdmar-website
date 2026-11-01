@@ -54,9 +54,12 @@ Separe numa pasta, antes de ligar a gravação:
 - 1 imagem quadrada (capa de podcast)
 - 1 logo em PNG com fundo transparente
 - 2 PDFs (um "documento do evento", um "portaria")
-- 1 texto de notícia pronto, para colar em vez de digitar
+- O texto de cada cadastro, pronto para colar: está em
+  [`conteudo-de-teste.md`](conteudo-de-teste.md), na ordem dos vídeos. Abra
+  numa segunda tela.
 
-Procurar arquivo no meio da gravação é o que mais gera take perdido.
+Procurar arquivo — ou pensar no que escrever — no meio da gravação é o que
+mais gera take perdido.
 
 ### Ajustes
 
