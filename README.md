@@ -63,6 +63,35 @@ Cada tela segue o mesmo padrão: template de listagem + template de formulário
 navegação. O roteamento exige uma Página real do WordPress apontando para o
 template — o template sozinho não cria a URL.
 
+### Listas: uma linha por publicação, não uma por idioma
+
+No Polylang cada idioma é um post separado, e as listas do painel pedem todos
+os idiomas de propósito (`'lang' => ''`), para a equipe ver o que existe em
+cada um. Até 2026-11-01 isso fazia a mesma notícia aparecer quatro vezes
+seguidas, com o título já traduzido e sem nada dizendo que as quatro linhas
+eram a mesma publicação.
+
+Desde então (`inc/admin-traducoes.php`) cada linha é um **grupo de tradução**:
+a versão em português representa a publicação e a coluna **Traduções** traz um
+selo por idioma — o que existe vira link direto para o formulário daquela
+versão, o que falta fica apagado. Vale em Notícias, Publicações, Podcast,
+Eventos, Rede Internacional e Institucional.
+
+- O seletor na barra de filtros troca a visão: **Uma linha por publicação**
+  (padrão), **Só o que falta traduzir** ou **Só em \<idioma\>** (volta a uma
+  linha por post, como era).
+- **Traduzir agora** (a mesma ação do wp-admin) passou a aparecer em todas as
+  listas, só na versão em português e só enquanto faltar algum idioma.
+- **Excluir** move a publicação e as traduções dela para a lixeira, e o aviso
+  de confirmação diz quantas vão junto. Antes levava só o post daquela linha —
+  com uma linha por idioma dava para apagar as quatro à mão; com uma linha por
+  publicação, as traduções ficariam publicadas e sem nenhuma linha no painel
+  para encontrá-las. É lixeira: dá para recuperar versão por versão no
+  wp-admin.
+- Institucional ganhou o `'lang' => ''` junto: antes a tela mostrava só os
+  registros em português, e as traduções não tinham como ser abertas dali.
+- Sem o Polylang ativo nada disso aparece e as listas ficam como eram.
+
 ACF usado é o plano gratuito (sem repeater fields); listas repetíveis (fotos
 de galeria, documentos, colaborações) são resolvidas com CPTs companheiros ou
 anexos nativos do WordPress (`post_parent`), não com repeaters.

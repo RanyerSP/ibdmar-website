@@ -45,6 +45,14 @@ if ( $ibdmar_search ) {
 
 $ibdmar_episodios = get_posts( $ibdmar_query_args );
 
+// (2026-11-01) Uma linha por episódio, não uma por idioma: a consulta traz os
+// 4 idiomas ('lang' => '' acima) e as traduções apareciam como linhas
+// repetidas. Ver inc/admin-traducoes.php.
+$ibdmar_filtro_idioma = ibdmar_admin_filtro_idioma();
+$ibdmar_linhas        = ibdmar_admin_linhas_por_traducao( $ibdmar_episodios, $ibdmar_filtro_idioma );
+$ibdmar_form_url      = home_url( '/administrativo/podcast/formulario/' );
+$ibdmar_com_idioma    = count( ibdmar_admin_idiomas() ) > 1;
+
 get_header( 'blank' );
 ?>
 <div class="ibdmar-admin">
@@ -73,11 +81,14 @@ get_header( 'blank' );
 
 		<form class="ibdmar-admin__toolbar" method="get" action="<?php echo esc_url( home_url( '/administrativo/podcast/' ) ); ?>">
 			<input type="search" name="busca" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar episódio…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
+			<?php ibdmar_admin_campo_filtro_idioma( $ibdmar_filtro_idioma ); ?>
 			<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--ghost"><?php esc_html_e( 'Filtrar', 'ibdmar' ); ?></button>
 			<a class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__toolbar-cta" href="<?php echo esc_url( home_url( '/administrativo/podcast/formulario/' ) ); ?>"><?php esc_html_e( '+ Novo Episódio', 'ibdmar' ); ?></a>
 		</form>
 
-		<?php if ( $ibdmar_episodios ) : ?>
+		<?php ibdmar_admin_resumo_traducoes( $ibdmar_linhas, $ibdmar_filtro_idioma ); ?>
+
+		<?php if ( $ibdmar_linhas ) : ?>
 			<div class="ibdmar-admin__table-wrap">
 				<table class="ibdmar-admin__table" role="table">
 					<thead role="rowgroup">
@@ -88,13 +99,17 @@ get_header( 'blank' );
 							<th role="columnheader"><?php esc_html_e( 'Duração', 'ibdmar' ); ?></th>
 							<th role="columnheader"><?php esc_html_e( 'YouTube', 'ibdmar' ); ?></th>
 							<th role="columnheader"><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
+							<?php if ( $ibdmar_com_idioma ) : ?>
+								<th role="columnheader"><?php esc_html_e( 'Traduções', 'ibdmar' ); ?></th>
+							<?php endif; ?>
 							<th role="columnheader"><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
 							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
 					<tbody role="rowgroup">
-						<?php foreach ( $ibdmar_episodios as $ibdmar_ep ) : ?>
+						<?php foreach ( $ibdmar_linhas as $ibdmar_linha ) : ?>
 							<?php
+							$ibdmar_ep           = $ibdmar_linha['post'];
 							$ibdmar_numero_ep    = get_field( 'numero_episodio', $ibdmar_ep->ID );
 							$ibdmar_duracao_val  = get_field( 'duracao', $ibdmar_ep->ID );
 							$ibdmar_youtube_val  = get_field( 'link_youtube', $ibdmar_ep->ID );
@@ -117,10 +132,19 @@ get_header( 'blank' );
 										<?php echo 'publish' === $ibdmar_ep->post_status ? esc_html__( 'Publicado', 'ibdmar' ) : esc_html__( 'Rascunho', 'ibdmar' ); ?>
 									</span>
 								</td>
+								<?php if ( $ibdmar_com_idioma ) : ?>
+									<td data-label="<?php esc_attr_e( 'Traduções', 'ibdmar' ); ?>">
+										<?php echo ibdmar_admin_celula_traducoes( $ibdmar_linha, $ibdmar_form_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- montado e escapado em inc/admin-traducoes.php. ?>
+									</td>
+								<?php endif; ?>
 								<td data-label="<?php esc_attr_e( 'Data', 'ibdmar' ); ?>"><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_ep->post_date ) ); ?></td>
 								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/podcast/formulario/?post_id=' . $ibdmar_ep->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
-									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_podcast_delete&post_id=' . $ibdmar_ep->ID ), 'ibdmar_admin_podcast_delete_' . $ibdmar_ep->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover este episódio para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
+									<?php $ibdmar_url_traduzir = empty( $ibdmar_linha['faltam'] ) ? '' : ibdmar_admin_url_traduzir( $ibdmar_ep->ID ); ?>
+									<?php if ( $ibdmar_url_traduzir ) : ?>
+										<a href="<?php echo esc_url( $ibdmar_url_traduzir ); ?>"><?php esc_html_e( 'Traduzir agora', 'ibdmar' ); ?></a>
+									<?php endif; ?>
+									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_podcast_delete&post_id=' . $ibdmar_ep->ID ), 'ibdmar_admin_podcast_delete_' . $ibdmar_ep->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( trim( __( 'Mover este episódio para a lixeira?', 'ibdmar' ) . ' ' . ibdmar_admin_aviso_exclusao( $ibdmar_linha ) ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>
 							</tr>
 						<?php endforeach; ?>

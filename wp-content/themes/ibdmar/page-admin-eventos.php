@@ -38,9 +38,18 @@ if ( $ibdmar_search ) {
 $ibdmar_eventos = get_posts( $ibdmar_query_args );
 
 // (2026-10-21) A lista traz todos os idiomas ('lang' => '') e as traduções
-// apareciam como linhas repetidas, sem dizer qual era qual. Coluna
-// "Idioma" com o mesmo selo de page-admin-noticias.php.
-$ibdmar_com_idioma = function_exists( 'pll_get_post_language' );
+// apareciam como linhas repetidas, sem dizer qual era qual. A tentativa de
+// então foi uma coluna "Idioma" dizendo de qual idioma era cada linha — as
+// linhas repetidas continuaram.
+//
+// (2026-11-01) Agora é uma linha por evento: as versões do mesmo evento são
+// juntadas num grupo só e a coluna "Traduções" leva a cada uma. O seletor da
+// barra volta a mostrar um idioma por vez, ou só o que falta traduzir. Ver
+// inc/admin-traducoes.php.
+$ibdmar_com_idioma    = function_exists( 'pll_get_post_language' );
+$ibdmar_filtro_idioma = ibdmar_admin_filtro_idioma();
+$ibdmar_linhas        = ibdmar_admin_linhas_por_traducao( $ibdmar_eventos, $ibdmar_filtro_idioma );
+$ibdmar_form_url      = home_url( '/administrativo/eventos/formulario/' );
 
 get_header( 'blank' );
 ?>
@@ -70,11 +79,14 @@ get_header( 'blank' );
 
 		<form class="ibdmar-admin__toolbar" method="get" action="<?php echo esc_url( home_url( '/administrativo/eventos/' ) ); ?>">
 			<input type="search" name="busca" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar evento…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
+			<?php ibdmar_admin_campo_filtro_idioma( $ibdmar_filtro_idioma ); ?>
 			<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--ghost"><?php esc_html_e( 'Filtrar', 'ibdmar' ); ?></button>
 			<a class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__toolbar-cta" href="<?php echo esc_url( home_url( '/administrativo/eventos/formulario/' ) ); ?>"><?php esc_html_e( '+ Novo Evento', 'ibdmar' ); ?></a>
 		</form>
 
-		<?php if ( $ibdmar_eventos ) : ?>
+		<?php ibdmar_admin_resumo_traducoes( $ibdmar_linhas, $ibdmar_filtro_idioma ); ?>
+
+		<?php if ( $ibdmar_linhas ) : ?>
 			<div class="ibdmar-admin__table-wrap">
 				<table class="ibdmar-admin__table" role="table">
 					<thead role="rowgroup">
@@ -86,14 +98,15 @@ get_header( 'blank' );
 							<th role="columnheader"><?php esc_html_e( 'Fotos', 'ibdmar' ); ?></th>
 							<th role="columnheader"><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
 							<?php if ( $ibdmar_com_idioma ) : ?>
-								<th role="columnheader"><?php esc_html_e( 'Idioma', 'ibdmar' ); ?></th>
+								<th role="columnheader"><?php esc_html_e( 'Traduções', 'ibdmar' ); ?></th>
 							<?php endif; ?>
 							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
 					<tbody role="rowgroup">
-						<?php foreach ( $ibdmar_eventos as $ibdmar_ev ) : ?>
+						<?php foreach ( $ibdmar_linhas as $ibdmar_linha ) : ?>
 							<?php
+							$ibdmar_ev           = $ibdmar_linha['post'];
 							$ibdmar_local_val    = get_field( 'local', $ibdmar_ev->ID );
 							$ibdmar_data_inicio  = get_field( 'data_inicio', $ibdmar_ev->ID );
 							$ibdmar_capa_id      = get_post_thumbnail_id( $ibdmar_ev->ID );
@@ -117,18 +130,17 @@ get_header( 'blank' );
 									</span>
 								</td>
 								<?php if ( $ibdmar_com_idioma ) : ?>
-									<?php $ibdmar_lang_item = pll_get_post_language( $ibdmar_ev->ID ); ?>
-									<td data-label="<?php esc_attr_e( 'Idioma', 'ibdmar' ); ?>">
-										<?php if ( $ibdmar_lang_item ) : ?>
-											<span class="ibdmar-admin__lang is-present"><?php echo esc_html( strtoupper( $ibdmar_lang_item ) ); ?></span>
-										<?php else : ?>
-											—
-										<?php endif; ?>
+									<td data-label="<?php esc_attr_e( 'Traduções', 'ibdmar' ); ?>">
+										<?php echo ibdmar_admin_celula_traducoes( $ibdmar_linha, $ibdmar_form_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- montado e escapado em inc/admin-traducoes.php. ?>
 									</td>
 								<?php endif; ?>
 								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/eventos/formulario/?post_id=' . $ibdmar_ev->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
-									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_evento_delete&post_id=' . $ibdmar_ev->ID ), 'ibdmar_admin_evento_delete_' . $ibdmar_ev->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover este evento para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
+									<?php $ibdmar_url_traduzir = empty( $ibdmar_linha['faltam'] ) ? '' : ibdmar_admin_url_traduzir( $ibdmar_ev->ID ); ?>
+									<?php if ( $ibdmar_url_traduzir ) : ?>
+										<a href="<?php echo esc_url( $ibdmar_url_traduzir ); ?>"><?php esc_html_e( 'Traduzir agora', 'ibdmar' ); ?></a>
+									<?php endif; ?>
+									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_evento_delete&post_id=' . $ibdmar_ev->ID ), 'ibdmar_admin_evento_delete_' . $ibdmar_ev->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( trim( __( 'Mover este evento para a lixeira?', 'ibdmar' ) . ' ' . ibdmar_admin_aviso_exclusao( $ibdmar_linha ) ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>
 							</tr>
 						<?php endforeach; ?>

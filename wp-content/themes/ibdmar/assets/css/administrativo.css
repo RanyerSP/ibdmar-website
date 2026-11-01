@@ -608,6 +608,44 @@ body {
 	font-weight: 600;
 }
 
+/* (2026-11-01) O selo de um idioma que JÁ existe virou link para o
+   formulário daquela versão — é assim que se abre a tradução para revisar,
+   agora que a lista mostra uma linha por publicação em vez de uma por idioma
+   (ver inc/admin-traducoes.php). Visual igual ao selo de antes: a diferença
+   é o sublinhado no hover e o alvo de toque. */
+a.ibdmar-admin__lang {
+	text-decoration: none;
+	/* Selos de 2 letras lado a lado são alvos minúsculos no celular; o
+	   padding dá área de toque sem afastar um do outro. */
+	display: inline-block;
+	padding: var(--sp-4) 2px;
+}
+
+a.ibdmar-admin__lang:hover,
+a.ibdmar-admin__lang:focus-visible {
+	text-decoration: underline;
+}
+
+/* Versão só em rascunho: existe, mas não está no ar. O tracejado embaixo
+   diz isso sem inventar uma terceira cor (o title do selo escreve por
+   extenso). */
+.ibdmar-admin__lang.is-rascunho {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+
+/* A versão que esta linha representa, para a pessoa saber de qual idioma é
+   o título que está lendo. */
+.ibdmar-admin__lang.is-atual {
+	border-radius: 4px;
+	background: var(--color-background-subtle);
+}
+
+.ibdmar-admin__resumo-traducoes {
+	margin-top: 0;
+	margin-bottom: var(--sp-16);
+}
+
 .ibdmar-admin__actions a {
 	display: inline-flex;
 	align-items: center;

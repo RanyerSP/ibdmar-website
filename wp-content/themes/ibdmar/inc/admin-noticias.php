@@ -115,7 +115,11 @@ function ibdmar_admin_noticia_delete_handler() {
 	}
 
 	if ( 'noticia' === get_post_type( $ibdmar_post_id ) ) {
-		wp_trash_post( $ibdmar_post_id );
+		// (2026-11-01) A lista mostra uma linha por publicação, então o
+		// "Excluir" leva as versões nos outros idiomas junto — senão elas
+		// ficariam publicadas, sem nenhuma linha no painel para achá-las.
+		// Ver ibdmar_admin_lixeira_com_traducoes() em inc/admin-traducoes.php.
+		ibdmar_admin_lixeira_com_traducoes( $ibdmar_post_id );
 	}
 
 	wp_safe_redirect( home_url( '/administrativo/noticias/?ibdmar_status=excluido' ) );
