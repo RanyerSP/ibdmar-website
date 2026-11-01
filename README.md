@@ -148,6 +148,13 @@ externa além das fontes do Google — abre direto no navegador.
 O arquivo é a fonte: editar ele e publicar de novo atualiza a versão que a
 equipe acessa, no mesmo endereço.
 
+`docs/manual/roteiro-videos-equipe.md` é o roteiro da série de vídeos que
+acompanha o manual: 11 vídeos curtos, um por tarefa (publicar notícia, enviar
+a newsletter, montar congresso, aprovar associado…), com o passo a passo, o
+que dizer e o erro que a pessoa provavelmente vai cometer em cada um. Não
+confundir com o `ROTEIRO-GRAVACAO.md`, na raiz, que é a demonstração do site
+inteiro para quem contratou.
+
 A tabela de tamanhos de imagem, nele e no `GUIA-IMAGENS.md`, **não se escreve
 à mão**: `docs/manual/gerar-tabela-imagens.php` a monta a partir das
 declarações dos campos de upload do painel (as chamadas de
