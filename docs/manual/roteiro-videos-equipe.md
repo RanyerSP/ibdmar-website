@@ -80,6 +80,86 @@ Os 11 seguem a mesma estrutura, e vale manter:
 
 ---
 
+## Como abrir cada vídeo
+
+### A regra
+
+**Dez a quinze segundos. Duas frases. Sem saudação.**
+
+Ninguém assiste a um vídeo de treinamento por prazer: a pessoa chegou aqui
+porque precisa fazer uma coisa. "Oi pessoal, tudo bem? Hoje nós vamos falar
+sobre…" gasta vinte segundos antes do primeiro clique — e quem está
+reassistindo pela terceira vez para conferir um passo já aprendeu a arrastar a
+barrinha por cima do começo. Quando isso acontece, a abertura virou obstáculo.
+
+As duas frases fazem um trabalho cada:
+
+1. **O que é e quando se usa.** Dá o contexto para quem caiu no vídeo errado
+   sair logo, e confirma para quem caiu no certo que achou o lugar.
+2. **O que a pessoa vai saber fazer no fim.** É o contrato do vídeo. Dizer
+   "em três minutos você vai saber entrar e achar cada coisa" é diferente de
+   "vamos ver o painel": o primeiro promete, o segundo passeia.
+
+Mantenha **a mesma forma nos onze**. Repetição de estrutura não é falta de
+criatividade: é o que faz a pessoa saber, sem pensar, que o conteúdo começa
+depois da segunda frase.
+
+### O que não dizer
+
+- **"Oi pessoal, tudo bem?"** — não há plateia, há uma pessoa com um problema.
+- **"Neste vídeo nós vamos ver…"** — é a frase mais longa possível para não
+  dizer nada. Comece pela tarefa.
+- **"Desculpa, eu não sou muito bom com isso"** — tira a autoridade de quem
+  está ensinando, e a pessoa do outro lado passa a duvidar do que ouve.
+- **A data de gravação.** Envelhece o vídeo sem necessidade; quando uma tela
+  mudar, você regrava e ninguém precisa saber que o anterior era de outubro.
+- **O nome de quem está falando**, a não ser que a pessoa vá ser procurada
+  depois. Se for, diga no fim, não no começo.
+
+### As onze aberturas, para ler
+
+| # | Vídeo | O que dizer, nos primeiros segundos |
+|---|---|---|
+| 1 | Entrar no painel | "Este é o painel do IBDMar, onde todo o conteúdo do site é cadastrado. Em três minutos você vai saber entrar e achar cada coisa dentro dele." |
+| 2 | Publicar uma notícia | "Publicar uma notícia é o que você mais vai fazer aqui dentro. Vou fazer uma do começo ao fim: texto, categoria, imagem de capa, e no ar." |
+| 3 | Enviar aos inscritos | "Toda notícia publicada pode ir por e-mail para quem assina a newsletter do Instituto. Este é o único botão do painel que manda mensagem para gente de verdade — então eu vou com calma, e você também." |
+| 4 | Cadastrar um livro | "Vamos pôr uma obra no catálogo de publicações. São quatro minutos: capa, resumo, e o PDF para download, quando houver." |
+| 5 | Episódio do podcast | "O Ao Mar! já está no Spotify. O que a gente faz aqui é trazer o episódio para o site, com capa e player. Três minutos." |
+| 6 | Montar um congresso | "Congresso é o conteúdo com mais partes: além dos dados, tem galeria de fotos, documentos e os parceiros. Vou montar um inteiro — e já aviso que são duas etapas, por um motivo que faz sentido." |
+| 7 | Aprovar um associado | "Quem se cadastra no site não entra aprovado: fica esperando alguém da equipe conferir. É esse trabalho que vamos fazer agora, até a conta aparecer como Ativa para o associado." |
+| 8 | Responder uma mensagem | "O que chega pelo Fale Conosco cai em dois lugares: no e-mail do Instituto e aqui no painel. Vou responder uma, e mostrar por que o painel importa mesmo com o e-mail chegando." |
+| 9 | Institucionais | "Diretoria, Conselho Fiscal, portarias, comunicados, memoriais: nove cadastros moram numa tela só. Vou mostrar a lógica e fazer dois deles — os outros sete funcionam igual." |
+| 10 | Rede Internacional | "A Rede Internacional são as instituições parceiras de fora do Brasil. Cadastrar uma leva dois minutos, e é o vídeo mais curto da série." |
+| 11 | Imagem | "Cada lugar do site espera a imagem num formato. Mandar fora do formato não quebra nada — mas fica feio, e eu vou mostrar exatamente como fica feio." |
+
+Essas frases são as mesmas que aparecem no passo 1 de cada vídeo, mais
+adiante. Estão reunidas aqui para você ler as onze seguidas e ouvir se soam
+como uma série só — e lá, para quem for direto gravar um vídeo específico não
+precisar subir até aqui.
+
+### Como gravar a abertura
+
+Grave a abertura **por último**, depois de já ter feito a tarefa inteira uma
+vez. Duas razões: você vai falar com a segurança de quem acabou de fazer, e o
+tempo que você promete ("três minutos") vai ser o tempo real, não um chute.
+
+Fale a abertura **com a tela já no lugar certo** — painel aberto, na seção do
+vídeo. Abertura com a tela em branco, ou com você procurando o menu enquanto
+fala, começa o vídeo com uma hesitação.
+
+### E o fim?
+
+Mesma economia, uma frase só, e sempre a mesma forma: **o que ficou feito**
+mais **para onde ir**.
+
+> "Pronto: a notícia está no ar, traduzida, e aparece na home. Se a imagem
+> ficou estranha, o vídeo sobre imagem é o último da série."
+
+Não feche com "é isso, pessoal, até o próximo" nem com pedido de curtida: não
+é um canal, é material de trabalho do Instituto.
+
+---
+
 ## Vídeo 1 — Entrar e se achar no painel (3 min)
 
 **Objetivo:** no fim, a pessoa entra no painel sozinha e sabe onde fica cada
@@ -87,7 +167,7 @@ tipo de conteúdo.
 
 | | |
 |---|---|
-| 1 | **[fazer]** Abrir `homolog.ibdmar.org/administrativo/` e entrar. **[dizer]** "O painel do IBDMar fica neste endereço. Não é a tela padrão do WordPress — é uma área nossa, em português, só com o que o Instituto usa." |
+| 1 | **[fazer]** Abrir `homolog.ibdmar.org/administrativo/` e entrar. **[dizer]** A abertura: *"Este é o painel do IBDMar, onde todo o conteúdo do site é cadastrado. Em três minutos você vai saber entrar e achar cada coisa dentro dele."* Depois: "Não é a tela padrão do WordPress — é uma área nossa, em português, só com o que o Instituto usa." |
 | 2 | **[mostrar]** O **Dashboard**: os alertas e os rascunhos pendentes. **[dizer]** "Esta é a primeira tela. Ela avisa o que está esperando você." |
 | 3 | **[mostrar]** Descer o **menu da esquerda** item por item, dizendo em uma frase o que cada um guarda: Notícias, Publicações, Podcast, Eventos, Associados, Rede Internacional, Institucional, Mensagens de Contato. |
 | 4 | **[dizer]** "Os quatro últimos — Newsletter, Mídia, Usuários, Configurações — abrem o WordPress padrão. São telas que quase não se mexe." |
@@ -109,7 +189,7 @@ sabe a diferença entre rascunho e publicado.
 
 | | |
 |---|---|
-| 1 | **[dizer]** "Esta é a tarefa mais comum do painel. Vou publicar uma notícia do começo ao fim." |
+| 1 | **[dizer]** A abertura: *"Publicar uma notícia é o que você mais vai fazer aqui dentro. Vou fazer uma do começo ao fim: texto, categoria, imagem de capa, e no ar."* |
 | 2 | **[fazer]** Menu **Notícias**. **[mostrar]** A listagem: a busca, o filtro por categoria, e as colunas Status, Idiomas e Data. **[dizer]** "A coluna Idiomas mostra em quais dos quatro idiomas a notícia já existe. Já volto nisso." |
 | 3 | **[fazer]** **+ Nova Notícia**. |
 | 4 | **[fazer]** **Título**. **[dizer]** "É o que aparece no card e na aba do navegador." |
@@ -144,7 +224,7 @@ e-mail para gente de verdade**. Grave devagar e repita os avisos.
 
 | | |
 |---|---|
-| 1 | **[dizer]** "Toda notícia publicada pode virar newsletter. Este é o único botão do painel que manda e-mail para pessoas de fora — então vamos com calma." |
+| 1 | **[dizer]** A abertura: *"Toda notícia publicada pode ir por e-mail para quem assina a newsletter do Instituto. Este é o único botão do painel que manda mensagem para gente de verdade — então eu vou com calma, e você também."* |
 | 2 | **[fazer]** Abrir uma notícia **publicada**. Descer até a caixa **Newsletter**, no fim da tela. **[dizer]** "Esta caixa só aparece em notícia publicada. Em rascunho, não existe." |
 | 3 | **[mostrar]** Os três números da caixa: **Inscritos confirmados**, **Esta notícia** (ainda não enviada) e **Última newsletter**. **[dizer]** "Antes de qualquer coisa: quantas pessoas vão receber, se esta notícia já saiu, e quando foi a última. Olhe os três." |
 | 4 | **[fazer]** Escolher o **Idioma do teste** e clicar em **Enviar teste para mim**. **[dizer]** "Sempre, sempre mande o teste primeiro." |
@@ -218,7 +298,7 @@ O maior da série. Deixe claro desde o começo que são **duas etapas**.
 
 | | |
 |---|---|
-| 1 | **[dizer]** "O congresso é o conteúdo com mais partes. Primeiro a gente cria e salva; só depois aparecem a galeria, os documentos e os parceiros. É assim mesmo." |
+| 1 | **[dizer]** A abertura: *"Congresso é o conteúdo com mais partes: além dos dados, tem galeria de fotos, documentos e os parceiros. Vou montar um inteiro — e já aviso que são duas etapas, por um motivo que faz sentido."* |
 | 2 | **[fazer]** Menu **Eventos** → **+ Novo**. |
 | 3 | **[fazer]** **Título**, **data de início**, **data de término**. |
 | 4 | **[fazer]** **Local** e a descrição. |
@@ -247,7 +327,7 @@ de onde vem o selo que o associado vê.
 
 | | |
 |---|---|
-| 1 | **[dizer]** "Quem se cadastra no site não entra aprovado. Fica esperando alguém da equipe conferir. É isso que vamos fazer." |
+| 1 | **[dizer]** A abertura: *"Quem se cadastra no site não entra aprovado: fica esperando alguém da equipe conferir. É esse trabalho que vamos fazer agora, até a conta aparecer como Ativa para o associado."* |
 | 2 | **[fazer]** Menu **Associados**. **[mostrar]** A lista, com os que estão **Em análise**. |
 | 3 | **[fazer]** Abrir um cadastro em análise. **[mostrar]** O que veio do formulário: nome, e-mail da conta vinculada, CPF, nacionalidade, telefone. |
 | 4 | **[mostrar]** O campo **Aceite da Política de Privacidade**. **[dizer]** "Aqui fica registrado que a pessoa aceitou a política, e qual versão do texto ela aceitou. A LGPD exige essa prova, e é por isso que não se apaga um cadastro." |
@@ -333,7 +413,7 @@ Este é o vídeo que vai ser mais reassistido. Vale caprichar.
 
 | | |
 |---|---|
-| 1 | **[dizer]** "Cada lugar do site espera uma imagem num formato. Se você mandar fora do formato, nada quebra — mas fica feio, e vou mostrar como." |
+| 1 | **[dizer]** A abertura: *"Cada lugar do site espera a imagem num formato. Mandar fora do formato não quebra nada — mas fica feio, e eu vou mostrar exatamente como fica feio."* |
 | 2 | **[mostrar]** A tabela do manual, com os formatos de cada campo. |
 | 3 | **[dizer]** "A proporção é o número que mais importa, porque é o único que o site não consegue consertar." |
 | 4 | **[fazer]** Numa notícia, enviar uma foto **de paisagem** no campo de capa, que espera retrato. **[mostrar]** A prévia com faixa vazia sobrando dos lados. **[dizer]** "Olha o que acontece. O site não corta — de propósito, para nunca cortar a cabeça de alguém numa foto. Mas sobra espaço." |
