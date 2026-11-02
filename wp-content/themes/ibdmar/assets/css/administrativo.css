@@ -646,6 +646,32 @@ a.ibdmar-admin__lang:focus-visible {
 	margin-bottom: var(--sp-16);
 }
 
+/* O último selo não leva a margem da direita: no celular a célula alinha o
+   valor à direita e a margem a deixava fora do prumo com as outras linhas. */
+.ibdmar-admin__lang:last-child {
+	margin-right: 0;
+}
+
+/* Formulário aberto numa TRADUÇÃO, não no original (2026-11-02): a faixa
+   ocre marca a diferença logo na coluna lateral. Não é erro — editar a
+   tradução é legítimo —, é um aviso de que o texto pode ser substituído no
+   próximo salvamento do original. Ver ibdmar_admin_campo_idioma_do_post()
+   em inc/admin-traducoes.php. */
+.ibdmar-admin__field--traducao {
+	padding-left: var(--sp-12);
+	border-left: 3px solid var(--color-feedback-warning);
+}
+
+.ibdmar-admin__field--traducao .ibdmar-admin__field-hint {
+	color: var(--color-feedback-warning);
+}
+
+/* O link "Abrir o original em português" herda a cor do aviso acima; aqui
+   volta a ser link, para não parecer parte do texto. */
+.ibdmar-admin__field--traducao .ibdmar-admin__field-hint a {
+	color: var(--color-interactive-link);
+}
+
 .ibdmar-admin__actions a {
 	display: inline-flex;
 	align-items: center;

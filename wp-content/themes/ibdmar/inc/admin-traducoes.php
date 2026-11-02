@@ -363,6 +363,12 @@ function ibdmar_admin_resumo_traducoes( $linhas, $filtro ) {
 
 	$total = count( $linhas );
 
+	// Lista vazia: quem fala é a mensagem de "nenhum … encontrado" logo
+	// abaixo. "0 publicações." antes dela é ruído.
+	if ( 0 === $total ) {
+		return;
+	}
+
 	if ( 'falta' === $filtro ) {
 		$texto = sprintf(
 			/* translators: %d: número de publicações com tradução faltando. */
@@ -454,4 +460,107 @@ function ibdmar_admin_aviso_exclusao( $linha ) {
 		),
 		$quantas - 1
 	);
+}
+
+/**
+ * IDs de um termo em TODOS os idiomas, a partir do slug em português.
+ *
+ * Para filtrar uma lista do painel por taxonomia sem perder as traduções. O
+ * bug que isto corrige: uma `tax_query` com `'field' => 'slug'` resolve o
+ * slug pelo idioma da requisição (o Polylang filtra até o get_terms() interno
+ * do WP_Tax_Query), então pedir o slug PT "livro" numa lista com
+ * `'lang' => ''` trazia só os livros em português — as versões em inglês
+ * ("book"), espanhol ("libro") e francês ("livre") ficavam de fora. É o mesmo
+ * bug já documentado em page-livros.php e inc/nav-fallback.php para o site
+ * público, que tinha ficado de pé nas telas do painel.
+ *
+ * @param string $taxonomy Taxonomia ('tipo_publicacao', 'categoria_noticia').
+ * @param string $slug_pt  Slug do termo em português.
+ * @return int[] IDs dos termos; vazio quando o termo não existe.
+ */
+function ibdmar_admin_termos_todos_idiomas( $taxonomy, $slug_pt ) {
+	$termos = get_terms(
+		array(
+			'taxonomy'   => $taxonomy,
+			'slug'       => $slug_pt,
+			'hide_empty' => false,
+			// Sem isto o próprio get_terms() já volta vazio fora do PT.
+			'lang'       => '',
+		)
+	);
+
+	if ( empty( $termos ) || is_wp_error( $termos ) ) {
+		return array();
+	}
+
+	$pt_id = (int) $termos[0]->term_id;
+
+	if ( ! function_exists( 'pll_get_term_translations' ) ) {
+		return array( $pt_id );
+	}
+
+	$ids = array_map( 'intval', array_values( (array) pll_get_term_translations( $pt_id ) ) );
+	$ids = array_values( array_unique( array_filter( $ids ) ) );
+
+	return $ids ? $ids : array( $pt_id );
+}
+
+/**
+ * Bloco "Idioma" da coluna lateral dos formulários do painel.
+ *
+ * Por que existe (2026-11-02): com os selos da coluna "Traduções", abrir a
+ * versão em inglês de um livro passou a ser um clique — e o formulário era
+ * idêntico ao do original, sem nada dizendo qual versão estava ali. Dava para
+ * reescrever a tradução achando que se estava corrigindo o original. Só o
+ * formulário de Notícias tinha esse indicador; agora é o mesmo bloco em
+ * todos.
+ *
+ * Numa tradução o bloco avisa, e oferece o caminho de volta ao original: é
+ * ele que a equipe edita no dia a dia, e é dele que a tradução automática
+ * parte — uma correção feita só na tradução é desfeita no próximo salvamento
+ * do original (ver "TRADUÇÕES ACOMPANHAM O ORIGINAL", no mu-plugin).
+ *
+ * @param int    $post_id        Post aberto no formulário; 0 num registro novo.
+ * @param string $url_formulario URL do formulário da tela, sem o post_id —
+ *                               para o link "abrir o original".
+ * @return void Imprime o HTML.
+ */
+function ibdmar_admin_campo_idioma_do_post( $post_id, $url_formulario = '' ) {
+	if ( count( ibdmar_admin_idiomas() ) < 2 || ! function_exists( 'pll_get_post_language' ) ) {
+		return;
+	}
+
+	$origem = ibdmar_admin_idioma_origem();
+	$idioma = $post_id ? (string) pll_get_post_language( $post_id ) : $origem;
+	$e_traducao = $post_id && $idioma && $origem && $idioma !== $origem;
+
+	$original_id = 0;
+	if ( $e_traducao ) {
+		$versoes     = ibdmar_admin_traducoes_do_post( $post_id );
+		$original_id = isset( $versoes[ $origem ] ) ? (int) $versoes[ $origem ] : 0;
+	}
+	?>
+	<div class="ibdmar-admin__field<?php echo $e_traducao ? ' ibdmar-admin__field--traducao' : ''; ?>">
+		<label><?php esc_html_e( 'Idioma', 'ibdmar' ); ?></label>
+		<p class="ibdmar-admin__lang-current"><?php echo esc_html( $idioma ? ibdmar_admin_nome_idioma( $idioma ) : '—' ); ?></p>
+		<?php if ( $e_traducao ) : ?>
+			<p class="ibdmar-admin__field-hint">
+				<?php
+				printf(
+					/* translators: %s: nome do idioma desta versão. */
+					esc_html__( 'Esta é a versão em %s, não o original. O que você escrever aqui pode ser substituído quando o original em português for salvo de novo.', 'ibdmar' ),
+					esc_html( ibdmar_admin_nome_idioma( $idioma ) )
+				);
+				?>
+			</p>
+			<?php if ( $original_id && $url_formulario ) : ?>
+				<p class="ibdmar-admin__field-hint">
+					<a href="<?php echo esc_url( add_query_arg( 'post_id', $original_id, $url_formulario ) ); ?>"><?php esc_html_e( 'Abrir o original em português', 'ibdmar' ); ?></a>
+				</p>
+			<?php endif; ?>
+		<?php else : ?>
+			<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Traduções são criadas pelo wp-admin (ícone "+" na tela de tradução) ou revisadas na Auditoria de Tradução.', 'ibdmar' ); ?></p>
+		<?php endif; ?>
+	</div>
+	<?php
 }

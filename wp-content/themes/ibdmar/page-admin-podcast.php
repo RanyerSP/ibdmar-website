@@ -34,8 +34,15 @@ $ibdmar_query_args = array(
 	'tax_query'      => array(
 		array(
 			'taxonomy' => 'tipo_publicacao',
-			'field'    => 'slug',
-			'terms'    => 'podcast',
+			// (2026-11-02) Era 'field' => 'slug' com 'podcast': o Polylang resolve
+			// o slug pelo idioma da requisição, então o 'lang' => '' acima
+			// pedia todos os idiomas e a tax_query devolvia só o português —
+			// as versões em inglês, espanhol e francês não apareciam, nem no
+			// filtro "Só em <idioma>". Mesmo bug já corrigido no site público
+			// (ver o topo de page-livros.php). Agora vão os IDs do termo nos
+			// quatro idiomas.
+			'field'    => 'term_id',
+			'terms'    => ibdmar_admin_termos_todos_idiomas( 'tipo_publicacao', 'podcast' ),
 		),
 	),
 );

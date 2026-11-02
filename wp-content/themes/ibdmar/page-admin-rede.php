@@ -45,7 +45,7 @@ $ibdmar_membros = get_posts( $ibdmar_query_args );
 // (2026-11-01) Agora é uma linha por instituição: as versões da mesma
 // instituição são juntadas num grupo só e a coluna "Traduções" leva a cada
 // uma. Ver inc/admin-traducoes.php.
-$ibdmar_com_idioma    = function_exists( 'pll_get_post_language' );
+$ibdmar_com_idioma    = count( ibdmar_admin_idiomas() ) > 1;
 $ibdmar_filtro_idioma = ibdmar_admin_filtro_idioma();
 $ibdmar_linhas        = ibdmar_admin_linhas_por_traducao( $ibdmar_membros, $ibdmar_filtro_idioma );
 $ibdmar_form_url      = home_url( '/administrativo/rede/formulario/' );

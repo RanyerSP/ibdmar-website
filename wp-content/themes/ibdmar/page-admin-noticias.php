@@ -43,24 +43,45 @@ if ( $ibdmar_search ) {
 	$ibdmar_query_args['s'] = $ibdmar_search;
 }
 if ( $ibdmar_cat ) {
+	// (2026-11-02) Era 'field' => 'slug' com o slug escolhido: como o
+	// Polylang resolve o slug pelo idioma da requisição, filtrar por
+	// "institucional" (pt) trazia só as notícias em português daquela
+	// editoria, e o filtro "Só em English" junto com ele não devolvia nada.
+	// Agora o termo escolhido vale pelos quatro idiomas — a editoria é a
+	// mesma, mudou só a palavra. Ver ibdmar_admin_termos_todos_idiomas().
+	$ibdmar_cat_ids = ibdmar_admin_termos_todos_idiomas( 'categoria_noticia', $ibdmar_cat );
+	if ( empty( $ibdmar_cat_ids ) ) {
+		// Slug de uma editoria em outro idioma (link antigo, ou a pessoa
+		// escolheu "Academic Radar" na lista): o termo existe, mas não com
+		// esse slug em português. Vale só ele mesmo.
+		$ibdmar_cat_termos = get_terms(
+			array(
+				'taxonomy'   => 'categoria_noticia',
+				'slug'       => $ibdmar_cat,
+				'hide_empty' => false,
+				'lang'       => '',
+			)
+		);
+		$ibdmar_cat_ids = ( ! empty( $ibdmar_cat_termos ) && ! is_wp_error( $ibdmar_cat_termos ) )
+			? array( (int) $ibdmar_cat_termos[0]->term_id )
+			: array( 0 );
+	}
 	$ibdmar_query_args['tax_query'] = array(
 		array(
 			'taxonomy' => 'categoria_noticia',
-			'field'    => 'slug',
-			'terms'    => $ibdmar_cat,
+			'field'    => 'term_id',
+			'terms'    => $ibdmar_cat_ids,
 		),
 	);
 }
 
 $ibdmar_noticias = get_posts( $ibdmar_query_args );
 
-$ibdmar_categorias = get_terms(
-	array(
-		'taxonomy'   => 'categoria_noticia',
-		'hide_empty' => false,
-		'lang'       => '',
-	)
-);
+// (2026-11-02) Agrupado por idioma, como o seletor de Categoria do
+// formulário (page-admin-noticia-form.php): era a mesma lista plana com as
+// ~36 editorias dos 4 idiomas misturadas e três "Institucional" seguidos.
+// Ver ibdmar_admin_termos_por_idioma() em inc/admin-formularios.php.
+$ibdmar_grupos_categoria = ibdmar_admin_termos_por_idioma( 'categoria_noticia' );
 
 // Uma linha por grupo de tradução (padrão), um idioma por vez, ou só o que
 // falta traduzir — conforme o seletor "Idioma" da barra de filtros.
@@ -98,8 +119,16 @@ get_header( 'blank' );
 			<input type="search" name="busca" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar notícia…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
 			<select name="categoria" class="ibdmar-admin__select" onchange="this.form.submit()">
 				<option value=""><?php esc_html_e( 'Todas as categorias', 'ibdmar' ); ?></option>
-				<?php foreach ( $ibdmar_categorias as $ibdmar_term ) : ?>
-					<option value="<?php echo esc_attr( $ibdmar_term->slug ); ?>" <?php selected( $ibdmar_cat, $ibdmar_term->slug ); ?>><?php echo esc_html( $ibdmar_term->name ); ?></option>
+				<?php foreach ( $ibdmar_grupos_categoria as $ibdmar_grupo ) : ?>
+					<?php if ( '' !== $ibdmar_grupo['rotulo'] ) : ?>
+						<optgroup label="<?php echo esc_attr( $ibdmar_grupo['rotulo'] ); ?>">
+					<?php endif; ?>
+					<?php foreach ( $ibdmar_grupo['termos'] as $ibdmar_term ) : ?>
+						<option value="<?php echo esc_attr( $ibdmar_term->slug ); ?>" <?php selected( $ibdmar_cat, $ibdmar_term->slug ); ?>><?php echo esc_html( $ibdmar_term->name ); ?></option>
+					<?php endforeach; ?>
+					<?php if ( '' !== $ibdmar_grupo['rotulo'] ) : ?>
+						</optgroup>
+					<?php endif; ?>
 				<?php endforeach; ?>
 			</select>
 			<?php ibdmar_admin_campo_filtro_idioma( $ibdmar_filtro_idioma ); ?>

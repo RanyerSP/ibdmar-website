@@ -5,8 +5,9 @@
  * Lista de Livros — mesmo padrão de page-admin-noticias.php. Rodada 1 do
  * novo ciclo de telas administrativas (Ranyer, 2026-08-22): reaproveita o
  * shell/CSS já validado em Notícias. Escopo desta primeira tela é só o tipo
- * "Livro" (decisão do Ranyer) — Podcast/Revista continuam na tela nativa do
- * wp-admin por enquanto, mesmo CPT real 'publicacao' do backend do Marcelo.
+ * "Livro" (decisão do Ranyer). O Podcast ganhou tela própria logo depois
+ * (page-admin-podcast.php); só a Revista continua na tela nativa do wp-admin,
+ * mesmo CPT real 'publicacao' do backend do Marcelo.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -35,8 +36,15 @@ $ibdmar_query_args = array(
 	'tax_query'      => array(
 		array(
 			'taxonomy' => 'tipo_publicacao',
-			'field'    => 'slug',
-			'terms'    => 'livro',
+			// (2026-11-02) Era 'field' => 'slug' com 'livro': o Polylang resolve
+			// o slug pelo idioma da requisição, então o 'lang' => '' acima
+			// pedia todos os idiomas e a tax_query devolvia só o português —
+			// as versões em inglês, espanhol e francês não apareciam, nem no
+			// filtro "Só em <idioma>". Mesmo bug já corrigido no site público
+			// (ver o topo de page-livros.php). Agora vão os IDs do termo nos
+			// quatro idiomas.
+			'field'    => 'term_id',
+			'terms'    => ibdmar_admin_termos_todos_idiomas( 'tipo_publicacao', 'livro' ),
 		),
 	),
 );
@@ -80,7 +88,7 @@ get_header( 'blank' );
 			<?php endif; ?>
 		<?php endif; ?>
 
-		<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Por enquanto esta tela cobre só os Livros do catálogo. Podcast e Revista continuam em Publicações → wp-admin.', 'ibdmar' ); ?></p>
+		<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Esta tela cobre os Livros do catálogo. Os episódios ficam em Podcast Ao Mar!, no menu ao lado; a Revista continua em Publicações → wp-admin.', 'ibdmar' ); ?></p>
 
 		<form class="ibdmar-admin__toolbar" method="get" action="<?php echo esc_url( home_url( '/administrativo/publicacoes/' ) ); ?>">
 			<input type="search" name="busca" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar livro…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">

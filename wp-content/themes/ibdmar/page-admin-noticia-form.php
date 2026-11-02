@@ -139,11 +139,13 @@ get_header( 'blank' );
 						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'As categorias aparecem agrupadas por idioma, e as do idioma desta notícia vêm primeiro. Marcar a de outro idioma tira a notícia dos filtros da editoria.', 'ibdmar' ); ?></p>
 					</div>
 
-					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Idioma', 'ibdmar' ); ?></label>
-						<p class="ibdmar-admin__lang-current"><?php echo esc_html( strtoupper( $ibdmar_lang ?: '—' ) ); ?></p>
-						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Traduções são criadas pelo wp-admin (ícone "+" na tela de tradução) ou revisadas na Auditoria de Tradução.', 'ibdmar' ); ?></p>
-					</div>
+					<?php
+					// (2026-11-02) Era este bloco escrito à mão, e só aqui. Virou
+					// ibdmar_admin_campo_idioma_do_post() (inc/admin-traducoes.php),
+					// igual nos outros formulários: numa tradução ele avisa que não é
+					// o original e oferece o link de volta.
+					ibdmar_admin_campo_idioma_do_post( $ibdmar_post_id, home_url( '/administrativo/noticias/formulario/' ) );
+					?>
 
 					<div class="ibdmar-admin__field">
 						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>

@@ -46,7 +46,7 @@ $ibdmar_eventos = get_posts( $ibdmar_query_args );
 // juntadas num grupo só e a coluna "Traduções" leva a cada uma. O seletor da
 // barra volta a mostrar um idioma por vez, ou só o que falta traduzir. Ver
 // inc/admin-traducoes.php.
-$ibdmar_com_idioma    = function_exists( 'pll_get_post_language' );
+$ibdmar_com_idioma    = count( ibdmar_admin_idiomas() ) > 1;
 $ibdmar_filtro_idioma = ibdmar_admin_filtro_idioma();
 $ibdmar_linhas        = ibdmar_admin_linhas_por_traducao( $ibdmar_eventos, $ibdmar_filtro_idioma );
 $ibdmar_form_url      = home_url( '/administrativo/eventos/formulario/' );
