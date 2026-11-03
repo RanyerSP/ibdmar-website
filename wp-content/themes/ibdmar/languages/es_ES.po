@@ -1353,3 +1353,16 @@ msgstr "Registro anterior %d"
 
 msgid "substituído em %s"
 msgstr "reemplazado el %s"
+# Campos do cadastro e da senha com a regra cobrada no próprio campo
+# (2026-10-27): CPF só com os 11 números, senha com a regra visível.
+msgid "O CPF tem 11 números, sem pontos nem traço."
+msgstr "El CPF tiene 11 números, sin puntos ni guion."
+
+msgid "Só números — 11 dígitos, sem pontos nem traço."
+msgstr "Solo números — 11 dígitos, sin puntos ni guion."
+
+msgid "Escolha uma senha nova."
+msgstr "Elija una contraseña nueva."
+
+msgid "Repita a senha digitada acima."
+msgstr "Repita la contraseña escrita arriba."

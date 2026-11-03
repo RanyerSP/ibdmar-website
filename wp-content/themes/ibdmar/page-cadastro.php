@@ -235,9 +235,37 @@ get_template_part(
 						<?php endforeach; ?>
 					</div>
 				</fieldset>
+				<?php
+				/*
+				 * 2026-10-27: o campo aceita só os 11 números do CPF, e nada
+				 * além disso. Antes era um texto livre de qualquer tamanho: dava
+				 * pra digitar letras, 8 dígitos ou 40, e o erro só aparecia
+				 * depois de enviar o formulário, com a página recarregada e o
+				 * resto dos campos para reler.
+				 *
+				 * São três camadas, da mais fraca pra mais forte:
+				 *   - maxlength/minlength/pattern: o próprio navegador cobra os
+				 *     11 dígitos antes de enviar, e mostra o 'title' como
+				 *     explicação. Vale sem JavaScript nenhum.
+				 *   - o script no fim do arquivo: apaga o que não for número
+				 *     enquanto se digita, então um CPF colado com máscara
+				 *     (000.000.000-00) vira 11 dígitos sozinho, em vez de dar
+				 *     erro.
+				 *   - ibdmar_validar_cpf() no servidor (topo deste arquivo), que
+				 *     confere os dígitos verificadores. É a única que de fato
+				 *     decide: as duas de cima rodam no computador de quem
+				 *     preenche e podem ser desligadas.
+				 */
+				?>
 				<div class="ibdmar-footer__field ibdmar-cadastro-cpf-campo" id="ibdmar-cadastro-cpf-campo">
 					<label for="ibdmar-cadastro-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-cadastro-cpf" name="cpf" inputmode="numeric" autocomplete="off">
+					<input type="text" id="ibdmar-cadastro-cpf" name="cpf"
+						inputmode="numeric" autocomplete="off"
+						minlength="11" maxlength="11" pattern="[0-9]{11}"
+						placeholder="00000000000"
+						aria-describedby="ibdmar-cadastro-cpf-dica"
+						title="<?php esc_attr_e( 'O CPF tem 11 números, sem pontos nem traço.', 'ibdmar' ); ?>">
+					<p class="ibdmar-campo-dica" id="ibdmar-cadastro-cpf-dica"><?php esc_html_e( 'Só números — 11 dígitos, sem pontos nem traço.', 'ibdmar' ); ?></p>
 				</div>
 				<?php
 				// No lugar dos campos de senha (2026-10-21): o aviso de que ela é
@@ -300,6 +328,27 @@ get_template_part(
 		opcoes[ i ].addEventListener( 'change', atualizar );
 	}
 	atualizar();
+
+	/*
+	 * Só número no CPF (2026-10-27). Roda a cada tecla E a cada colagem (o
+	 * evento 'input' cobre os dois), então quem colar "529.982.247-25" fica
+	 * com "52998224725" em vez de ver um erro. O maxlength do HTML corta em
+	 * 11; este corte aqui também, para o caso de uma colagem maior entrar
+	 * antes do navegador aplicar o limite.
+	 *
+	 * A posição do cursor é preservada quando nada muda — sem isso, digitar
+	 * no meio de um número já escrito jogaria o cursor para o fim a cada
+	 * tecla.
+	 */
+	cpf.addEventListener( 'input', function () {
+		var limpo = cpf.value.replace( /\D/g, '' ).slice( 0, 11 );
+		if ( limpo !== cpf.value ) {
+			var posicao = cpf.selectionStart;
+			var removidos = cpf.value.slice( 0, posicao ).replace( /\D/g, '' ).length;
+			cpf.value = limpo;
+			cpf.setSelectionRange( removidos, removidos );
+		}
+	} );
 } )();
 </script>
 <?php

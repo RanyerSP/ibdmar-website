@@ -36,7 +36,7 @@ tentar() {
 
 validar_entradas() {
     case "${COMANDO:-}" in
-        diagnostico | pos-deploy | newsletter-fila | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | traducao-registrar-base-campos | traducao-corrigir-termos | videos-importar-miniaturas | privado-mover-pdfs-livros | privado-mover-comprovantes) ;;
+        diagnostico | pos-deploy | newsletter-fila | traducao-corrigir-datas | traducao-enfileirar | migracao-links-drupal | migracao-importar-no | traducao-rodar-fila | config-fuso-sao-paulo | traducao-registrar-base | traducao-registrar-base-campos | traducao-corrigir-termos | videos-importar-miniaturas | privado-mover-pdfs-livros | privado-mover-comprovantes | usuarios-demo | usuarios-demo-remover) ;;
         *) falhar "comando inválido: '${COMANDO:-}'" ;;
     esac
     case "${EXECUTAR:-}" in
@@ -364,6 +364,15 @@ principal() {
             ;;
         privado-mover-comprovantes)
             args=(ibdmar privado mover-comprovantes-antigos)
+            ;;
+        # Contas de demonstração do homolog (equipe, conta sem painel e
+        # associado em cada estado da Minha Área). Com 'executar' marcado, a
+        # senha sorteada sai na saída abaixo — ver o cabeçalho do workflow.
+        usuarios-demo)
+            args=(ibdmar demo usuarios)
+            ;;
+        usuarios-demo-remover)
+            args=(ibdmar demo usuarios --remover)
             ;;
     esac
     if [ "$EXECUTAR" = true ]; then

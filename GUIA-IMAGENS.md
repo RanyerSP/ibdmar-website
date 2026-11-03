@@ -12,19 +12,42 @@ por quê.
 
 ## Tabela rápida
 
-| Onde a imagem aparece | Proporção | Caixa no site | **Mande assim** |
-|---|---|---|---|
-| **Notícia** — capa | 4:5 (retrato) | 360 × 450 px | **1080 × 1350 px** |
-| **Livro / Publicação** — capa | 2:3 (retrato) | 335 × 447 px | **1000 × 1500 px** |
-| **Podcast** — capa do episódio | 1:1 (quadrado) | 336 × 336 px | **1000 × 1000 px** |
-| **Evento / Congresso** — capa | 3:2 (paisagem) | 260 × 173 px | **1200 × 800 px** |
-| **Evento** — fotos da galeria | 3:2 (paisagem) | 266 × 177 px | **1200 × 800 px** |
-| **Evento** — logo de parceiro | livre | altura 90 px | **PNG transparente, altura ≥ 180 px** |
-| **Diretoria / Conselho Fiscal** — foto | 3:2 (paisagem) | 342 × 228 px | **1200 × 800 px** |
-| **Apoios Permanentes** — logo | livre | altura 70 px | **PNG transparente, altura ≥ 140 px** |
-| **Rede** — avatar | 1:1 (círculo) | 96 × 96 px | **400 × 400 px** |
-| **Memorial** — retrato | 1:1 (círculo) | 200 × 200 px | **800 × 800 px** |
-| **Vídeo** — miniatura | 16:9 (paisagem) | 336 × 189 px | **1280 × 720 px** |
+<!-- TABELA-IMAGENS:INICIO — gerada por docs/manual/gerar-tabela-imagens.php; não editar à mão -->
+| Onde a imagem aparece | Proporção | **Mande assim** |
+|---|---|---|
+| **Notícia — capa** | 4:5 (retrato) | **1080 × 1350 px** |
+| **Livro — capa** | 2:3 (retrato) | **1000 × 1500 px** |
+| **Podcast — capa do episódio** | 1:1 (quadrado) | **1000 × 1000 px** |
+| **Congresso — capa** | 3:2 (paisagem) | **1200 × 800 px** |
+| **Congresso — foto da galeria** | 3:2 (paisagem) | **1200 × 800 px** |
+| **Congresso — logo de parceiro** | livre | **PNG transparente, altura ≥ 180 px** |
+| **Rede — avatar** | 1:1 (quadrado) | **400 × 400 px** |
+| **Diretoria — foto** | 3:2 (paisagem) | **1200 × 800 px** |
+| **Conselho Fiscal — foto** | 3:2 (paisagem) | **1200 × 800 px** |
+| **Apoio Permanente — logo** | livre | **PNG transparente, altura ≥ 140 px** |
+| **Memorial — retrato** | 1:1 (quadrado) | **800 × 800 px** |
+<!-- TABELA-IMAGENS:FIM -->
+
+> As três colunas acima saem do código: cada campo de upload do painel declara
+> a proporção que espera e o tamanho ideal, e o gerador lê essas declarações.
+> Mudou um campo? Rode `php docs/manual/gerar-tabela-imagens.php` e os dois
+> documentos (este e o manual da equipe) ficam certos de uma vez. O job `lint`
+> do deploy recusa um pull request em que eles tenham ficado para trás.
+
+As duas notas abaixo são escritas à mão, porque não saem de um campo do painel:
+
+- **Miniatura de vídeo** — 16:9, 1280 × 720 px. Não está na tabela porque
+  ninguém envia: ela vem do YouTube junto com o vídeo
+  (`inc/youtube.php`, e o comando `videos-importar-miniaturas` para trazer as
+  antigas).
+- **Caixa no site** — o tamanho que a imagem ocupa na tela, que o guia citava
+  numa quarta coluna. Saiu da tabela por não ser confiável: `min_w`/`min_h` é
+  o dobro da caixa na maioria dos campos, mas é a caixa em tamanho real no
+  avatar da Rede e nas duas logos, então não há uma conta que valha para
+  todos. Os valores, conferidos à mão em 2026-10-31: notícia 360 × 450,
+  livro 335 × 447, podcast 336 × 336, congresso 260 × 173, galeria
+  266 × 177, logo de parceiro altura 90, diretoria e conselho 342 × 228,
+  apoio permanente altura 70, rede 96 × 96, memorial 200 × 200.
 
 Peso do arquivo: **até 500 KB é ótimo, até 2 MB passa, acima de 2 MB o
 celular sofre.** O painel avisa em tela quando o arquivo passa disso.

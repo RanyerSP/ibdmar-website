@@ -149,9 +149,8 @@ get_template_part(
 					<?php if ( ! $ibdmar_erro ) : ?>
 						<p class="ibdmar-contact-form__status ibdmar-contact-form__status--success"><?php esc_html_e( 'E-mail confirmado! Agora crie a senha que você vai usar para entrar.', 'ibdmar' ); ?></p>
 					<?php endif; ?>
-					<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Mínimo de 8 caracteres, com letras e números.', 'ibdmar' ); ?></p>
 				<?php else : ?>
-					<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Escolha uma senha nova (mínimo 8 caracteres, com letras e números).', 'ibdmar' ); ?></p>
+					<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Escolha uma senha nova.', 'ibdmar' ); ?></p>
 				<?php endif; ?>
 
 				<?php if ( ! $ibdmar_key_invalida ) : ?>
@@ -166,13 +165,52 @@ get_template_part(
 						// Na primeira senha, os rótulos do antigo formulário de
 						// cadastro ("Senha"), sem o "nova" (2026-10-21).
 						?>
+						<?php
+						/*
+						 * 2026-10-27: a regra da senha cobrada no próprio campo,
+						 * não só depois de enviar. O texto acima já dizia
+						 * "mínimo de 8 caracteres, com letras e números", mas o
+						 * campo aceitava qualquer coisa: quem digitasse "123"
+						 * só descobria depois do envio, com a página recarregada
+						 * e os dois campos em branco de novo.
+						 *
+						 * O 'pattern' é a MESMA regra de
+						 * ibdmar_validar_forca_senha() (inc/auth-security.php),
+						 * escrita como expressão: (?=.*[A-Za-z]) exige pelo menos
+						 * uma letra em algum ponto, (?=.*\d) pelo menos um
+						 * número, e .{8,} o comprimento. Símbolo continua
+						 * permitido — não é exigido, e não atrapalha.
+						 *
+						 * Quem valida de verdade continua sendo o servidor, logo
+						 * acima neste arquivo: isto aqui só evita a viagem
+						 * perdida. Se as duas regras divergirem um dia, a de lá
+						 * é que vale — mudar as duas juntas.
+						 *
+						 * A frase da regra é a mesma que ficava solta acima do
+						 * formulário até hoje (e que já está traduzida nos .po):
+						 * ela só mudou de lugar, para debaixo do campo a que se
+						 * refere, ligada a ele por aria-describedby.
+						 */
+						$ibdmar_senha_pattern = '(?=.*[A-Za-z])(?=.*\d).{8,}';
+						$ibdmar_senha_regra   = __( 'Mínimo de 8 caracteres, com letras e números.', 'ibdmar' );
+						?>
 						<div class="ibdmar-footer__field">
 							<label for="ibdmar-nova-senha"><?php echo $ibdmar_confirmado ? esc_html__( 'Senha', 'ibdmar' ) : esc_html__( 'Nova senha', 'ibdmar' ); ?></label>
-							<input type="password" id="ibdmar-nova-senha" name="senha" autocomplete="new-password" placeholder="********" required autofocus>
+							<input type="password" id="ibdmar-nova-senha" name="senha"
+								autocomplete="new-password" placeholder="********" required autofocus
+								minlength="8"
+								pattern="<?php echo esc_attr( $ibdmar_senha_pattern ); ?>"
+								aria-describedby="ibdmar-nova-senha-dica"
+								title="<?php echo esc_attr( $ibdmar_senha_regra ); ?>">
+							<p class="ibdmar-campo-dica" id="ibdmar-nova-senha-dica"><?php echo esc_html( $ibdmar_senha_regra ); ?></p>
 						</div>
 						<div class="ibdmar-footer__field">
 							<label for="ibdmar-nova-senha-confirmar"><?php echo $ibdmar_confirmado ? esc_html__( 'Confirmar senha', 'ibdmar' ) : esc_html__( 'Confirmar nova senha', 'ibdmar' ); ?></label>
-							<input type="password" id="ibdmar-nova-senha-confirmar" name="confirmar_senha" autocomplete="new-password" placeholder="********" required>
+							<input type="password" id="ibdmar-nova-senha-confirmar" name="confirmar_senha"
+								autocomplete="new-password" placeholder="********" required
+								minlength="8"
+								aria-describedby="ibdmar-nova-senha-confirmar-dica">
+							<p class="ibdmar-campo-dica" id="ibdmar-nova-senha-confirmar-dica"><?php esc_html_e( 'Repita a senha digitada acima.', 'ibdmar' ); ?></p>
 						</div>
 						<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php echo $ibdmar_confirmado ? esc_html__( 'Criar senha', 'ibdmar' ) : esc_html__( 'Salvar nova senha', 'ibdmar' ); ?></button>
 					</form>
@@ -183,5 +221,32 @@ get_template_part(
 	</div>
 </section>
 
+<script>
+( function () {
+	/*
+	 * "As senhas não coincidem" na hora de digitar, e não depois de enviar
+	 * (2026-10-27). setCustomValidity() é o jeito do próprio navegador: com
+	 * uma mensagem posta, o campo conta como inválido e o formulário não
+	 * envia; com a string vazia, volta a valer. Não substitui a conferência
+	 * do servidor, que roda de qualquer forma.
+	 */
+	var senha = document.getElementById( 'ibdmar-nova-senha' );
+	var confirmar = document.getElementById( 'ibdmar-nova-senha-confirmar' );
+
+	if ( ! senha || ! confirmar ) {
+		return;
+	}
+
+	function conferir() {
+		// Enquanto a confirmação está vazia não há o que reclamar: o
+		// "required" já cobra o preenchimento no envio.
+		var diferentes = '' !== confirmar.value && senha.value !== confirmar.value;
+		confirmar.setCustomValidity( diferentes ? '<?php echo esc_js( __( 'As senhas não coincidem.', 'ibdmar' ) ); ?>' : '' );
+	}
+
+	senha.addEventListener( 'input', conferir );
+	confirmar.addEventListener( 'input', conferir );
+} )();
+</script>
 <?php
 get_footer();
