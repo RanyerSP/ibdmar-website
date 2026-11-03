@@ -786,7 +786,11 @@
    antes de a pessoa errar, em vez de só no erro depois do envio. Ligada ao
    input por aria-describedby, então o leitor de tela a lê junto com o rótulo.
    --color-text-secondary (6,57:1 sobre branco) e não o token mais claro: é
-   texto de 13px, o menor da tela. */
+   texto de 13px, o menor da tela.
+
+   (2026-11-03) Vale também para o telefone, no Cadastro e na Minha Área.
+   Nasceram duas classes para a mesma coisa em PRs paralelos — esta e uma
+   .ibdmar-campo-ajuda, com o token mais claro; ficou esta, pelo contraste. */
 .ibdmar-campo-dica {
 	margin: var(--sp-8) 0 0;
 	font: var(--text-caption);

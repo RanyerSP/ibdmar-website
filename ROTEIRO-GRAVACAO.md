@@ -130,12 +130,14 @@ Legenda: **[mostrar]** = o que aparece na tela · **[dizer]** = a narração ·
 | 1 | **[mostrar]** `/noticias/` — a listagem com os cartões. |
 | 2 | **[mostrar]** Filtrar por categoria pelo submenu: **Radar Acadêmico**, depois **Panorama Internacional**. **[dizer]** "São 8 editorias; o endereço filtrado pode ser compartilhado." |
 | 3 | **[mostrar]** Abrir uma notícia: título, data, imagem, texto, e a volta para a listagem. |
-| 4 | **[mostrar]** Menu **Publicações → Livros** (`/livros/`): a estante, com capa e link de cada obra. Abrir uma. |
-| 5 | **[mostrar]** Menu **Publicações → Podcast Ao Mar!** (`/podcast/`): os episódios e o player do Spotify. Dar play em um. |
-| 6 | **[mostrar]** Menu **Publicações → Revista LACJLOS**. **[dizer]** "Esse é um link externo, para o periódico." |
-| 7 | **[mostrar]** Menu **Eventos → Congressos**: a lista de congressos. |
-| 8 | **[mostrar]** Abrir um congresso: descrição, **galeria de fotos** (clicar numa foto), **documentos do evento** (abrir um) e **Colaborações Temporárias**. |
-| 9 | **[mostrar]** Abrir `/rede/` direto no endereço. **[dizer]** "A Rede Internacional: as instituições parceiras de fora. A página está pronta; o link no menu entra quando o Instituto decidir publicá-la." |
+| 4 | **[mostrar]** Abrir o menu **Publicações**: ele vem em dois grupos — **Para ler** (Livros, Revista LACJLOS) e **Para ver e ouvir** (Podcast Ao Mar!, Vídeos). **[dizer]** "A Revista é marcada como site externo, para ninguém clicar sem querer." |
+| 5 | **[mostrar]** **Publicações → Livros** (`/livros/`): a estante, com capa e link de cada obra. Abrir uma. |
+| 6 | **[mostrar]** **Publicações → Podcast Ao Mar!** (`/podcast/`): os episódios, cada um com os botões **Spotify** e **YouTube**. Clicar no do Spotify e deixar abrir. **[por quê]** O site não toca o episódio: quem toca é o Spotify, e os botões levam direto para lá. |
+| 7 | **[mostrar]** **Publicações → Vídeos** (`/videos/`): o acervo do canal no YouTube, com as miniaturas. Clicar num vídeo e deixar abrir no YouTube. **[por quê]** As miniaturas são cópias guardadas no próprio site — nenhuma imagem vem de um servidor do Google antes do aceite de cookies. |
+| 8 | **[mostrar]** **Publicações → Revista LACJLOS**. **[dizer]** "Esse é um link externo, para o periódico." |
+| 9 | **[mostrar]** Menu **Eventos → Congressos**: a lista de congressos. |
+| 10 | **[mostrar]** Abrir um congresso: a faixa com **quando** e **onde** (e o botão de inscrição, se houver), o **texto do evento**, a **galeria de fotos** (clicar numa foto), os **documentos do evento** (abrir um) e as **Colaborações Temporárias**. |
+| 11 | **[mostrar]** Abrir `/rede/` direto no endereço. **[dizer]** "A Rede Internacional: as instituições parceiras de fora. A página está pronta; o link no menu entra quando o Instituto decidir publicá-la." |
 
 ---
 
@@ -167,16 +169,17 @@ e-mail). Deixe a caixa de entrada aberta em outra aba.
 | 1 | **[mostrar]** Menu **Associados → Benefícios e Associação** (`/associados/`): o que o associado ganha e o botão de cadastro. |
 | 2 | **[mostrar]** `/cadastro/`: o formulário. Preencher nome, seu e-mail de verdade, telefone. **[dizer]** "Repare que não há campo de senha — já volto nisso." |
 | 3 | **[mostrar]** A pergunta de **nacionalidade**. Marcar **Brasileira** → o campo de CPF aparece e fica obrigatório. Marcar **Outra** → o campo **some**. Voltar para Brasileira. **[dizer]** "O CPF é obrigatório só para brasileiros." |
-| 4 | **[mostrar]** **O campo de CPF só aceita número.** Tentar digitar letras: não entram. Colar um CPF com máscara (`529.982.247-25`): vira `52998224725` sozinho. Tentar digitar o 12º dígito: não entra. **[dizer]** "São exatamente 11 números, sem ponto nem traço — o campo não deixa errar o formato." |
-| 5 | **[mostrar]** Apagar um dígito (ficar com 10) e tentar enviar: o navegador cobra na hora, embaixo do campo. Depois digitar 11 números **inválidos** (ex.: `12345678901`) e enviar: aí o **servidor** recusa. **[dizer]** "O formato o navegador cobra; se os dígitos verificadores não fecham, quem recusa é o servidor. É de propósito que sejam duas camadas: a do navegador dá para desligar, a do servidor não." |
-| 6 | **[mostrar]** Tentar enviar **sem marcar o aceite** da Política e dos Termos: o navegador barra. **[dizer]** "E o aceite fica registrado, com a versão do texto que a pessoa aceitou — é o que a LGPD exige." |
-| 7 | **[mostrar]** Agora preencher tudo certo e criar a conta. A tela avisa que um link vai chegar por e-mail. |
-| 8 | **[mostrar]** A caixa de entrada: o e-mail **"Confirme seu e-mail — IBDMAR"**. Clicar no link. Ele abre a tela **"Criar sua senha"**, com o aviso verde "E-mail confirmado!". |
-| 9 | **[mostrar]** **O campo de senha cobra a regra.** Digitar `123` → o campo recusa (mínimo de 8). Digitar `12345678` (só números) → recusa. Digitar `abcdefgh` (só letras) → recusa. Digitar `senha123` → aceita. **[dizer]** "Mínimo de 8 caracteres, com pelo menos uma letra e um número — e a regra está escrita embaixo do campo, antes de a pessoa errar." |
-| 10 | **[mostrar]** Digitar uma confirmação **diferente**: o aviso "As senhas não coincidem" aparece na hora, sem recarregar a página. Corrigir e clicar em **Criar senha**. |
-| 11 | **[mostrar]** Entrar com a conta nova. Vai cair na **Minha Área**, com o selo **Em análise**. **[dizer]** "Ninguém é aprovado automaticamente: fica em análise até a equipe conferir." |
-| 12 | **[mostrar]** Sair. Em `/entrar/`, clicar em **Esqueci minha senha**, pedir com o mesmo e-mail, abrir o e-mail que chega e definir outra senha. **[dizer]** "A troca acontece com a cara do site, não na tela padrão do WordPress — e a mesma tela de antes, agora dizendo 'Definir nova senha'." |
-| 13 | **[mostrar]** Entrar de novo com a senha nova, e apontar a caixa **"Lembrar de mim"** (desmarcada por padrão). **[por quê]** Trocar a senha derruba todas as sessões abertas da conta — inclusive um "Lembrar de mim" de 14 dias em outro computador. |
+| 4 | **[mostrar]** **O campo de CPF só aceita número, e se formata sozinho.** Digitar `52998224725` devagar: os pontos e o traço aparecem conforme se digita, virando `529.982.247-25`. Tentar digitar letras: não entram. Tentar o 12º dígito: não entra. Colar um CPF já com pontuação: fica igual. **[dizer]** "Não dá para errar o formato: o campo aceita só número e põe a pontuação no lugar certo." |
+| 5 | **[mostrar]** O mesmo no **telefone**: digitar `31992131762` e ver virar `(31) 99213-1762`. **[dizer]** "E para quem é de fora do Brasil, começar com `+` mantém o número internacional como está." |
+| 6 | **[mostrar]** Apagar um dígito (ficar com 10) e tentar enviar: o navegador cobra na hora, embaixo do campo. Depois digitar 11 números **inválidos** (ex.: `12345678901`) e enviar: aí o **servidor** recusa. **[dizer]** "O formato o navegador cobra; se os dígitos verificadores não fecham, quem recusa é o servidor. É de propósito que sejam duas camadas: a do navegador dá para desligar, a do servidor não." |
+| 7 | **[mostrar]** Tentar enviar **sem marcar o aceite** da Política e dos Termos: o navegador barra. **[dizer]** "E o aceite fica registrado, com a versão do texto que a pessoa aceitou — é o que a LGPD exige." |
+| 8 | **[mostrar]** Agora preencher tudo certo e criar a conta. A tela avisa que um link vai chegar por e-mail. |
+| 9 | **[mostrar]** A caixa de entrada: o e-mail **"Confirme seu e-mail — IBDMAR"**. Clicar no link. Ele abre a tela **"Criar sua senha"**, com o aviso verde "E-mail confirmado!". |
+| 10 | **[mostrar]** **O campo de senha cobra a regra.** Digitar `123` → o campo recusa (mínimo de 8). Digitar `12345678` (só números) → recusa. Digitar `abcdefgh` (só letras) → recusa. Digitar `senha123` → aceita. **[dizer]** "Mínimo de 8 caracteres, com pelo menos uma letra e um número — e a regra está escrita embaixo do campo, antes de a pessoa errar." |
+| 11 | **[mostrar]** Digitar uma confirmação **diferente**: o aviso "As senhas não coincidem" aparece na hora, sem recarregar a página. Corrigir e clicar em **Criar senha**. |
+| 12 | **[mostrar]** Entrar com a conta nova. Vai cair na **Minha Área**, com o selo **Em análise**. **[dizer]** "Ninguém é aprovado automaticamente: fica em análise até a equipe conferir." |
+| 13 | **[mostrar]** Sair. Em `/entrar/`, clicar em **Esqueci minha senha**, pedir com o mesmo e-mail, abrir o e-mail que chega e definir outra senha. **[dizer]** "A troca acontece com a cara do site, não na tela padrão do WordPress — e a mesma tela de antes, agora dizendo 'Definir nova senha'." |
+| 14 | **[mostrar]** Entrar de novo com a senha nova, e apontar a caixa **"Lembrar de mim"** (desmarcada por padrão). **[por quê]** Trocar a senha derruba todas as sessões abertas da conta — inclusive um "Lembrar de mim" de 14 dias em outro computador. |
 
 ### Bloco 6 — Minha Área: os 4 estados e os direitos de LGPD (≈6 min)
 
@@ -204,15 +207,16 @@ Aqui as contas `demo.` fazem o trabalho. Entre e saia em
 |---|---|
 | 1 | **[mostrar]** Abrir `https://homolog.ibdmar.org/administrativo/noticias/` **sem estar logado**: o site manda para o login do painel. Entrar com **`demo.editor`** e mostrar que ele volta **para a tela de Notícias**, não para o início. **[dizer]** "O painel guarda onde você queria ir." |
 | 2 | **[mostrar]** O **Dashboard**: os números e o aviso de **mensagens sem resposta** (a que você mandou no bloco 2 está aí). Clicar no aviso. |
-| 3 | **[mostrar]** O **menu lateral** inteiro, item por item: Dashboard, Notícias, Publicações, Podcast, Eventos, Associados, Rede Internacional, Institucional, Mensagens de Contato, Newsletter, Mídia, Usuários, Configurações, Sair. **[dizer]** "Um painel próprio, em português, só com o que o Instituto usa — não a tela padrão do WordPress." |
+| 3 | **[mostrar]** O **menu lateral** inteiro, item por item: Dashboard, Notícias, Publicações, Podcast, Eventos, Associados, Rede Internacional, Institucional, Mensagens de Contato, Newsletter, Mídia, Usuários, Configurações, Sair. **[dizer]** "Um painel próprio, em português, só com o que o Instituto usa — não a tela padrão do WordPress." **[por quê]** O **Sair** devolve para a página inicial do site, não para a tela de login do painel. |
 | 4 | **[mostrar]** Estreitar a janela: o menu **recolhe** e mostra o nome da seção atual. **[dizer]** "O painel funciona no celular." Voltar ao tamanho normal. |
-| 5 | **[mostrar]** **Notícias**: a listagem, com **busca** por título, **filtro por categoria**, e as colunas Status, **Idiomas** e Data. **[dizer]** "A coluna Idiomas mostra, notícia por notícia, em quais dos quatro idiomas ela já está." |
+| 5 | **[mostrar]** **Notícias**: a listagem, com **busca** por título, **filtro por categoria** e as colunas Status, **Traduções** e Data. **[dizer]** "Cada linha é uma notícia, não um idioma — os selos ao lado mostram em quais dos quatro ela já está, e clicar num selo abre aquela versão." |
+| 5b | **[mostrar]** O seletor de idioma da barra: trocar para **Só o que falta traduzir**, depois **Só em inglês**, e voltar para **Uma linha por publicação**. **[por quê]** Cada idioma é um conteúdo separado por dentro; a listagem junta tudo numa linha só para não repetir a mesma notícia quatro vezes. |
 | 6 | **[mostrar]** **Nova notícia**: preencher título, resumo, escolher a **categoria**, enviar a **imagem destacada** e escrever o texto. **Salvar como rascunho**. |
 | 7 | **[mostrar]** Reabrir, mudar algo e **publicar**. Abrir a notícia no site, em outra aba. **[dizer]** "Publicou, está no ar — e a tradução para inglês, espanhol e francês entra na fila automaticamente." |
-| 8 | **[mostrar]** Na listagem, a coluna **Idiomas** da notícia nova. Clicar na ação **Traduzir agora** e mostrar os idiomas aparecendo. **[dizer]** "Dá para esperar a fila automática ou pedir a tradução na hora." |
+| 8 | **[mostrar]** Na listagem, a coluna **Traduções** da notícia nova: só o selo **PT** aceso. Clicar em **Traduzir agora** e mostrar os outros três acendendo. Clicar no selo **EN** para abrir a tradução — e mostrar o aviso, na coluna da direita do formulário, de que aquela versão não é o original. **[dizer]** "Dá para esperar a fila automática ou pedir a tradução na hora. E a tradução se abre por aqui, mas quem se edita é sempre o português." |
 | 9 | **[mostrar]** Abrir a notícia no site em **EN** pelo seletor de idioma. |
 | 10 | **[mostrar]** **O rascunho que não se perde.** Abrir **+ Nova Notícia**, escrever bastante coisa e, **sem salvar**, clicar em "← Voltar". O navegador avisa. Confirmar a saída, e abrir **+ Nova Notícia** de novo: aparece uma faixa oferecendo **restaurar** o que foi digitado. Restaurar. **[dizer]** "Nada do que foi digitado se perde — nem se a pessoa sair sem salvar, nem se a sessão expirar." **[por quê]** O rascunho fica no navegador de quem digitou, não no servidor: assim o texto nunca sai da máquina dela. |
-| 11 | **[mostrar]** Voltar ao painel e, na linha da notícia de teste, clicar em **Excluir**: aparece o pedido de confirmação, e ela vai para a lixeira. **[dizer]** "Excluir move para a lixeira — nada é perdido por um clique errado." |
+| 11 | **[mostrar]** Voltar ao painel e, na linha da notícia de teste, clicar em **Excluir**: o pedido de confirmação diz que as traduções vão junto, e tudo vai para a lixeira. **[dizer]** "Excluir move para a lixeira — nada é perdido por um clique errado — e leva as quatro versões, para nenhuma ficar no ar sozinha." |
 
 ---
 
@@ -224,7 +228,7 @@ Aqui as contas `demo.` fazem o trabalho. Entre e saia em
 | 2 | **[mostrar]** **Podcast Ao Mar!**: criar um episódio com **link do Spotify** e capa, salvar, e mostrar em `/podcast/`. Depois excluir. |
 | 3 | **[mostrar]** **Eventos**: a listagem. Criar um congresso: título, data, local, descrição e imagem. Salvar. |
 | 4 | **[mostrar]** Reabrir o congresso e, dentro dele, as três listas: **Galeria** (enviar 3 fotos), **Documentos** (enviar um PDF) e **Colaborações** (adicionar um parceiro com logo). **[dizer]** "São três listas que crescem sozinhas, dentro do próprio evento." |
-| 5 | **[mostrar]** Abrir o congresso no site: galeria, documentos e colaborações aparecendo. |
+| 5 | **[mostrar]** Abrir o congresso no site: a faixa com **quando** e **onde**, o **texto do evento**, e abaixo a galeria, os documentos e as colaborações. |
 | 6 | **[mostrar]** Voltar ao painel e excluir o congresso de teste. |
 
 ---

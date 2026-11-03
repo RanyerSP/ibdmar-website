@@ -59,6 +59,16 @@ function ibdmar_admin_associado_save_handler() {
 		$ibdmar_cpf = ibdmar_normalizar_cpf( $ibdmar_cpf );
 	}
 
+	// (2026-11-01) Telefone pela mesma regra do Cadastro e da Minha Área
+	// (ibdmar_telefone_valido(), em inc/privacidade.php). Até aqui o painel
+	// gravava o campo como viesse, letras inclusive. Vazio continua
+	// permitido: nem todo associado antigo tem telefone registrado.
+	$ibdmar_telefone = trim( $ibdmar_telefone );
+	if ( '' !== $ibdmar_telefone && ! ibdmar_telefone_valido( $ibdmar_telefone ) ) {
+		wp_safe_redirect( home_url( '/administrativo/associados/formulario/?post_id=' . $ibdmar_post_id . '&ibdmar_erro=telefone' ) );
+		exit;
+	}
+
 	$ibdmar_atualizado = wp_update_post(
 		array(
 			'ID'          => $ibdmar_post_id,

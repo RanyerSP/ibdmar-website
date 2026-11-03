@@ -211,6 +211,12 @@ não fecha a conta dos verificadores:
 12345678901
 ```
 
+Digite só os números: o campo põe os pontos e o traço sozinho, e o que
+aparece na tela é `123.456.789-01`. Como o formato fica certo, o navegador
+deixa enviar — e é o **servidor** que recusa, que é justamente o ponto a
+mostrar. Para ver a camada do navegador agindo, apague um dígito e tente
+enviar com 10.
+
 **E para corrigir**, use o que já está no cadastro de demonstração — é um
 número estruturalmente válido, escolhido quando as contas foram criadas:
 

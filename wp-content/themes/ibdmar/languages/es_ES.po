@@ -1353,16 +1353,106 @@ msgstr "Registro anterior %d"
 
 msgid "substituído em %s"
 msgstr "reemplazado el %s"
+
 # Campos do cadastro e da senha com a regra cobrada no próprio campo
 # (2026-10-27): CPF só com os 11 números, senha com a regra visível.
-msgid "O CPF tem 11 números, sem pontos nem traço."
-msgstr "El CPF tiene 11 números, sin puntos ni guion."
+msgid "O CPF tem 11 números. Os pontos e o traço aparecem sozinhos enquanto você digita."
+msgstr "El CPF tiene 11 números. Los puntos y el guion aparecen solos mientras escribe."
 
-msgid "Só números — 11 dígitos, sem pontos nem traço."
-msgstr "Solo números — 11 dígitos, sin puntos ni guion."
 
 msgid "Escolha uma senha nova."
 msgstr "Elija una contraseña nueva."
 
 msgid "Repita a senha digitada acima."
 msgstr "Repita la contraseña escrita arriba."
+
+#: inc/nav-fallback.php:206
+msgid "Vídeos"
+msgstr "Vídeos"
+
+#: inc/nav-fallback.php:202
+msgid "Para ler"
+msgstr "Para leer"
+
+#: inc/nav-fallback.php:205
+msgid "Para ver e ouvir"
+msgstr "Para ver y escuchar"
+
+#: inc/nav-fallback.php:267
+msgid "(site externo)"
+msgstr "(sitio externo)"
+
+#: page-videos.php:72
+msgid ""
+"Palestras, debates e aulas abertas do IBDMAR, publicados no canal do "
+"Instituto no YouTube."
+msgstr ""
+"Conferencias, debates y clases abiertas del IBDMAR, publicados en el "
+"canal del Instituto en YouTube."
+
+#: page-videos.php:131
+msgid "Assistir no YouTube"
+msgstr "Ver en YouTube"
+
+#: single-evento.php:211
+msgid "Dados do evento"
+msgstr "Datos del evento"
+
+#: single-evento.php:216
+msgid "Quando"
+msgstr "Cuándo"
+
+#: single-evento.php:229
+msgid "Inscrições e programação"
+msgstr "Inscripciones y programa"
+
+#: single-evento.php:129
+msgid "%1$s a %2$s"
+msgstr "%1$s a %2$s"
+
+#: single-evento.php:117
+msgctxt "formato de data de evento"
+msgid "j \\d\\e F \\d\\e Y"
+msgstr "j \\d\\e F \\d\\e Y"
+
+#: single-evento.php:119
+msgctxt "formato de data de evento (só o dia)"
+msgid "j"
+msgstr "j"
+
+#: single-evento.php:121
+msgctxt "formato de data de evento (dia e mês)"
+msgid "j \\d\\e F"
+msgstr "j \\d\\e F"
+
+#: single-evento.php:321
+msgid ""
+"As informações deste congresso ainda estão sendo preparadas. Em breve "
+"esta página traz a programação, as fotos e os documentos do evento."
+msgstr ""
+"La información de este congreso aún se está preparando. Pronto esta "
+"página traerá el programa, las fotos y los documentos del evento."
+
+#: single-evento.php:325
+msgid "Preencher os dados deste evento no painel"
+msgstr "Completar los datos de este evento en el panel"
+
+#: page-cadastro.php:83
+msgid ""
+"Telefone inválido. Digite só os números, com DDD — ou, de fora do "
+"Brasil, comece com \"+\" e o código do país."
+msgstr ""
+"Teléfono no válido. Escriba solo los números, con el prefijo — o, desde "
+"fuera de Brasil, empiece con \"+\" y el código del país."
+
+#: page-cadastro.php:239, page-minha-area.php:130
+msgid ""
+"Só números: DDD e telefone. De fora do Brasil, comece com \"+\" e o código "
+"do país."
+msgstr ""
+"Solo números: prefijo y teléfono. Desde fuera de Brasil, empiece con \"+\" "
+"y el código del país."
+
+#: page-cadastro.php:252
+msgid "Só os 11 números do CPF — os pontos e o traço aparecem sozinhos."
+msgstr "Solo los 11 números del CPF — los puntos y el guion aparecen solos."

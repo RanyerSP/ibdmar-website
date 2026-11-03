@@ -193,7 +193,7 @@ sabe a diferença entre rascunho e publicado.
 | | |
 |---|---|
 | 1 | **[dizer]** A abertura: *"Publicar uma notícia é o que você mais vai fazer aqui dentro. Vou fazer uma do começo ao fim: texto, categoria, imagem de capa, e no ar."* |
-| 2 | **[fazer]** Menu **Notícias**. **[mostrar]** A listagem: a busca, o filtro por categoria, e as colunas Status, Idiomas e Data. **[dizer]** "A coluna Idiomas mostra em quais dos quatro idiomas a notícia já existe. Já volto nisso." |
+| 2 | **[fazer]** Menu **Notícias**. **[mostrar]** A listagem: a busca, o filtro por categoria, e as colunas Status, **Traduções** e Data. **[dizer]** "Cada linha é uma notícia, não um idioma. Os selos ao lado mostram em quais dos quatro ela já existe — e clicar num selo abre aquela versão. Já volto nisso." |
 | 3 | **[fazer]** **+ Nova Notícia**. |
 | 4 | **[fazer]** **Título**. **[dizer]** "É o que aparece no card e na aba do navegador." |
 | 5 | **[fazer]** **Resumo**, duas ou três linhas. **[dizer]** "Este é o texto que aparece embaixo do título no card, na home e na listagem. Se ficar vazio, o card fica seco." |
@@ -203,7 +203,7 @@ sabe a diferença entre rascunho e publicado.
 | 9 | **[fazer]** **Status: Rascunho** → **Salvar**. **[dizer]** "Rascunho é o que você usa para continuar depois. Ninguém vê." |
 | 10 | **[fazer]** Voltar à listagem e mostrar a notícia como rascunho. Reabrir, mudar **Status: Publicado**, **Salvar**. |
 | 11 | **[fazer]** Numa segunda aba, abrir `/noticias/` e mostrar a notícia no ar. **[dizer]** "Publicou, está no site." |
-| 12 | **[fazer]** Voltar à listagem e mostrar a coluna **Idiomas** da notícia nova. Clicar em **Traduzir agora**. **[dizer]** "Inglês, espanhol e francês saem sozinhos. Se tiver pressa, este link traduz na hora. E você só escreve em português — sempre." |
+| 12 | **[fazer]** Voltar à listagem e mostrar a coluna **Traduções** da notícia nova: só o selo **PT** aceso. Clicar em **Traduzir agora** e ver os outros três acenderem. **[dizer]** "Inglês, espanhol e francês saem sozinhos. Se tiver pressa, este link traduz na hora. E você só escreve em português — sempre: se abrir uma tradução pelo selo, o próprio formulário avisa que aquilo não é o original." |
 | 13 | **[fazer]** Reabrir a notícia, corrigir uma palavra no texto, salvar. **[dizer]** "Corrigiu o português? As traduções são refeitas sozinhas, acompanhando o original." |
 | 14 | **[mostrar]** Na listagem, a ação **Excluir** e a confirmação que aparece. **[dizer]** "Excluir manda para a lixeira. Nada se perde por um clique errado." |
 

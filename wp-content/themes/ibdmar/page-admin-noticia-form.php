@@ -37,13 +37,11 @@ $ibdmar_cat_atual = $ibdmar_editing ? wp_get_post_terms( $ibdmar_post_id, 'categ
 $ibdmar_capa_id  = $ibdmar_editing ? get_post_thumbnail_id( $ibdmar_post_id ) : 0;
 $ibdmar_lang     = $ibdmar_editing && function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $ibdmar_post_id ) : ( function_exists( 'pll_default_language' ) ? pll_default_language() : '' );
 
-$ibdmar_categorias = get_terms(
-	array(
-		'taxonomy'   => 'categoria_noticia',
-		'hide_empty' => false,
-		'lang'       => '',
-	)
-);
+// (2026-11-01) As categorias saem agrupadas por idioma, com o idioma desta
+// notícia primeiro — antes eram as ~36 dos 4 idiomas numa lista plana e
+// alfabética, com três "Institucional" seguidos. Ver
+// ibdmar_admin_termos_por_idioma() em inc/admin-formularios.php.
+$ibdmar_grupos_categoria = ibdmar_admin_termos_por_idioma( 'categoria_noticia', $ibdmar_lang );
 
 get_header( 'blank' );
 ?>
@@ -126,17 +124,28 @@ get_header( 'blank' );
 						<label for="ibdmar-categoria"><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></label>
 						<select id="ibdmar-categoria" name="categoria">
 							<option value=""><?php esc_html_e( 'Selecione…', 'ibdmar' ); ?></option>
-							<?php foreach ( $ibdmar_categorias as $ibdmar_term ) : ?>
-								<option value="<?php echo esc_attr( $ibdmar_term->term_id ); ?>" <?php selected( in_array( $ibdmar_term->term_id, $ibdmar_cat_atual, true ) ); ?>><?php echo esc_html( $ibdmar_term->name ); ?></option>
+							<?php foreach ( $ibdmar_grupos_categoria as $ibdmar_grupo ) : ?>
+								<?php if ( '' !== $ibdmar_grupo['rotulo'] ) : ?>
+									<optgroup label="<?php echo esc_attr( $ibdmar_grupo['rotulo'] ); ?>">
+								<?php endif; ?>
+								<?php foreach ( $ibdmar_grupo['termos'] as $ibdmar_term ) : ?>
+									<option value="<?php echo esc_attr( $ibdmar_term->term_id ); ?>" <?php selected( in_array( $ibdmar_term->term_id, $ibdmar_cat_atual, true ) ); ?>><?php echo esc_html( $ibdmar_term->name ); ?></option>
+								<?php endforeach; ?>
+								<?php if ( '' !== $ibdmar_grupo['rotulo'] ) : ?>
+									</optgroup>
+								<?php endif; ?>
 							<?php endforeach; ?>
 						</select>
+						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'As categorias aparecem agrupadas por idioma, e as do idioma desta notícia vêm primeiro. Marcar a de outro idioma tira a notícia dos filtros da editoria.', 'ibdmar' ); ?></p>
 					</div>
 
-					<div class="ibdmar-admin__field">
-						<label><?php esc_html_e( 'Idioma', 'ibdmar' ); ?></label>
-						<p class="ibdmar-admin__lang-current"><?php echo esc_html( strtoupper( $ibdmar_lang ?: '—' ) ); ?></p>
-						<p class="ibdmar-admin__field-hint"><?php esc_html_e( 'Traduções são criadas pelo wp-admin (ícone "+" na tela de tradução) ou revisadas na Auditoria de Tradução.', 'ibdmar' ); ?></p>
-					</div>
+					<?php
+					// (2026-11-02) Era este bloco escrito à mão, e só aqui. Virou
+					// ibdmar_admin_campo_idioma_do_post() (inc/admin-traducoes.php),
+					// igual nos outros formulários: numa tradução ele avisa que não é
+					// o original e oferece o link de volta.
+					ibdmar_admin_campo_idioma_do_post( $ibdmar_post_id, home_url( '/administrativo/noticias/formulario/' ) );
+					?>
 
 					<div class="ibdmar-admin__field">
 						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>

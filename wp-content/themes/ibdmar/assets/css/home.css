@@ -340,8 +340,10 @@
 	background: rgba(255, 255, 255, 0.12);
 }
 
-/* Capa quadrada pequena (as capas do Spotify são 640x640), com o play no
-   canto inferior direito para não cobrir o rosto do convidado. */
+/* Capa quadrada pequena (as capas do Spotify são 640x640). O botão de play
+   que ficava no canto inferior direito saiu em 2026-11-01 (ver
+   template-parts/sections/podcast-home.php); o alinhamento ao canto fica
+   como está porque não há mais nada a posicionar dentro da caixa. */
 .ibdmar-podcast-card__thumb {
 	position: relative;
 	display: flex;
@@ -371,24 +373,6 @@
 	position: absolute;
 	inset: 0;
 	border-radius: 8px;
-}
-
-.ibdmar-podcast-card__play {
-	position: relative;
-	z-index: 1;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 30px;
-	height: 30px;
-	border-radius: 50%;
-	background: var(--color-surface-primary);
-	color: var(--color-secondary);
-	box-shadow: 0 2px 8px rgba(16, 40, 61, 0.28);
-}
-
-.ibdmar-podcast-card__play svg {
-	margin-left: 2px;
 }
 
 .ibdmar-podcast-card__title {

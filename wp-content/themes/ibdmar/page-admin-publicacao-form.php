@@ -134,6 +134,15 @@ get_header( 'blank' );
 					);
 					?>
 
+					<?php
+					// (2026-11-02) Qual versão está aberta aqui. Virou
+					// necessário quando a lista passou a abrir as traduções
+					// direto pelos selos da coluna "Traduções" — ver
+					// ibdmar_admin_campo_idioma_do_post() em
+					// inc/admin-traducoes.php.
+					ibdmar_admin_campo_idioma_do_post( $ibdmar_post_id, home_url( '/administrativo/publicacoes/formulario/' ) );
+					?>
+
 					<div class="ibdmar-admin__field">
 						<label><?php esc_html_e( 'Status', 'ibdmar' ); ?></label>
 						<div class="ibdmar-admin__pill-choice">

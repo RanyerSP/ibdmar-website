@@ -69,3 +69,124 @@ function ibdmar_admin_aviso_sessao_expirada() {
 
 	return true;
 }
+
+/**
+ * Categorias de uma taxonomia agrupadas por idioma, para o <select> dos
+ * formulários do painel (2026-11-01, pedido do Ranyer).
+ *
+ * O problema que isso resolve: a lista era um get_terms() com
+ * `'lang' => ''` (todos os idiomas) jogado num <select> plano, em ordem
+ * alfabética. Na prática saíam as ~36 categorias dos 4 idiomas misturadas
+ * numa coluna só — "¡Al Mar!", "À l'Agenda", "Academic Radar", "Ao Mar!",
+ * "Between Lines and Waves"… — com três "Institucional" seguidos (pt, es e
+ * o do francês) sem nada que dissesse qual era qual. Escolher a categoria
+ * certa dependia de adivinhar o idioma pelo acento da palavra, e marcar uma
+ * de outro idioma não dá erro nenhum: a notícia só some dos filtros daquela
+ * editoria.
+ *
+ * Agora cada idioma é um <optgroup> com o nome do idioma no cabeçalho, o
+ * idioma da própria notícia vem primeiro (é o que a pessoa quer em 99% dos
+ * casos) e, dentro de cada grupo, os nomes saem em ordem alfabética do
+ * idioma (pt-BR ordena "Área" junto de "Agenda", o que `ORDER BY` do MySQL
+ * não faz).
+ *
+ * Sem o Polylang ativo, ou se nenhum termo tiver idioma, devolve um único
+ * grupo sem rótulo — ou seja, o <select> plano de antes.
+ *
+ * @param string $taxonomy       Taxonomia ('categoria_noticia', ...).
+ * @param string $idioma_primeiro Slug do idioma que vem primeiro ('pt', 'en', ...), ou ''.
+ * @return array[] Lista de array( 'rotulo' => string, 'termos' => WP_Term[] ).
+ */
+function ibdmar_admin_termos_por_idioma( $taxonomy, $idioma_primeiro = '' ) {
+	$termos = get_terms(
+		array(
+			'taxonomy'   => $taxonomy,
+			'hide_empty' => false,
+			// Todos os idiomas: o painel edita notícia de qualquer um deles,
+			// e o Polylang filtraria pelo idioma da tela (sempre o do
+			// administrativo, não o da notícia).
+			'lang'       => '',
+		)
+	);
+
+	if ( empty( $termos ) || is_wp_error( $termos ) ) {
+		return array();
+	}
+
+	if ( ! function_exists( 'pll_get_term_language' ) ) {
+		return array( array( 'rotulo' => '', 'termos' => $termos ) );
+	}
+
+	// Nome de cada idioma como o Polylang o mostra ("Português", "English"…).
+	$ibdmar_nomes = array();
+	if ( function_exists( 'pll_languages_list' ) ) {
+		$ibdmar_slugs       = (array) pll_languages_list( array( 'fields' => 'slug' ) );
+		$ibdmar_nomes_lista = (array) pll_languages_list( array( 'fields' => 'name' ) );
+		// As duas listas vêm do mesmo Polylang e têm o mesmo tamanho; a
+		// conferência é só para array_combine() não lançar ValueError (PHP 8)
+		// e derrubar a tela do formulário se um dia deixarem de ter.
+		if ( count( $ibdmar_slugs ) === count( $ibdmar_nomes_lista ) ) {
+			$ibdmar_nomes = array_combine( $ibdmar_slugs, $ibdmar_nomes_lista );
+		}
+	}
+
+	$ibdmar_grupos = array();
+	foreach ( $termos as $ibdmar_termo ) {
+		$ibdmar_idioma = (string) pll_get_term_language( $ibdmar_termo->term_id );
+		$ibdmar_grupos[ $ibdmar_idioma ][] = $ibdmar_termo;
+	}
+
+	// Nenhum termo tem idioma (Polylang ativo, taxonomia não traduzível):
+	// volta a ser uma lista só, sem cabeçalho de grupo.
+	if ( array_keys( $ibdmar_grupos ) === array( '' ) ) {
+		return array( array( 'rotulo' => '', 'termos' => $termos ) );
+	}
+
+	// Idioma da notícia primeiro; os outros na ordem do Polylang; o grupo
+	// sem idioma (termo antigo, criado antes do Polylang) por último.
+	$ibdmar_ordem = array();
+	if ( $idioma_primeiro && isset( $ibdmar_grupos[ $idioma_primeiro ] ) ) {
+		$ibdmar_ordem[] = $idioma_primeiro;
+	}
+	foreach ( array_keys( $ibdmar_nomes ) as $ibdmar_slug ) {
+		if ( isset( $ibdmar_grupos[ $ibdmar_slug ] ) && ! in_array( $ibdmar_slug, $ibdmar_ordem, true ) ) {
+			$ibdmar_ordem[] = $ibdmar_slug;
+		}
+	}
+	foreach ( array_keys( $ibdmar_grupos ) as $ibdmar_slug ) {
+		if ( ! in_array( $ibdmar_slug, $ibdmar_ordem, true ) ) {
+			$ibdmar_ordem[] = $ibdmar_slug;
+		}
+	}
+
+	$ibdmar_lista = array();
+	foreach ( $ibdmar_ordem as $ibdmar_slug ) {
+		$ibdmar_do_grupo = $ibdmar_grupos[ $ibdmar_slug ];
+		// Ordem alfabética do idioma: Collator quando a extensão intl existe
+		// no servidor, strcoll() como segunda opção (a Hostinger tem as duas,
+		// mas o Local/Flywheel nem sempre traz a intl).
+		if ( class_exists( 'Collator' ) ) {
+			$ibdmar_collator = new Collator( $ibdmar_slug ? $ibdmar_slug : 'pt_BR' );
+			usort(
+				$ibdmar_do_grupo,
+				function ( $a, $b ) use ( $ibdmar_collator ) {
+					return (int) $ibdmar_collator->compare( $a->name, $b->name );
+				}
+			);
+		} else {
+			usort(
+				$ibdmar_do_grupo,
+				function ( $a, $b ) {
+					return strcasecmp( remove_accents( $a->name ), remove_accents( $b->name ) );
+				}
+			);
+		}
+
+		$ibdmar_lista[] = array(
+			'rotulo' => isset( $ibdmar_nomes[ $ibdmar_slug ] ) ? $ibdmar_nomes[ $ibdmar_slug ] : ( $ibdmar_slug ? strtoupper( $ibdmar_slug ) : __( 'Sem idioma definido', 'ibdmar' ) ),
+			'termos' => $ibdmar_do_grupo,
+		);
+	}
+
+	return $ibdmar_lista;
+}

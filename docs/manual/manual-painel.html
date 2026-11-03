@@ -630,7 +630,12 @@ details[open] summary { border-bottom: 1px solid var(--mar-linha); }
 				</div>
 				<ol class="passos">
 					<li>Na listagem, use a <strong>busca</strong> por título ou o filtro por <strong>categoria</strong>.</li>
-					<li>A coluna <strong>Idiomas</strong> mostra em quais dos quatro a notícia já existe.</li>
+					<li>
+						Cada linha é <strong>uma notícia</strong>, não um idioma. A coluna
+						<strong>Traduções</strong> traz um selo por idioma: o que já existe
+						fica em destaque e <strong>abre aquela versão quando clicado</strong>;
+						o que falta fica apagado.
+					</li>
 					<li>Clique em <strong>Editar</strong>, corrija e salve.</li>
 				</ol>
 				<div class="aviso">
@@ -1011,8 +1016,29 @@ details[open] summary { border-bottom: 1px solid var(--mar-linha); }
 				<li><strong>Publicou?</strong> Entra na fila. A tradução sai sozinha.</li>
 				<li><strong>Com pressa?</strong> Use <strong>Traduzir agora</strong> na linha do conteúdo, na listagem.</li>
 				<li><strong>Corrigiu o português depois?</strong> As traduções são refeitas sozinhas, acompanhando o original.</li>
-				<li><strong>Quer conferir o que falta?</strong> No wp-admin, <strong>Ferramentas → Auditoria de Tradução</strong> lista o que ainda não está nos quatro idiomas.</li>
+				<li><strong>Quer conferir o que falta?</strong> Na barra de filtros de qualquer listagem, o seletor de idioma tem <strong>Só o que falta traduzir</strong>. No wp-admin, <strong>Ferramentas → Auditoria de Tradução</strong> dá a mesma lista, de todos os tipos de uma vez.</li>
 			</ul>
+
+			<div class="aviso">
+				<p>
+					<strong>Uma linha por publicação.</strong> As listagens mostram cada
+					conteúdo uma vez só, com os outros idiomas nos selos da coluna
+					<strong>Traduções</strong> — clicar num selo abre aquela versão. Para
+					voltar a ver um idioma por vez, use o seletor da barra
+					(<strong>Só em inglês</strong>, por exemplo).
+				</p>
+				<p>
+					<strong>Ao abrir uma tradução</strong>, o formulário avisa, na coluna da
+					direita, que aquela versão não é o original — e dá o link de volta para
+					ele. Vale a pena voltar: o que você escrever na tradução é substituído
+					no próximo salvamento do português.
+				</p>
+				<p>
+					<strong>Excluir leva as traduções junto.</strong> O aviso de confirmação
+					diz quantas versões vão para a lixeira. Nada é apagado de vez: dá para
+					recuperar uma a uma no wp-admin.
+				</p>
+			</div>
 
 			<div class="aviso aviso--atencao">
 				<p>

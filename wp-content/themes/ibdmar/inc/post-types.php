@@ -245,7 +245,10 @@ function ibdmar_cpt_destinos( $contexto ) {
 			'noticia'    => array( 'noticias', '' ),
 			// "Publicações" do menu abre em Livros (ver inc/nav-fallback.php).
 			'publicacao' => array( 'livros', '' ),
-			'video'      => array( '', 'videos' ),
+			// (2026-11-01) Era array( '', 'videos' ), o carrossel da Home.
+			// Agora existe tela própria (page-videos.php); ibdmar_videos_url()
+			// cuida do caso de a Página ainda não existir.
+			'video'      => array( 'videos', '' ),
 			'portaria'   => array( 'estatuto', '' ),
 		);
 	}
@@ -259,8 +262,22 @@ function ibdmar_cpt_destinos( $contexto ) {
 		'membro_rede'         => array( 'rede', '' ),
 		'portaria'            => array( 'estatuto', '' ),
 		'comunicado'          => array( 'estatuto', '' ),
-		'video'               => array( '', 'videos' ),
+		'video'               => array( 'videos', '' ),
 	);
+}
+
+/**
+ * Onde os vídeos aparecem hoje (2026-11-01): a tela /videos/
+ * (page-videos.php). Enquanto a Página do WordPress com esse template não
+ * existe ou não está publicada, cai no carrossel de Vídeos da Home
+ * (/#videos), que é o destino de antes — assim um deploy do tema sem a
+ * Página criada não transforma os vídeos em 404.
+ *
+ * @return string
+ */
+function ibdmar_videos_url() {
+	$url = ibdmar_cpt_url_destino( 'videos' );
+	return $url ? $url : ibdmar_cpt_url_destino( '', 'videos' );
 }
 
 /**
@@ -334,6 +351,9 @@ function ibdmar_cpt_destino_post( $post ) {
 	if ( in_array( $post->post_type, array( 'evento_documento', 'evento_colaboracao' ), true ) ) {
 		return ibdmar_cpt_destino_item_evento( $post );
 	}
+	if ( 'video' === $post->post_type ) {
+		return ibdmar_videos_url();
+	}
 	$mapa = ibdmar_cpt_destinos( 'individual' );
 	if ( ! isset( $mapa[ $post->post_type ] ) ) {
 		return null;
@@ -367,7 +387,7 @@ function ibdmar_cpt_destino_termo( $termo ) {
 			return ibdmar_cpt_url_destino( $e_podcast ? 'podcast' : 'livros' );
 
 		case 'tipo_video':
-			return ibdmar_cpt_url_destino( '', 'videos' );
+			return ibdmar_videos_url();
 	}
 	return null;
 }
@@ -403,7 +423,9 @@ function ibdmar_redirecionar_cpts_sem_pagina() {
 		$tipo = get_query_var( 'post_type' );
 		$tipo = is_array( $tipo ) ? reset( $tipo ) : $tipo;
 		$mapa = ibdmar_cpt_destinos( 'arquivo' );
-		if ( is_string( $tipo ) && isset( $mapa[ $tipo ] ) ) {
+		if ( 'video' === $tipo ) {
+			$destino = ibdmar_videos_url();
+		} elseif ( is_string( $tipo ) && isset( $mapa[ $tipo ] ) ) {
 			$destino = ibdmar_cpt_url_destino( $mapa[ $tipo ][0], $mapa[ $tipo ][1] );
 		}
 	} elseif ( is_tax( array( 'categoria_noticia', 'tipo_publicacao', 'tipo_video' ) ) ) {

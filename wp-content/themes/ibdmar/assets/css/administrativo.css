@@ -608,6 +608,70 @@ body {
 	font-weight: 600;
 }
 
+/* (2026-11-01) O selo de um idioma que JÁ existe virou link para o
+   formulário daquela versão — é assim que se abre a tradução para revisar,
+   agora que a lista mostra uma linha por publicação em vez de uma por idioma
+   (ver inc/admin-traducoes.php). Visual igual ao selo de antes: a diferença
+   é o sublinhado no hover e o alvo de toque. */
+a.ibdmar-admin__lang {
+	text-decoration: none;
+	/* Selos de 2 letras lado a lado são alvos minúsculos no celular; o
+	   padding dá área de toque sem afastar um do outro. */
+	display: inline-block;
+	padding: var(--sp-4) 2px;
+}
+
+a.ibdmar-admin__lang:hover,
+a.ibdmar-admin__lang:focus-visible {
+	text-decoration: underline;
+}
+
+/* Versão só em rascunho: existe, mas não está no ar. O tracejado embaixo
+   diz isso sem inventar uma terceira cor (o title do selo escreve por
+   extenso). */
+.ibdmar-admin__lang.is-rascunho {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+}
+
+/* A versão que esta linha representa, para a pessoa saber de qual idioma é
+   o título que está lendo. */
+.ibdmar-admin__lang.is-atual {
+	border-radius: 4px;
+	background: var(--color-background-subtle);
+}
+
+.ibdmar-admin__resumo-traducoes {
+	margin-top: 0;
+	margin-bottom: var(--sp-16);
+}
+
+/* O último selo não leva a margem da direita: no celular a célula alinha o
+   valor à direita e a margem a deixava fora do prumo com as outras linhas. */
+.ibdmar-admin__lang:last-child {
+	margin-right: 0;
+}
+
+/* Formulário aberto numa TRADUÇÃO, não no original (2026-11-02): a faixa
+   ocre marca a diferença logo na coluna lateral. Não é erro — editar a
+   tradução é legítimo —, é um aviso de que o texto pode ser substituído no
+   próximo salvamento do original. Ver ibdmar_admin_campo_idioma_do_post()
+   em inc/admin-traducoes.php. */
+.ibdmar-admin__field--traducao {
+	padding-left: var(--sp-12);
+	border-left: 3px solid var(--color-feedback-warning);
+}
+
+.ibdmar-admin__field--traducao .ibdmar-admin__field-hint {
+	color: var(--color-feedback-warning);
+}
+
+/* O link "Abrir o original em português" herda a cor do aviso acima; aqui
+   volta a ser link, para não parecer parte do texto. */
+.ibdmar-admin__field--traducao .ibdmar-admin__field-hint a {
+	color: var(--color-interactive-link);
+}
+
 .ibdmar-admin__actions a {
 	display: inline-flex;
 	align-items: center;

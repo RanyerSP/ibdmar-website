@@ -80,6 +80,14 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 		// ignoradas, e a pessoa cria a senha pelo link do e-mail como todos.
 		if ( ! $nome || ! is_email( $email ) ) {
 			$ibdmar_cadastro_erro = __( 'Preencha nome e e-mail.', 'ibdmar' );
+		} elseif ( '' !== trim( $telefone ) && ! ibdmar_telefone_valido( trim( $telefone ) ) ) {
+			// (2026-11-01) O telefone passava direto: o cadastro gravava o que
+			// viesse, inclusive letras. Passa a valer aqui a mesma regra que a
+			// Minha Área já usa para a correção do próprio telefone
+			// (ibdmar_telefone_valido(), em inc/privacidade.php): 8 a 15 dígitos,
+			// '+' opcional no começo, pontuação usual aceita. O campo continua
+			// opcional — vazio passa.
+			$ibdmar_cadastro_erro = __( 'Telefone inválido. Digite só os números, com DDD — ou, de fora do Brasil, comece com "+" e o código do país.', 'ibdmar' );
 		} elseif ( 'brasileira' === $nacionalidade && $cpf_vazio ) {
 			$ibdmar_cadastro_erro = __( 'Informe o CPF. Ele é obrigatório para brasileiros.', 'ibdmar' );
 		} elseif ( ! $cpf_vazio && ! ibdmar_validar_cpf( $cpf ) ) {
@@ -165,6 +173,16 @@ if ( 'POST' === $_SERVER['REQUEST_METHOD'] && isset( $_POST['ibdmar_cadastro_non
 	}
 }
 
+// (2026-11-01) O que a pessoa digitou volta preenchido quando o envio dá
+// erro — antes o formulário voltava em branco e ela redigitava tudo por causa
+// de um dígito do CPF. São valores que já passaram por sanitize_text_field()/
+// sanitize_email() acima e saem por esc_attr() no value do campo. Só chegam
+// aqui os envios que deram erro: o que dá certo redireciona antes.
+$ibdmar_nome_digitado     = isset( $nome ) ? $nome : '';
+$ibdmar_email_digitado    = isset( $email ) ? $email : '';
+$ibdmar_telefone_digitado = isset( $telefone ) ? $telefone : '';
+$ibdmar_cpf_digitado      = isset( $cpf ) ? $cpf : '';
+
 // Nacionalidade marcada no formulário: a que a pessoa escolheu, se o envio
 // voltou com erro; senão, "Brasileira" no site em português e "Outra" nos
 // outros idiomas.
@@ -210,19 +228,28 @@ get_template_part(
 				 * pelo navegador (dado sensível, autocomplete off). O "new-password"
 				 * dos campos de senha foi junto com eles para /nova-senha/
 				 * (2026-10-21).
+				 *
+				 * 2026-11-01: CPF e telefone ganharam máscara
+				 * (data-ibdmar-mascara, ver assets/js/form-mascaras.js). O campo
+				 * passa a aceitar só o que pode ser um CPF ou um telefone e põe a
+				 * pontuação sozinho — dava para digitar
+				 * "156156asfsa561fgasgva" no CPF e só descobrir o erro depois de
+				 * enviar. É conforto de digitação: as conferências que valem
+				 * continuam sendo as do servidor, no topo deste arquivo.
 				 */
 				?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-cadastro-nome" name="nome" autocomplete="name" required autofocus>
+					<input type="text" id="ibdmar-cadastro-nome" name="nome" value="<?php echo esc_attr( $ibdmar_nome_digitado ); ?>" autocomplete="name" required autofocus>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-					<input type="email" id="ibdmar-cadastro-email" name="email" autocomplete="email" placeholder="seu@email.com" required>
+					<input type="email" id="ibdmar-cadastro-email" name="email" value="<?php echo esc_attr( $ibdmar_email_digitado ); ?>" autocomplete="email" placeholder="seu@email.com" required>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
-					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone" autocomplete="tel">
+					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone_digitado ); ?>" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone" aria-describedby="ibdmar-cadastro-telefone-dica">
+					<p class="ibdmar-campo-dica" id="ibdmar-cadastro-telefone-dica"><?php esc_html_e( 'Só números: DDD e telefone. De fora do Brasil, comece com "+" e o código do país.', 'ibdmar' ); ?></p>
 				</div>
 				<fieldset class="ibdmar-cadastro-nacionalidade">
 					<legend><?php esc_html_e( 'Nacionalidade', 'ibdmar' ); ?></legend>
@@ -237,35 +264,46 @@ get_template_part(
 				</fieldset>
 				<?php
 				/*
-				 * 2026-10-27: o campo aceita só os 11 números do CPF, e nada
-				 * além disso. Antes era um texto livre de qualquer tamanho: dava
-				 * pra digitar letras, 8 dígitos ou 40, e o erro só aparecia
-				 * depois de enviar o formulário, com a página recarregada e o
-				 * resto dos campos para reler.
+				 * 2026-10-27: o campo aceita só os números do CPF, e nada além
+				 * disso. Antes era um texto livre de qualquer tamanho: dava pra
+				 * digitar letras, 8 dígitos ou 40, e o erro só aparecia depois
+				 * de enviar o formulário, com a página recarregada e o resto
+				 * dos campos para reler.
 				 *
 				 * São três camadas, da mais fraca pra mais forte:
-				 *   - maxlength/minlength/pattern: o próprio navegador cobra os
-				 *     11 dígitos antes de enviar, e mostra o 'title' como
+				 *   - maxlength/pattern: o próprio navegador cobra um CPF
+				 *     completo antes de enviar, e mostra o 'title' como
 				 *     explicação. Vale sem JavaScript nenhum.
-				 *   - o script no fim do arquivo: apaga o que não for número
-				 *     enquanto se digita, então um CPF colado com máscara
-				 *     (000.000.000-00) vira 11 dígitos sozinho, em vez de dar
-				 *     erro.
+				 *   - a máscara (assets/js/form-mascaras.js, pelo
+				 *     data-ibdmar-mascara): apaga o que não for número a cada
+				 *     tecla e põe a pontuação sozinha, então um CPF colado com
+				 *     máscara, ou digitado cru, fica igual nos dois casos.
 				 *   - ibdmar_validar_cpf() no servidor (topo deste arquivo), que
 				 *     confere os dígitos verificadores. É a única que de fato
 				 *     decide: as duas de cima rodam no computador de quem
 				 *     preenche e podem ser desligadas.
+				 *
+				 * (2026-11-03) O 'pattern' aceita as DUAS formas, de propósito:
+				 * com a máscara ligada o campo vale "000.000.000-00", e sem
+				 * JavaScript a pessoa digita os 11 números direto. Um pattern
+				 * só do formato com pontuação recusaria quem está sem
+				 * JavaScript, que é justamente quem a camada do navegador
+				 * deveria proteger. O 'minlength' saiu junto: o pattern já
+				 * cobra o tamanho exato nos dois casos, e com a máscara ele
+				 * recusava o campo no meio da digitação.
 				 */
 				?>
 				<div class="ibdmar-footer__field ibdmar-cadastro-cpf-campo" id="ibdmar-cadastro-cpf-campo">
 					<label for="ibdmar-cadastro-cpf"><?php esc_html_e( 'CPF', 'ibdmar' ); ?></label>
 					<input type="text" id="ibdmar-cadastro-cpf" name="cpf"
+						value="<?php echo esc_attr( $ibdmar_cpf_digitado ); ?>"
 						inputmode="numeric" autocomplete="off"
-						minlength="11" maxlength="11" pattern="[0-9]{11}"
-						placeholder="00000000000"
+						maxlength="14" pattern="([0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}|[0-9]{11})"
+						placeholder="000.000.000-00"
+						data-ibdmar-mascara="cpf"
 						aria-describedby="ibdmar-cadastro-cpf-dica"
-						title="<?php esc_attr_e( 'O CPF tem 11 números, sem pontos nem traço.', 'ibdmar' ); ?>">
-					<p class="ibdmar-campo-dica" id="ibdmar-cadastro-cpf-dica"><?php esc_html_e( 'Só números — 11 dígitos, sem pontos nem traço.', 'ibdmar' ); ?></p>
+						title="<?php esc_attr_e( 'O CPF tem 11 números. Os pontos e o traço aparecem sozinhos enquanto você digita.', 'ibdmar' ); ?>">
+					<p class="ibdmar-campo-dica" id="ibdmar-cadastro-cpf-dica"><?php esc_html_e( 'Só os 11 números do CPF — os pontos e o traço aparecem sozinhos.', 'ibdmar' ); ?></p>
 				</div>
 				<?php
 				// No lugar dos campos de senha (2026-10-21): o aviso de que ela é
@@ -330,25 +368,14 @@ get_template_part(
 	atualizar();
 
 	/*
-	 * Só número no CPF (2026-10-27). Roda a cada tecla E a cada colagem (o
-	 * evento 'input' cobre os dois), então quem colar "529.982.247-25" fica
-	 * com "52998224725" em vez de ver um erro. O maxlength do HTML corta em
-	 * 11; este corte aqui também, para o caso de uma colagem maior entrar
-	 * antes do navegador aplicar o limite.
-	 *
-	 * A posição do cursor é preservada quando nada muda — sem isso, digitar
-	 * no meio de um número já escrito jogaria o cursor para o fim a cada
-	 * tecla.
+	 * (2026-11-03) Aqui havia um segundo ouvinte de 'input' no CPF, do
+	 * 2026-10-27, que apagava o que não fosse número. Ele saiu porque a
+	 * máscara (assets/js/form-mascaras.js) já faz isso e ainda põe a
+	 * pontuação — e os dois juntos brigavam a cada tecla: um tirava os
+	 * pontos que o outro acabara de pôr, e cada um recolocava o cursor
+	 * contando um valor diferente. Este bloco continua cuidando só do
+	 * mostrar/esconder do campo pela nacionalidade.
 	 */
-	cpf.addEventListener( 'input', function () {
-		var limpo = cpf.value.replace( /\D/g, '' ).slice( 0, 11 );
-		if ( limpo !== cpf.value ) {
-			var posicao = cpf.selectionStart;
-			var removidos = cpf.value.slice( 0, posicao ).replace( /\D/g, '' ).length;
-			cpf.value = limpo;
-			cpf.setSelectionRange( removidos, removidos );
-		}
-	} );
 } )();
 </script>
 <?php

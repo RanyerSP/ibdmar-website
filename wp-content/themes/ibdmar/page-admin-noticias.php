@@ -7,6 +7,11 @@
  * (decisão 2026-08-19: Ranyer pediu formulários próprios em vez de linkar
  * direto pro wp-admin — ver ibdmar-project memory). Dados 100% reais, mesmo
  * CPT 'noticia' que já alimenta /noticias/ no site público.
+ *
+ * (2026-11-01) Uma linha por notícia, não uma por idioma: a consulta continua
+ * trazendo os 4 idiomas ('lang' => ''), mas as versões do mesmo conteúdo são
+ * juntadas num grupo só e a coluna "Traduções" leva a cada uma. Ver
+ * inc/admin-traducoes.php.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -38,26 +43,51 @@ if ( $ibdmar_search ) {
 	$ibdmar_query_args['s'] = $ibdmar_search;
 }
 if ( $ibdmar_cat ) {
+	// (2026-11-02) Era 'field' => 'slug' com o slug escolhido: como o
+	// Polylang resolve o slug pelo idioma da requisição, filtrar por
+	// "institucional" (pt) trazia só as notícias em português daquela
+	// editoria, e o filtro "Só em English" junto com ele não devolvia nada.
+	// Agora o termo escolhido vale pelos quatro idiomas — a editoria é a
+	// mesma, mudou só a palavra. Ver ibdmar_admin_termos_todos_idiomas().
+	$ibdmar_cat_ids = ibdmar_admin_termos_todos_idiomas( 'categoria_noticia', $ibdmar_cat );
+	if ( empty( $ibdmar_cat_ids ) ) {
+		// Slug de uma editoria em outro idioma (link antigo, ou a pessoa
+		// escolheu "Academic Radar" na lista): o termo existe, mas não com
+		// esse slug em português. Vale só ele mesmo.
+		$ibdmar_cat_termos = get_terms(
+			array(
+				'taxonomy'   => 'categoria_noticia',
+				'slug'       => $ibdmar_cat,
+				'hide_empty' => false,
+				'lang'       => '',
+			)
+		);
+		$ibdmar_cat_ids = ( ! empty( $ibdmar_cat_termos ) && ! is_wp_error( $ibdmar_cat_termos ) )
+			? array( (int) $ibdmar_cat_termos[0]->term_id )
+			: array( 0 );
+	}
 	$ibdmar_query_args['tax_query'] = array(
 		array(
 			'taxonomy' => 'categoria_noticia',
-			'field'    => 'slug',
-			'terms'    => $ibdmar_cat,
+			'field'    => 'term_id',
+			'terms'    => $ibdmar_cat_ids,
 		),
 	);
 }
 
 $ibdmar_noticias = get_posts( $ibdmar_query_args );
 
-$ibdmar_categorias = get_terms(
-	array(
-		'taxonomy'   => 'categoria_noticia',
-		'hide_empty' => false,
-		'lang'       => '',
-	)
-);
+// (2026-11-02) Agrupado por idioma, como o seletor de Categoria do
+// formulário (page-admin-noticia-form.php): era a mesma lista plana com as
+// ~36 editorias dos 4 idiomas misturadas e três "Institucional" seguidos.
+// Ver ibdmar_admin_termos_por_idioma() em inc/admin-formularios.php.
+$ibdmar_grupos_categoria = ibdmar_admin_termos_por_idioma( 'categoria_noticia' );
 
-$ibdmar_idiomas = function_exists( 'pll_languages_list' ) ? pll_languages_list( array( 'fields' => 'slug' ) ) : array();
+// Uma linha por grupo de tradução (padrão), um idioma por vez, ou só o que
+// falta traduzir — conforme o seletor "Idioma" da barra de filtros.
+$ibdmar_filtro_idioma = ibdmar_admin_filtro_idioma();
+$ibdmar_linhas        = ibdmar_admin_linhas_por_traducao( $ibdmar_noticias, $ibdmar_filtro_idioma );
+$ibdmar_form_url      = home_url( '/administrativo/noticias/formulario/' );
 
 get_header( 'blank' );
 ?>
@@ -89,15 +119,26 @@ get_header( 'blank' );
 			<input type="search" name="busca" class="ibdmar-admin__search" placeholder="<?php esc_attr_e( 'Buscar notícia…', 'ibdmar' ); ?>" value="<?php echo esc_attr( $ibdmar_search ); ?>">
 			<select name="categoria" class="ibdmar-admin__select" onchange="this.form.submit()">
 				<option value=""><?php esc_html_e( 'Todas as categorias', 'ibdmar' ); ?></option>
-				<?php foreach ( $ibdmar_categorias as $ibdmar_term ) : ?>
-					<option value="<?php echo esc_attr( $ibdmar_term->slug ); ?>" <?php selected( $ibdmar_cat, $ibdmar_term->slug ); ?>><?php echo esc_html( $ibdmar_term->name ); ?></option>
+				<?php foreach ( $ibdmar_grupos_categoria as $ibdmar_grupo ) : ?>
+					<?php if ( '' !== $ibdmar_grupo['rotulo'] ) : ?>
+						<optgroup label="<?php echo esc_attr( $ibdmar_grupo['rotulo'] ); ?>">
+					<?php endif; ?>
+					<?php foreach ( $ibdmar_grupo['termos'] as $ibdmar_term ) : ?>
+						<option value="<?php echo esc_attr( $ibdmar_term->slug ); ?>" <?php selected( $ibdmar_cat, $ibdmar_term->slug ); ?>><?php echo esc_html( $ibdmar_term->name ); ?></option>
+					<?php endforeach; ?>
+					<?php if ( '' !== $ibdmar_grupo['rotulo'] ) : ?>
+						</optgroup>
+					<?php endif; ?>
 				<?php endforeach; ?>
 			</select>
+			<?php ibdmar_admin_campo_filtro_idioma( $ibdmar_filtro_idioma ); ?>
 			<button type="submit" class="ibdmar-admin__btn ibdmar-admin__btn--ghost"><?php esc_html_e( 'Filtrar', 'ibdmar' ); ?></button>
 			<a class="ibdmar-admin__btn ibdmar-admin__btn--primary ibdmar-admin__toolbar-cta" href="<?php echo esc_url( home_url( '/administrativo/noticias/formulario/' ) ); ?>"><?php esc_html_e( '+ Nova Notícia', 'ibdmar' ); ?></a>
 		</form>
 
-		<?php if ( $ibdmar_noticias ) : ?>
+		<?php ibdmar_admin_resumo_traducoes( $ibdmar_linhas, $ibdmar_filtro_idioma ); ?>
+
+		<?php if ( $ibdmar_linhas ) : ?>
 			<div class="ibdmar-admin__table-wrap">
 				<table class="ibdmar-admin__table" role="table">
 					<thead role="rowgroup">
@@ -105,14 +146,15 @@ get_header( 'blank' );
 							<th role="columnheader"><?php esc_html_e( 'Título', 'ibdmar' ); ?></th>
 							<th role="columnheader"><?php esc_html_e( 'Categoria', 'ibdmar' ); ?></th>
 							<th role="columnheader"><?php esc_html_e( 'Status', 'ibdmar' ); ?></th>
-							<th role="columnheader"><?php esc_html_e( 'Idiomas', 'ibdmar' ); ?></th>
+							<th role="columnheader"><?php esc_html_e( 'Traduções', 'ibdmar' ); ?></th>
 							<th role="columnheader"><?php esc_html_e( 'Data', 'ibdmar' ); ?></th>
 							<th role="columnheader"><?php esc_html_e( 'Ações', 'ibdmar' ); ?></th>
 						</tr>
 					</thead>
 					<tbody role="rowgroup">
-						<?php foreach ( $ibdmar_noticias as $ibdmar_n ) : ?>
+						<?php foreach ( $ibdmar_linhas as $ibdmar_linha ) : ?>
 							<?php
+							$ibdmar_n     = $ibdmar_linha['post'];
 							$ibdmar_terms = get_the_terms( $ibdmar_n->ID, 'categoria_noticia' );
 							$ibdmar_cat_nomes = $ibdmar_terms && ! is_wp_error( $ibdmar_terms ) ? wp_list_pluck( $ibdmar_terms, 'name' ) : array();
 							?>
@@ -124,31 +166,24 @@ get_header( 'blank' );
 										<?php echo 'publish' === $ibdmar_n->post_status ? esc_html__( 'Publicado', 'ibdmar' ) : esc_html__( 'Rascunho', 'ibdmar' ); ?>
 									</span>
 								</td>
-								<td data-label="<?php esc_attr_e( 'Idiomas', 'ibdmar' ); ?>">
-									<?php foreach ( $ibdmar_idiomas as $ibdmar_lang ) : ?>
-										<?php $ibdmar_has_lang = function_exists( 'pll_get_post' ) && pll_get_post( $ibdmar_n->ID, $ibdmar_lang ); ?>
-										<span class="ibdmar-admin__lang<?php echo $ibdmar_has_lang ? ' is-present' : ''; ?>"><?php echo esc_html( strtoupper( $ibdmar_lang ) ); ?></span>
-									<?php endforeach; ?>
+								<td data-label="<?php esc_attr_e( 'Traduções', 'ibdmar' ); ?>">
+									<?php echo ibdmar_admin_celula_traducoes( $ibdmar_linha, $ibdmar_form_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- montado e escapado em inc/admin-traducoes.php. ?>
 								</td>
 								<td data-label="<?php esc_attr_e( 'Data', 'ibdmar' ); ?>"><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ibdmar_n->post_date ) ); ?></td>
 								<td class="ibdmar-admin__actions" data-label="<?php esc_attr_e( 'Ações', 'ibdmar' ); ?>">
 									<a href="<?php echo esc_url( home_url( '/administrativo/noticias/formulario/?post_id=' . $ibdmar_n->ID ) ); ?>"><?php esc_html_e( 'Editar', 'ibdmar' ); ?></a>
 									<?php
-									// Mesma ação "Traduzir agora" que já existe na listagem nativa do
-									// wp-admin (mu-plugin, ibdmar_acao_traduzir_agora) — só reaproveita o
-									// mesmo handler admin-post.php, sem lógica nova. Só aparece pra quem
-									// pode editar o post e só no idioma de origem (pt), mesma condição do
-									// mu-plugin.
-									$ibdmar_pode_traduzir = ! ( defined( 'IBDMAR_TRADUCAO_DESATIVADA' ) && IBDMAR_TRADUCAO_DESATIVADA )
-										&& function_exists( 'pll_get_post_language' )
-										&& defined( 'IBDMAR_TRANSLATE_SOURCE_LANG' )
-										&& IBDMAR_TRANSLATE_SOURCE_LANG === pll_get_post_language( $ibdmar_n->ID )
-										&& current_user_can( 'edit_post', $ibdmar_n->ID );
+									// "Traduzir agora": mesma ação (e mesmo handler) da listagem nativa do
+									// wp-admin. Desde 2026-11-01 a condição mora em
+									// ibdmar_admin_url_traduzir() (inc/admin-traducoes.php), para valer
+									// igual em todas as listas do painel. E só aparece quando ainda falta
+									// algum idioma: com os quatro prontos não há o que traduzir.
+									$ibdmar_url_traduzir = empty( $ibdmar_linha['faltam'] ) ? '' : ibdmar_admin_url_traduzir( $ibdmar_n->ID );
 									?>
-									<?php if ( $ibdmar_pode_traduzir ) : ?>
-										<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_traduzir_agora&post_id=' . $ibdmar_n->ID ), 'ibdmar_traduzir_agora_' . $ibdmar_n->ID ) ); ?>"><?php esc_html_e( 'Traduzir agora', 'ibdmar' ); ?></a>
+									<?php if ( $ibdmar_url_traduzir ) : ?>
+										<a href="<?php echo esc_url( $ibdmar_url_traduzir ); ?>"><?php esc_html_e( 'Traduzir agora', 'ibdmar' ); ?></a>
 									<?php endif; ?>
-									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_noticia_delete&post_id=' . $ibdmar_n->ID ), 'ibdmar_admin_noticia_delete_' . $ibdmar_n->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( __( 'Mover esta notícia para a lixeira?', 'ibdmar' ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
+									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ibdmar_admin_noticia_delete&post_id=' . $ibdmar_n->ID ), 'ibdmar_admin_noticia_delete_' . $ibdmar_n->ID ) ); ?>" class="ibdmar-admin__delete-link" onclick="return confirm('<?php echo esc_js( trim( __( 'Mover esta notícia para a lixeira?', 'ibdmar' ) . ' ' . ibdmar_admin_aviso_exclusao( $ibdmar_linha ) ) ); ?>');"><?php esc_html_e( 'Excluir', 'ibdmar' ); ?></a>
 								</td>
 							</tr>
 						<?php endforeach; ?>

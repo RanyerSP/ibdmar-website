@@ -40,6 +40,9 @@ require IBDMAR_THEME_DIR . '/inc/acf-fields.php';
 require IBDMAR_THEME_DIR . '/inc/contact-form.php';
 require IBDMAR_THEME_DIR . '/inc/translation-audit.php';
 require IBDMAR_THEME_DIR . '/inc/admin-formularios.php';
+// (2026-11-01) Uma linha por publicação nas listas do painel, em vez de uma
+// por idioma, e o filtro de idioma da barra. Ver inc/admin-traducoes.php.
+require IBDMAR_THEME_DIR . '/inc/admin-traducoes.php';
 require IBDMAR_THEME_DIR . '/inc/admin-uploads.php';
 require IBDMAR_THEME_DIR . '/inc/comprovante.php';
 require IBDMAR_THEME_DIR . '/inc/admin-noticias.php';
