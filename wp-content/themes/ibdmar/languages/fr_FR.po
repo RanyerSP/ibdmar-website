@@ -1143,7 +1143,6 @@ msgstr "Brésilienne"
 msgid "Outra"
 msgstr "Autre"
 
-
 #: page-cadastro.php
 msgid "Informe o CPF. Ele é obrigatório para brasileiros."
 msgstr "Veuillez indiquer votre CPF. Il est obligatoire pour les citoyens brésiliens."
@@ -1360,7 +1359,6 @@ msgstr "remplacé le %s"
 msgid "O CPF tem 11 números. Os pontos e o traço aparecem sozinhos enquanto você digita."
 msgstr "Le CPF compte 11 chiffres. Les points et le tiret apparaissent tout seuls pendant la saisie."
 
-
 msgid "Escolha uma senha nova."
 msgstr "Choisissez un nouveau mot de passe."
 
@@ -1370,18 +1368,6 @@ msgstr "Répétez le mot de passe saisi ci-dessus."
 #: inc/nav-fallback.php:206
 msgid "Vídeos"
 msgstr "Vidéos"
-
-#: inc/nav-fallback.php:202
-msgid "Para ler"
-msgstr "À lire"
-
-#: inc/nav-fallback.php:205
-msgid "Para ver e ouvir"
-msgstr "À voir et à écouter"
-
-#: inc/nav-fallback.php:267
-msgid "(site externo)"
-msgstr "(site externe)"
 
 #: page-videos.php:72
 msgid ""
