@@ -1352,6 +1352,18 @@ msgstr "Previous record %d"
 msgid "substituído em %s"
 msgstr "replaced on %s"
 
+# Campos do cadastro e da senha com a regra cobrada no próprio campo
+# (2026-10-27): CPF só com os 11 números, senha com a regra visível.
+msgid "O CPF tem 11 números. Os pontos e o traço aparecem sozinhos enquanto você digita."
+msgstr "The CPF has 11 digits. The dots and the dash appear on their own as you type."
+
+
+msgid "Escolha uma senha nova."
+msgstr "Choose a new password."
+
+msgid "Repita a senha digitada acima."
+msgstr "Repeat the password you typed above."
+
 #: inc/nav-fallback.php:206
 msgid "Vídeos"
 msgstr "Videos"

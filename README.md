@@ -166,6 +166,56 @@ Código em `inc/newsletter-envio.php` (tema) e, no mu-plugin, a seção
   consentimento, confirmação, descadastro) vai para o histórico, que sai na
   exportação de dados. A limpeza diária nunca apaga uma inscrição que já foi
   confirmada.
+## Manual da equipe
+
+`docs/manual/manual-painel.html` é o manual de uso do painel, escrito para quem
+publica no IBDMar (Editor e Administrador): a sequência de cliques de cada
+tarefa do dia a dia, a tabela de tamanhos de imagem, como funcionam os quatro
+idiomas, e o que fazer quando algo dá errado. É uma página só, sem dependência
+externa além das fontes do Google — abre direto no navegador.
+
+O arquivo é a fonte: editar ele e publicar de novo atualiza a versão que a
+equipe acessa, no mesmo endereço.
+
+`docs/manual/roteiro-videos-equipe.md` é o roteiro da série de vídeos que
+acompanha o manual: 11 vídeos curtos, um por tarefa (publicar notícia, enviar
+a newsletter, montar congresso, aprovar associado…), com o passo a passo, o
+que dizer e o erro que a pessoa provavelmente vai cometer em cada um. Não
+confundir com o `ROTEIRO-GRAVACAO.md`, na raiz, que é a demonstração do site
+inteiro para quem contratou.
+
+`docs/manual/conteudo-de-teste.md` traz o texto de cada cadastro usado nesses
+vídeos, pronto para colar. Os assuntos são reais e públicos, mas nada é
+atribuído ao IBDMar e todo nome de pessoa começa com "Demo", como as contas de
+demonstração — conteúdo que parecesse publicação real do Instituto poderia ser
+levado a sério por quem topasse com ele no homolog. Traz também o checklist de
+limpeza do que a gravação cria.
+
+A tabela de tamanhos de imagem, nele e no `GUIA-IMAGENS.md`, **não se escreve
+à mão**: `docs/manual/gerar-tabela-imagens.php` a monta a partir das
+declarações dos campos de upload do painel (as chamadas de
+`template-parts/admin/campo-midia` nos `page-admin-*.php` e os `'preview'` de
+`inc/admin-institucional.php`). Rodar `php docs/manual/gerar-tabela-imagens.php`
+atualiza os dois documentos de uma vez; o passo "Conferir a tabela de imagens"
+do job `lint` recusa um pull request em que eles tenham ficado para trás.
+
+O gerador para com erro, em vez de produzir uma tabela errada, quando um campo
+de imagem novo não foi nomeado na tabela, quando a frase do campo não diz a
+proporção e o tamanho ideal, ou quando esses dois não batem entre si nem com o
+`min_w`/`min_h` declarado.
+
+## Contas de demonstração (gravação e conferência à mão)
+
+`ROTEIRO-GRAVACAO.md` é o roteiro para gravar o site funcionalidade por
+funcionalidade: o que mostrar, em que ordem e com qual conta.
+
+As contas que ele usa (equipe, uma conta sem acesso ao painel, e um associado
+em cada um dos 4 estados da Minha Área) não ficam no site: são criadas sob
+demanda em Actions → **Manutenção homolog** → comando `usuarios-demo`, que
+imprime a senha sorteada na saída, e apagadas depois com
+`usuarios-demo-remover`. O comando em si é `wp ibdmar demo usuarios`, na
+seção "USUÁRIOS DE DEMONSTRAÇÃO" do mu-plugin, e se recusa a rodar fora do
+homolog ou de um ambiente local.
 
 ## Deploy para produção (Hostinger)
 

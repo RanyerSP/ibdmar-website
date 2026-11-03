@@ -6209,3 +6209,588 @@ function ibdmar_traduzir_texto($texto, $idioma_destino, &$parcial = null)
 
     return $resultado;
 }
+
+// ============================================================
+// USUÁRIOS DE DEMONSTRAÇÃO (gravação de vídeo e homologação)
+// ============================================================
+//
+// O PROBLEMA QUE ISSO RESOLVE
+//
+// Para gravar (ou conferir à mão) o site ponta a ponta é preciso entrar com
+// um papel diferente em cada tela: a equipe que usa o Painel Administrativo,
+// quem NÃO pode usar (pra mostrar a trava), e um associado em cada um dos 4
+// estados que a Minha Área sabe mostrar (Ativa, Em análise, Pendente,
+// Inativa — ver o mapeamento em wp-content/themes/ibdmar/inc/associado.php).
+//
+// Montar isso à mão dá uns 20 passos no wp-admin: criar 6 contas, criar 4
+// posts 'associado', vincular cada um à conta certa, preencher CPF válido,
+// categoria, número, datas e status de pagamento, e acertar o post_status de
+// cada um. E na gravação seguinte está tudo diferente. Este comando faz o
+// conjunto inteiro de uma vez, e sempre igual.
+//
+// COMO USAR (pela aba Actions → "Manutenção homolog", sem precisar de SSH):
+//
+//   usuarios-demo           → mostra o que faria, sem gravar
+//   usuarios-demo           + "executar" marcado → cria/atualiza e imprime a senha
+//   usuarios-demo-remover   + "executar" marcado → apaga tudo o que criou
+//
+// Pela linha de comando é o mesmo, via SSH no servidor:
+//
+//   wp ibdmar demo usuarios [--executar] [--remover] [--forcar]
+//
+// A SENHA é sorteada a cada execução e aparece UMA VEZ na saída do comando
+// (igual pras 6 contas, pra não precisar anotar 6 senhas durante a gravação).
+// O log do Actions fica visível pra quem tem acesso a este repositório, que é
+// privado — mesmo assim, estas contas são de homolog e descartáveis: rodar o
+// `usuarios-demo-remover` ao fim da gravação é parte do roteiro.
+//
+// TRAVA DE AMBIENTE: o comando só roda num site cujo endereço tenha "homolog"
+// ou ".local" (--forcar passa por cima, de propósito difícil de usar sem
+// querer). Criar conta de demonstração com senha conhecida no site de verdade
+// seria abrir uma porta de entrada; a trava existe pra isso não acontecer por
+// um comando rodado na pasta errada.
+
+/**
+ * As contas de demonstração, em ordem de uso no roteiro de gravação.
+ *
+ * 'associado' nulo = conta sem cadastro de associado (equipe). Preenchido =
+ * cria também o post 'associado' vinculado, no estado indicado.
+ *
+ * As datas são relativas ao dia em que o comando roda: a gravação de hoje
+ * mostra uma anuidade vencida mês passado, não uma data congelada que em seis
+ * meses não diria mais nada.
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function ibdmar_demo_contas()
+{
+    $ano = (int) wp_date('Y');
+
+    return [
+        'demo.editor' => [
+            'nome' => 'Demo Editora — equipe',
+            'papel' => 'editor',
+            'para_que' => 'Painel Administrativo: todas as telas (é o papel mínimo que o painel aceita).',
+            'associado' => null,
+        ],
+        'demo.colaborador' => [
+            'nome' => 'Demo Colaborador — sem painel',
+            'papel' => 'contributor',
+            'para_que' => 'Mostrar a trava: entra no site, mas o /administrativo/ recusa (regra ibdmar_pode_usar_painel()).',
+            'associado' => null,
+        ],
+        'demo.ativa' => [
+            'nome' => 'Demo Associada Ativa',
+            'papel' => 'subscriber',
+            'para_que' => 'Minha Área com o selo "Ativa" (anuidade em dia).',
+            'associado' => [
+                'post_status' => 'publish',
+                'status_pagamento' => 'adimplente',
+                'categoria_associado' => 'efetivo',
+                'nacionalidade' => 'brasileira',
+                'numero_associado' => '90001',
+                'cpf_base' => '529982247',
+                'telefone' => '(31) 98888-0001',
+                'associado_desde' => ($ano - 5) . '0312',
+                'anuidade_validade' => ($ano + 1) . '1231',
+            ],
+        ],
+        'demo.analise' => [
+            'nome' => 'Demo Associado Em Análise',
+            'papel' => 'subscriber',
+            'para_que' => 'Minha Área logo depois do cadastro: selo "Em análise", sem número nem anuidade.',
+            'associado' => [
+                'post_status' => 'pending',
+                'status_pagamento' => 'inadimplente',
+                'categoria_associado' => 'efetivo',
+                'nacionalidade' => 'brasileira',
+                'numero_associado' => '',
+                'cpf_base' => '390533447',
+                'telefone' => '(31) 98888-0002',
+                'associado_desde' => '',
+                'anuidade_validade' => '',
+            ],
+        ],
+        'demo.pendente' => [
+            'nome' => 'Demo Associado Pendente',
+            'papel' => 'subscriber',
+            'para_que' => 'Minha Área com o selo "Pendente" (aprovado, anuidade vencida).',
+            'associado' => [
+                'post_status' => 'publish',
+                'status_pagamento' => 'inadimplente',
+                'categoria_associado' => 'fundador',
+                'nacionalidade' => 'brasileira',
+                'numero_associado' => '90003',
+                'cpf_base' => '168995554',
+                'telefone' => '(31) 98888-0003',
+                'associado_desde' => ($ano - 3) . '0801',
+                // Mês passado: o selo "Pendente" vem do status de pagamento,
+                // e a anuidade vencida é o que explica o selo na tela.
+                // 'first day of last month', e não '-1 month': dia 31, o PHP
+                // resolveria "-1 month" para o mês corrente (31/03 → 03/03).
+                'anuidade_validade' => wp_date('Ym', strtotime('first day of last month')) . '28',
+            ],
+        ],
+        'demo.inativa' => [
+            'nome' => 'Demo Associada Inativa',
+            'papel' => 'subscriber',
+            'para_que' => 'Minha Área com o selo "Inativa" (cadastro arquivado como rascunho).',
+            'associado' => [
+                'post_status' => 'draft',
+                'status_pagamento' => 'inadimplente',
+                'categoria_associado' => 'emerito',
+                'nacionalidade' => 'brasileira',
+                'numero_associado' => '90004',
+                'cpf_base' => '111444777',
+                'telefone' => '(31) 98888-0004',
+                'associado_desde' => ($ano - 8) . '0215',
+                'anuidade_validade' => ($ano - 2) . '1231',
+            ],
+        ],
+        'demo.estrangeira' => [
+            'nome' => 'Demo Associada Estrangeira',
+            'papel' => 'subscriber',
+            'para_que' => 'Minha Área de quem marcou nacionalidade "Outra": CPF em branco, mostrado como "—".',
+            'associado' => [
+                'post_status' => 'publish',
+                'status_pagamento' => 'adimplente',
+                'categoria_associado' => 'colaboradora',
+                'nacionalidade' => 'estrangeira',
+                'numero_associado' => '90005',
+                'cpf_base' => '',
+                'telefone' => '+351 912 000 005',
+                'associado_desde' => ($ano - 1) . '0610',
+                'anuidade_validade' => ($ano + 1) . '0610',
+            ],
+        ],
+    ];
+}
+
+/**
+ * Domínio dos e-mails das contas de demonstração. 'example.com' é reservado
+ * pela RFC 2606 e não existe de verdade: nenhum e-mail do site (confirmação,
+ * "esqueci a senha", aviso de mensagem nova) sai batendo numa caixa de
+ * alguém por engano. O lado ruim é que também não dá pra gravar o fluxo de
+ * e-mail com estas contas — pra isso, use um endereço seu de verdade no
+ * cadastro público, que é um passo do próprio roteiro.
+ */
+const IBDMAR_DEMO_EMAIL_DOMINIO = 'example.com';
+
+/**
+ * Completa um CPF de 9 dígitos com os 2 dígitos verificadores, pela mesma
+ * conta que ibdmar_validar_cpf() (tema, inc/auth-security.php) confere. Os
+ * CPFs de demonstração nascem válidos, então a equipe consegue abrir e salvar
+ * o cadastro no painel sem cair no erro de CPF — que é justamente uma das
+ * telas a gravar.
+ *
+ * @param string $base 9 dígitos.
+ * @return string 11 dígitos, ou '' se a base não servir.
+ */
+function ibdmar_demo_cpf($base)
+{
+    $cpf = preg_replace('/\D/', '', (string) $base);
+
+    if (strlen($cpf) !== 9) {
+        return '';
+    }
+
+    for ($t = 9; $t < 11; $t++) {
+        $soma = 0;
+        for ($i = 0; $i < $t; $i++) {
+            $soma += (int) $cpf[$i] * (($t + 1) - $i);
+        }
+        $cpf .= (((int) $soma * 10) % 11) % 10;
+    }
+
+    return $cpf;
+}
+
+/**
+ * Grava um campo ACF do associado. Usa update_field() quando o ACF está
+ * carregado; sem ele, grava o par que o ACF usaria (valor + a chave do campo
+ * em '_nome'), pra o cadastro não nascer meio pronto se o plugin estiver
+ * desativado na hora do comando.
+ *
+ * @param int    $post_id Post 'associado'.
+ * @param string $nome    Nome do campo ACF (ex.: 'cpf').
+ * @param mixed  $valor   Valor a gravar.
+ */
+function ibdmar_demo_gravar_campo($post_id, $nome, $valor)
+{
+    if (function_exists('update_field')) {
+        update_field($nome, $valor, $post_id);
+        return;
+    }
+
+    // As chaves ('key') do grupo 'group_associado', mais acima neste arquivo:
+    // nem toda chave é 'field_associado_' + o nome do campo.
+    $chaves = [
+        'categoria_associado' => 'field_associado_categoria',
+        'status_pagamento' => 'field_associado_status_pagamento',
+        'usuario_vinculado' => 'field_associado_usuario',
+        'cpf' => 'field_associado_cpf',
+        'nacionalidade' => 'field_associado_nacionalidade',
+        'telefone' => 'field_associado_telefone',
+        'numero_associado' => 'field_associado_numero',
+        'associado_desde' => 'field_associado_desde',
+        'anuidade_validade' => 'field_associado_anuidade',
+    ];
+
+    update_post_meta($post_id, $nome, $valor);
+
+    if (isset($chaves[$nome])) {
+        update_post_meta($post_id, '_' . $nome, $chaves[$nome]);
+    }
+}
+
+/**
+ * O post 'associado' já criado para esta conta, se houver. Mesma consulta do
+ * tema (ibdmar_get_associado_post()), mais 'trash' — um cadastro na lixeira
+ * tem que ser reaproveitado, senão rodar o comando duas vezes deixa dois
+ * cadastros para a mesma conta.
+ *
+ * @param int $user_id Conta WP.
+ * @return WP_Post|null
+ */
+function ibdmar_demo_associado_do_usuario($user_id)
+{
+    $posts = get_posts([
+        'post_type' => 'associado',
+        'post_status' => ['publish', 'pending', 'draft', 'trash'],
+        'posts_per_page' => 1,
+        'meta_key' => 'usuario_vinculado',
+        'meta_value' => $user_id,
+    ]);
+
+    return $posts ? $posts[0] : null;
+}
+
+if (defined('WP_CLI') && WP_CLI) {
+    WP_CLI::add_command('ibdmar demo usuarios', 'ibdmar_cli_demo_usuarios', [
+        'shortdesc' => 'Cria (ou apaga) as contas de demonstração usadas para gravar e conferir o site: equipe, conta sem painel e associado em cada estado da Minha Área.',
+        'synopsis' => [
+            [
+                'type' => 'flag',
+                'name' => 'executar',
+                'optional' => true,
+                'description' => 'Grava de verdade. Sem esta flag, só mostra o que faria.',
+            ],
+            [
+                'type' => 'flag',
+                'name' => 'remover',
+                'optional' => true,
+                'description' => 'Apaga as contas de demonstração e os cadastros de associado delas, em vez de criar.',
+            ],
+            [
+                'type' => 'flag',
+                'name' => 'forcar',
+                'optional' => true,
+                'description' => 'Roda fora de homolog/local. Não usar no site de verdade: cria contas com senha conhecida.',
+            ],
+        ],
+    ]);
+}
+
+/**
+ * `wp ibdmar demo usuarios` — ver o bloco de comentários no topo desta seção.
+ *
+ * Rodar duas vezes não duplica nada: cada conta é achada pelo login e cada
+ * cadastro pela conta vinculada; o que existe é atualizado para o estado
+ * esperado. Só as contas da lista de ibdmar_demo_contas() são tocadas.
+ *
+ * @param array $args       Não usado.
+ * @param array $assoc_args --executar, --remover, --forcar.
+ */
+function ibdmar_cli_demo_usuarios($args, $assoc_args)
+{
+    $executar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'executar', false);
+    $remover = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'remover', false);
+    $forcar = (bool) WP_CLI\Utils\get_flag_value($assoc_args, 'forcar', false);
+
+    $home = (string) get_option('home');
+    $de_teste = (bool) preg_match('#(homolog|\.local)#i', $home);
+
+    // A trava de ambiente vale só para CRIAR: apagar contas de demonstração é
+    // o lado seguro e tem que funcionar em qualquer site, inclusive num onde
+    // elas tenham sido criadas por engano.
+    if (!$remover) {
+        if (!$de_teste && !$forcar) {
+            WP_CLI::error(sprintf(
+                "Este site (%s) não parece ser o homolog nem um ambiente local, e contas de demonstração têm senha conhecida.\nSe for mesmo aqui que você quer criá-las, repita com --forcar.",
+                $home
+            ));
+        }
+
+        if ($forcar && !$de_teste) {
+            WP_CLI::warning(sprintf('--forcar: criando contas de demonstração em %s, que não é homolog nem local.', $home));
+        }
+    }
+
+    WP_CLI::line($executar
+        ? sprintf('EXECUÇÃO: %s as contas de demonstração em %s.', $remover ? 'apagando' : 'criando/atualizando', $home)
+        : sprintf('SIMULAÇÃO: nada será gravado. Mostrando o que o comando faria em %s (use --executar para gravar).', $home));
+
+    if ($remover) {
+        ibdmar_cli_demo_remover($executar);
+        return;
+    }
+
+    ibdmar_cli_demo_criar($executar);
+}
+
+/**
+ * Cria ou atualiza as contas e os cadastros de associado.
+ *
+ * @param bool $executar Grava de verdade.
+ */
+function ibdmar_cli_demo_criar($executar)
+{
+    // Uma senha só para todas as contas: durante a gravação são várias trocas
+    // de conta, e uma senha por conta só daria chance de erro no vídeo.
+    // Sorteada a cada execução. Só letras e números, de propósito: é uma
+    // senha que se digita na tela durante a gravação, e símbolo trocado é
+    // take perdido. 14 caracteres alfanuméricos passam de longe a regra do
+    // cadastro público (8+ caracteres, com letra e número).
+    $senha = $executar ? wp_generate_password(14, false) : '(a senha é sorteada na execução)';
+
+    $criadas = 0;
+    $atualizadas = 0;
+
+    foreach (ibdmar_demo_contas() as $login => $conta) {
+        $email = $login . '@' . IBDMAR_DEMO_EMAIL_DOMINIO;
+        $usuario = get_user_by('login', $login);
+
+        WP_CLI::line(sprintf("\n%s — %s", $login, $conta['nome']));
+        WP_CLI::line(sprintf('  papel: %s | e-mail: %s', $conta['papel'], $email));
+        WP_CLI::line('  serve para: ' . $conta['para_que']);
+
+        if (!$executar) {
+            WP_CLI::line($usuario
+                ? sprintf('  = conta já existe (ID %d): senha, papel e cadastro seriam reajustados.', $usuario->ID)
+                : '  + conta seria criada.');
+            if ($conta['associado']) {
+                $cpf = ibdmar_demo_cpf($conta['associado']['cpf_base']);
+                WP_CLI::line(sprintf(
+                    '  cadastro de associado: %s | pagamento: %s | CPF: %s',
+                    $conta['associado']['post_status'],
+                    $conta['associado']['status_pagamento'],
+                    '' !== $cpf ? $cpf : '(em branco — nacionalidade "Outra")'
+                ));
+            }
+            continue;
+        }
+
+        if ($usuario) {
+            $user_id = $usuario->ID;
+            $atualizado = wp_update_user([
+                'ID' => $user_id,
+                'user_email' => $email,
+                'display_name' => $conta['nome'],
+                'first_name' => $conta['nome'],
+                'role' => $conta['papel'],
+            ]);
+
+            // Acontece de verdade quando o e-mail já está em outra conta: sem
+            // conferir, o comando seguiria adiante dizendo que deu certo e a
+            // conta ficaria com o papel antigo.
+            if (is_wp_error($atualizado)) {
+                WP_CLI::warning(sprintf('  ! não atualizou a conta %d: %s', $user_id, $atualizado->get_error_message()));
+                continue;
+            }
+
+            wp_set_password($senha, $user_id);
+            WP_CLI::line(sprintf('  = conta %d atualizada (papel e senha).', $user_id));
+            $atualizadas++;
+        } else {
+            $user_id = wp_insert_user([
+                'user_login' => $login,
+                'user_pass' => $senha,
+                'user_email' => $email,
+                'display_name' => $conta['nome'],
+                'first_name' => $conta['nome'],
+                'role' => $conta['papel'],
+            ]);
+
+            if (is_wp_error($user_id)) {
+                WP_CLI::warning(sprintf('  ! não criou a conta: %s', $user_id->get_error_message()));
+                continue;
+            }
+
+            WP_CLI::line(sprintf('  + conta %d criada.', $user_id));
+            $criadas++;
+        }
+
+        // Marca o e-mail como confirmado: a conta não nasceu pelo cadastro
+        // público, e sem isto o login é barrado esperando um clique num
+        // e-mail que nunca vai chegar (example.com não existe) — ver seção 4
+        // de wp-content/themes/ibdmar/inc/auth-security.php.
+        update_user_meta($user_id, 'ibdmar_email_verificado', 1);
+        delete_user_meta($user_id, 'ibdmar_email_token');
+        // Marca nossa, para o --remover saber o que pode apagar sem susto.
+        update_user_meta($user_id, 'ibdmar_conta_demo', 1);
+
+        if (!$conta['associado']) {
+            continue;
+        }
+
+        ibdmar_cli_demo_gravar_associado($user_id, $conta);
+    }
+
+    WP_CLI::line('');
+
+    if (!$executar) {
+        WP_CLI::success('Simulação concluída. Nada foi gravado.');
+        return;
+    }
+
+    WP_CLI::line('================ SENHA ================');
+    WP_CLI::line(sprintf('Senha das %d contas: %s', count(ibdmar_demo_contas()), $senha));
+    WP_CLI::line('Aparece só aqui. Rodar o comando de novo sorteia outra.');
+    WP_CLI::line('Entrar em: ' . home_url('/entrar/') . ' (associados) e ' . home_url('/administrativo/') . ' (equipe)');
+    WP_CLI::line('======================================');
+    WP_CLI::success(sprintf('Pronto: %d conta(s) criada(s), %d atualizada(s).', $criadas, $atualizadas));
+    WP_CLI::line('Ao fim da gravação, apague tudo com: wp ibdmar demo usuarios --remover --executar');
+}
+
+/**
+ * Cria ou acerta o post 'associado' de uma conta de demonstração.
+ *
+ * @param int   $user_id Conta WP já criada.
+ * @param array $conta   Entrada de ibdmar_demo_contas().
+ */
+function ibdmar_cli_demo_gravar_associado($user_id, $conta)
+{
+    $dados = $conta['associado'];
+    $existente = ibdmar_demo_associado_do_usuario($user_id);
+
+    $post = [
+        'post_type' => 'associado',
+        'post_title' => $conta['nome'],
+        'post_status' => $dados['post_status'],
+    ];
+
+    if ($existente) {
+        $post['ID'] = $existente->ID;
+        $post_id = wp_update_post($post, true);
+    } else {
+        $post_id = wp_insert_post($post, true);
+    }
+
+    if (is_wp_error($post_id)) {
+        WP_CLI::warning(sprintf('  ! não gravou o cadastro de associado: %s', $post_id->get_error_message()));
+        return;
+    }
+
+    $cpf = ibdmar_demo_cpf($dados['cpf_base']);
+
+    ibdmar_demo_gravar_campo($post_id, 'usuario_vinculado', $user_id);
+    ibdmar_demo_gravar_campo($post_id, 'cpf', $cpf);
+    ibdmar_demo_gravar_campo($post_id, 'nacionalidade', $dados['nacionalidade']);
+    ibdmar_demo_gravar_campo($post_id, 'telefone', $dados['telefone']);
+    ibdmar_demo_gravar_campo($post_id, 'categoria_associado', $dados['categoria_associado']);
+    ibdmar_demo_gravar_campo($post_id, 'status_pagamento', $dados['status_pagamento']);
+    ibdmar_demo_gravar_campo($post_id, 'numero_associado', $dados['numero_associado']);
+    ibdmar_demo_gravar_campo($post_id, 'associado_desde', $dados['associado_desde']);
+    ibdmar_demo_gravar_campo($post_id, 'anuidade_validade', $dados['anuidade_validade']);
+    update_post_meta($post_id, 'ibdmar_cadastro_demo', 1);
+
+    WP_CLI::line(sprintf(
+        '  %s cadastro de associado %d: %s, pagamento %s%s',
+        $existente ? '=' : '+',
+        $post_id,
+        $dados['post_status'],
+        $dados['status_pagamento'],
+        '' !== $cpf ? ', CPF ' . $cpf : ', sem CPF'
+    ));
+}
+
+/**
+ * Apaga as contas de demonstração e os cadastros de associado delas.
+ *
+ * Só apaga conta que esteja na lista de ibdmar_demo_contas() E tenha a marca
+ * 'ibdmar_conta_demo' — duas condições, pra uma conta de verdade que por
+ * acaso se chame "demo.algo" nunca ser apagada por este comando. Os posts
+ * vão para a lixeira, não para o nada, e o conteúdo que a conta tiver
+ * publicado é transferido para quem rodou o comando (sem isso o WordPress
+ * apagaria junto as notícias gravadas durante a gravação).
+ *
+ * @param bool $executar Apaga de verdade.
+ */
+function ibdmar_cli_demo_remover($executar)
+{
+    require_once ABSPATH . 'wp-admin/includes/user.php';
+
+    // Quem herda o conteúdo que a conta de demonstração tiver publicado. No
+    // WP-CLI não há usuário logado (get_current_user_id() devolve 0, e 0
+    // passado ao wp_delete_user() deixaria os posts com autor inexistente),
+    // então o herdeiro é o primeiro Administrador do site.
+    $herdeiro = get_current_user_id();
+
+    if (!$herdeiro) {
+        $admins = get_users([
+            'role' => 'administrator',
+            'number' => 1,
+            'orderby' => 'ID',
+            'order' => 'ASC',
+            'fields' => 'ID',
+        ]);
+        $herdeiro = $admins ? (int) $admins[0] : null;
+    }
+
+    if (null === $herdeiro) {
+        WP_CLI::warning('Não achei um Administrador para herdar o conteúdo: o que estas contas tiverem publicado será apagado junto com elas.');
+    }
+
+    $apagadas = 0;
+
+    foreach (array_keys(ibdmar_demo_contas()) as $login) {
+        $usuario = get_user_by('login', $login);
+
+        if (!$usuario) {
+            WP_CLI::line(sprintf('%s — não existe, nada a fazer.', $login));
+            continue;
+        }
+
+        if (!get_user_meta($usuario->ID, 'ibdmar_conta_demo', true)) {
+            WP_CLI::warning(sprintf(
+                '%s (ID %d) existe mas não tem a marca de conta de demonstração — deixando como está, por segurança. Confira à mão em Usuários.',
+                $login,
+                $usuario->ID
+            ));
+            continue;
+        }
+
+        $associado = ibdmar_demo_associado_do_usuario($usuario->ID);
+
+        if (!$executar) {
+            WP_CLI::line(sprintf(
+                '%s — conta %d seria apagada%s.',
+                $login,
+                $usuario->ID,
+                $associado ? sprintf(' e o cadastro de associado %d iria para a lixeira', $associado->ID) : ''
+            ));
+            continue;
+        }
+
+        if ($associado && 'trash' !== $associado->post_status) {
+            wp_trash_post($associado->ID);
+            WP_CLI::line(sprintf('  cadastro de associado %d → lixeira.', $associado->ID));
+        }
+
+        if (wp_delete_user($usuario->ID, $herdeiro)) {
+            WP_CLI::line(sprintf('%s — conta %d apagada.', $login, $usuario->ID));
+            $apagadas++;
+        } else {
+            WP_CLI::warning(sprintf('%s — não deu pra apagar a conta %d.', $login, $usuario->ID));
+        }
+    }
+
+    WP_CLI::line('');
+
+    if (!$executar) {
+        WP_CLI::success('Simulação concluída. Nada foi apagado.');
+        return;
+    }
+
+    WP_CLI::success(sprintf('Pronto: %d conta(s) apagada(s). Os cadastros de associado ficaram na lixeira (Associados → Lixeira) e podem ser apagados de vez por lá.', $apagadas));
+}

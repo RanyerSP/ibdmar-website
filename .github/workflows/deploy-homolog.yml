@@ -54,6 +54,18 @@ jobs:
             | xargs -0 -n1 -P4 php -l \
             | { grep -v '^No syntax errors detected' || true; }
 
+      # A tabela de tamanhos de imagem do GUIA-IMAGENS.md e do manual da
+      # equipe é gerada a partir das declarações dos campos de upload do
+      # painel. Este passo não escreve nada: só confere que os dois
+      # documentos batem com o código de hoje, e falha se alguém mexeu num
+      # campo e esqueceu de rodar o gerador. Também falha se um campo de
+      # imagem novo não foi nomeado na tabela — senão ele sumiria da
+      # documentação em silêncio, que é o problema que o gerador existe para
+      # não ter.
+      - name: Conferir a tabela de imagens (docs)
+        shell: bash
+        run: php docs/manual/gerar-tabela-imagens.php --conferir
+
   deploy:
     needs: lint
     # Pull request só roda o lint; deploy só em push na main ou manual.

@@ -126,8 +126,8 @@ get_template_part(
 					<?php wp_nonce_field( 'ibdmar_minha_area_telefone', 'ibdmar_telefone_nonce' ); ?>
 					<div class="ibdmar-footer__field">
 						<label for="ibdmar-meu-telefone"><?php esc_html_e( 'Corrigir meu telefone', 'ibdmar' ); ?></label>
-						<input type="tel" id="ibdmar-meu-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone ); ?>" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone" aria-describedby="ibdmar-meu-telefone-ajuda">
-						<p class="ibdmar-campo-ajuda" id="ibdmar-meu-telefone-ajuda"><?php esc_html_e( 'Só números: DDD e telefone. De fora do Brasil, comece com "+" e o código do país.', 'ibdmar' ); ?></p>
+						<input type="tel" id="ibdmar-meu-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone ); ?>" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone" aria-describedby="ibdmar-meu-telefone-dica">
+						<p class="ibdmar-campo-dica" id="ibdmar-meu-telefone-dica"><?php esc_html_e( 'Só números: DDD e telefone. De fora do Brasil, comece com "+" e o código do país.', 'ibdmar' ); ?></p>
 					</div>
 					<button type="submit" class="ibdmar-btn ibdmar-btn--outline"><?php esc_html_e( 'Salvar telefone', 'ibdmar' ); ?></button>
 				</form>
