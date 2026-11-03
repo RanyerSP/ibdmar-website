@@ -130,7 +130,7 @@ Legenda: **[mostrar]** = o que aparece na tela · **[dizer]** = a narração ·
 | 1 | **[mostrar]** `/noticias/` — a listagem com os cartões. |
 | 2 | **[mostrar]** Filtrar por categoria pelo submenu: **Radar Acadêmico**, depois **Panorama Internacional**. **[dizer]** "São 8 editorias; o endereço filtrado pode ser compartilhado." |
 | 3 | **[mostrar]** Abrir uma notícia: título, data, imagem, texto, e a volta para a listagem. |
-| 4 | **[mostrar]** Abrir o menu **Publicações**: ele vem em dois grupos — **Para ler** (Livros, Revista LACJLOS) e **Para ver e ouvir** (Podcast Ao Mar!, Vídeos). **[dizer]** "A Revista é marcada como site externo, para ninguém clicar sem querer." |
+| 4 | **[mostrar]** Abrir o menu **Publicações**: Livros, Podcast Ao Mar!, Vídeos e Revista LACJLOS. |
 | 5 | **[mostrar]** **Publicações → Livros** (`/livros/`): a estante, com capa e link de cada obra. Abrir uma. |
 | 6 | **[mostrar]** **Publicações → Podcast Ao Mar!** (`/podcast/`): os episódios, cada um com os botões **Spotify** e **YouTube**. Clicar no do Spotify e deixar abrir. **[por quê]** O site não toca o episódio: quem toca é o Spotify, e os botões levam direto para lá. |
 | 7 | **[mostrar]** **Publicações → Vídeos** (`/videos/`): o acervo do canal no YouTube, com as miniaturas. Clicar num vídeo e deixar abrir no YouTube. **[por quê]** As miniaturas são cópias guardadas no próprio site — nenhuma imagem vem de um servidor do Google antes do aceite de cookies. |
