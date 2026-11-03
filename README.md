@@ -311,3 +311,13 @@ Enquanto essa Página não existir, nada quebra, só não aparece:
 - a página individual e o arquivo do CPT `video` continuam indo para o
   carrossel de Vídeos da Home (`/#videos`), como antes — ver
   `ibdmar_videos_url()` em `inc/post-types.php`.
+
+## Divulgação do projeto
+
+`docs/linkedin/` tem o material para mostrar o projeto publicamente:
+`gerar-dados.sh` imprime os números reais do repositório (commits, PRs,
+CPTs, linhas, tokens) no dia em que você rodar, `MODELO-POST.md` traz a
+estrutura de texto e o roteiro de carrossel, `rascunho.md` o rascunho
+mais recente já preenchido, e `BRIEFING-COWORK.md` um briefing
+autossuficiente para delegar a execução ao Cowork. Rode o script antes de publicar — os números
+do rascunho envelhecem a cada merge.
