@@ -182,6 +182,11 @@ function ibdmar_pos_deploy_migracoes() {
 			'descricao' => 'Capas das publicações ganham os tamanhos que faltam (o de 400px do Catálogo de Livros)',
 			'callback'  => 'ibdmar_pos_deploy_capas_tamanhos',
 		),
+		array(
+			'id'        => 'painel-newsletter',
+			'descricao' => 'Página /administrativo/newsletter/ do painel (tela Newsletter, só consulta)',
+			'callback'  => 'ibdmar_pos_deploy_painel_newsletter',
+		),
 	);
 }
 
@@ -1597,4 +1602,111 @@ function ibdmar_pos_deploy_capas_tamanhos( $executar ) {
 	}
 
 	return $resumo . '.';
+}
+
+/* =========================================================================
+ * 11. painel-newsletter
+ * ========================================================================= */
+
+/**
+ * Migração 'painel-newsletter' (2026-11-03).
+ *
+ * Toda tela do painel é uma Página do WordPress filha de /administrativo/,
+ * com o modelo page-admin-*.php: o modelo sozinho não cria o endereço (ver
+ * o README). As que já existiam foram criadas à mão no wp-admin; a da tela
+ * Newsletter (page-admin-newsletter.php) vem daqui, para não sobrar passo
+ * manual depois do merge.
+ *
+ * Sem a página /administrativo/newsletter/ publicada, o item Newsletter do
+ * menu continua abrindo a lista do wp-admin (template-parts/admin/sidebar.php),
+ * então o painel não quebra se esta migração ficar para o próximo deploy.
+ *
+ * Cria a página (título "Newsletter", publicada, em português, comentários
+ * fechados) se não existir. Se alguém já criou à mão, só confere o modelo e
+ * o status. Pode rodar de novo sem estrago. A tradução automática deixa a
+ * página de fora ('tela do sistema', ver ibdmar_traducao_motivo_exclusao()
+ * no mu-plugin), e o sitemap e os buscadores também
+ * (ibdmar_modelos_privados(), inc/protecao-site.php, pega todo
+ * page-admin-*.php).
+ *
+ * @param bool $executar Grava (true) ou só mostra (false).
+ * @return string Resumo.
+ * @throws RuntimeException Sem a página /administrativo/, ou se a criação falhar.
+ */
+function ibdmar_pos_deploy_painel_newsletter( $executar ) {
+	$modelo = 'page-admin-newsletter.php';
+	$verbo  = $executar ? '' : 'simulação: ';
+
+	$pai = ibdmar_pos_deploy_pagina_pt( 'administrativo' );
+	if ( ! $pai ) {
+		throw new RuntimeException( 'a página /administrativo/ (mãe das telas do painel) não existe.' );
+	}
+
+	$pagina = get_page_by_path( 'administrativo/newsletter' );
+	if ( $pagina ) {
+		$corrigir = array();
+		if ( get_page_template_slug( $pagina ) !== $modelo ) {
+			$corrigir[] = sprintf( 'modelo "%s" → %s', get_page_template_slug( $pagina ), $modelo );
+			if ( $executar ) {
+				update_post_meta( $pagina->ID, '_wp_page_template', $modelo );
+			}
+		}
+		if ( 'publish' !== $pagina->post_status ) {
+			$corrigir[] = sprintf( 'status "%s" → publish', $pagina->post_status );
+			if ( $executar ) {
+				wp_update_post(
+					array(
+						'ID'          => $pagina->ID,
+						'post_status' => 'publish',
+					)
+				);
+			}
+		}
+		foreach ( $corrigir as $linha ) {
+			ibdmar_pos_deploy_log( $verbo . '#' . $pagina->ID . ': ' . $linha );
+		}
+
+		return sprintf( 'a página #%d (/administrativo/newsletter/) já existia%s.', $pagina->ID, $corrigir ? ', ' . $verbo . count( $corrigir ) . ' correção(ões)' : ', nada a mudar' );
+	}
+
+	if ( ! $executar ) {
+		return sprintf( 'simulação: criaria /administrativo/newsletter/ (filha da #%d, modelo %s).', $pai->ID, $modelo );
+	}
+
+	$id = wp_insert_post(
+		array(
+			'post_type'      => 'page',
+			'post_title'     => 'Newsletter',
+			'post_name'      => 'newsletter',
+			'post_parent'    => (int) $pai->ID,
+			'post_status'    => 'publish',
+			'post_author'    => (int) $pai->post_author,
+			'post_content'   => '',
+			'comment_status' => 'closed',
+			'ping_status'    => 'closed',
+			// Pela meta e não por 'page_template': esse confere o modelo na
+			// lista de modelos do tema guardada em cache, e no primeiro
+			// pós-deploy depois do merge o modelo novo pode ainda não estar nela.
+			'meta_input'     => array( '_wp_page_template' => $modelo ),
+		),
+		true
+	);
+	if ( is_wp_error( $id ) ) {
+		throw new RuntimeException( 'a página não foi criada: ' . $id->get_error_message() );
+	}
+	if ( function_exists( 'pll_set_post_language' ) && function_exists( 'pll_default_language' ) ) {
+		pll_set_post_language( $id, pll_default_language() );
+	}
+
+	$criada = get_post( $id );
+	if ( ! $criada || 'newsletter' !== $criada->post_name ) {
+		// Slug ocupado por um anexo filho de /administrativo/ (uma página
+		// com esse slug teria sido achada acima): o WordPress põe "-2". A
+		// página vai para a lixeira, para o próximo deploy não criar outra
+		// "-3", e a migração falha para alguém ver.
+		wp_trash_post( $id );
+		throw new RuntimeException( sprintf( 'a página #%d saiu com o slug "%s", não "newsletter", e foi para a lixeira.', $id, $criada ? $criada->post_name : '?' ) );
+	}
+
+	return sprintf( 'criada a página #%d, /administrativo/newsletter/ (modelo %s).', $id, $modelo );
 }

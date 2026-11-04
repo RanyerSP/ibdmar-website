@@ -284,6 +284,30 @@ body {
 	text-decoration: underline;
 }
 
+/* Tela Newsletter (page-admin-newsletter.php, 2026-11-03): o número de cada
+   cartão em destaque, a linha de detalhe embaixo da situação e o e-mail, que
+   quebra em vez de alargar a tabela no celular. */
+.ibdmar-admin__card-numero {
+	margin: 0 0 var(--sp-8);
+	font: var(--text-h3);
+	color: var(--color-text-heading);
+}
+
+.ibdmar-admin__card-desc a {
+	color: var(--color-interactive-link);
+}
+
+.ibdmar-admin__situacao-detalhe {
+	display: block;
+	margin-top: var(--sp-4, 4px);
+	font: var(--text-caption);
+	color: var(--color-text-tertiary);
+}
+
+.ibdmar-admin__cell-email {
+	overflow-wrap: anywhere;
+}
+
 .ibdmar-admin__section {
 	margin-bottom: var(--sp-32);
 }

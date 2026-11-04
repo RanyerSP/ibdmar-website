@@ -1818,8 +1818,107 @@ function ibdmar_limpar_newsletter_pendente()
     }
 }
 
-// (2026-10-21) Coluna "Confirmação" na lista do wp-admin (o item Newsletter
-// do painel abre esta lista): quem é inscrito de verdade e desde quando.
+/**
+ * (2026-11-03) Situação de uma inscrição. Saiu de dentro da coluna
+ * "Confirmação" do wp-admin (logo abaixo) para a tela Newsletter do painel
+ * (tema, page-admin-newsletter.php) mostrar exatamente o mesmo.
+ *
+ * Devolve:
+ *   - 'chave': 'confirmada' (publicada, com 'confirmacao'), 'sem-registro'
+ *     (publicada antes de 2026-10-21, sem 'confirmacao': recebe a
+ *     newsletter como as confirmadas), 'pendente' (pediu e não confirmou
+ *     ainda), 'descadastrada' (rascunho com 'descadastro') ou 'rascunho'
+ *     (rascunho sem 'descadastro', feito à mão no wp-admin);
+ *   - 'texto': a frase da coluna do wp-admin;
+ *   - 'em': hora (timestamp) da confirmação, do descadastro ou do último
+ *     link de confirmação, conforme a chave; 0 se não há;
+ *   - 'pedido': rascunho que pediu de novo pelo rodapé e ainda não
+ *     confirmou ('pedido_pendente', ver ibdmar_assinar_newsletter());
+ *   - 'pedido_em': hora do link desse pedido novo.
+ *
+ * @param int $post_id Post 'assinante_newsletter'.
+ * @return array
+ */
+function ibdmar_newsletter_situacao($post_id)
+{
+    $status = get_post_status($post_id);
+
+    if ('publish' === $status) {
+        $confirmacao = get_post_meta($post_id, 'confirmacao', true);
+        if (is_array($confirmacao) && !empty($confirmacao['data_gmt'])) {
+            $em = (int) strtotime($confirmacao['data_gmt'] . ' UTC');
+
+            return [
+                'chave' => 'confirmada',
+                /* translators: %s: data e hora da confirmação */
+                'texto' => sprintf(__('Confirmada em %s', 'ibdmar'), wp_date('d/m/Y H:i', $em)),
+                'em' => $em,
+                'pedido' => false,
+                'pedido_em' => 0,
+            ];
+        }
+
+        return [
+            'chave' => 'sem-registro',
+            'texto' => __('Sem confirmação registrada', 'ibdmar'),
+            'em' => 0,
+            'pedido' => false,
+            'pedido_em' => 0,
+        ];
+    }
+
+    // (2026-10-29) Descadastrada pelo link da newsletter (ver
+    // ibdmar_newsletter_descadastrar()). Não recebe mais, e só volta a
+    // receber se pedir de novo e confirmar pelo e-mail.
+    $descadastro = get_post_meta($post_id, 'descadastro', true);
+    $enviado_em = (int) get_post_meta($post_id, '_ibdmar_newsletter_token_em', true);
+    // (2026-10-29, revisão) Rascunho com pedido novo esperando a confirmação
+    // (ver ibdmar_assinar_newsletter()).
+    $tem_pedido = (bool) get_post_meta($post_id, 'pedido_pendente', true);
+    $pedido = $tem_pedido
+        /* translators: %s: data e hora do e-mail de confirmação */
+        ? ' — ' . sprintf(__('novo pedido de inscrição aguardando confirmação (link enviado em %s)', 'ibdmar'), wp_date('d/m/Y H:i', $enviado_em))
+        : '';
+
+    if ('draft' === $status) {
+        if (is_array($descadastro) && !empty($descadastro['data_gmt'])) {
+            $em = (int) strtotime($descadastro['data_gmt'] . ' UTC');
+
+            return [
+                'chave' => 'descadastrada',
+                /* translators: %s: data e hora do descadastro */
+                'texto' => sprintf(__('Descadastrado em %s', 'ibdmar'), wp_date('d/m/Y H:i', $em)) . $pedido,
+                'em' => $em,
+                'pedido' => $tem_pedido,
+                'pedido_em' => $tem_pedido ? $enviado_em : 0,
+            ];
+        }
+
+        return [
+            'chave' => 'rascunho',
+            'texto' => __('Rascunho (não recebe a newsletter)', 'ibdmar') . $pedido,
+            'em' => 0,
+            'pedido' => $tem_pedido,
+            'pedido_em' => $tem_pedido ? $enviado_em : 0,
+        ];
+    }
+
+    return [
+        'chave' => 'pendente',
+        'texto' => $enviado_em
+            /* translators: %s: data e hora do último e-mail de confirmação */
+            ? sprintf(__('Aguardando confirmação (link enviado em %s)', 'ibdmar'), wp_date('d/m/Y H:i', $enviado_em))
+            : __('Aguardando confirmação', 'ibdmar'),
+        'em' => $enviado_em,
+        'pedido' => false,
+        'pedido_em' => 0,
+    ];
+}
+
+// (2026-10-21) Coluna "Confirmação" na lista do wp-admin: quem é inscrito de
+// verdade e desde quando. Desde 2026-11-03 o item Newsletter do painel abre a
+// tela própria (tema, page-admin-newsletter.php), que tem um link para esta
+// lista.
 add_filter('manage_assinante_newsletter_posts_columns', function ($colunas) {
     $colunas['ibdmar_confirmacao'] = __('Confirmação', 'ibdmar');
 
@@ -1831,44 +1930,8 @@ add_action('manage_assinante_newsletter_posts_custom_column', function ($coluna,
         return;
     }
 
-    if ('publish' === get_post_status($post_id)) {
-        $confirmacao = get_post_meta($post_id, 'confirmacao', true);
-        echo esc_html(
-            is_array($confirmacao) && !empty($confirmacao['data_gmt'])
-                /* translators: %s: data e hora da confirmação */
-                ? sprintf(__('Confirmada em %s', 'ibdmar'), wp_date('d/m/Y H:i', strtotime($confirmacao['data_gmt'] . ' UTC')))
-                : __('Sem confirmação registrada', 'ibdmar')
-        );
-        return;
-    }
-
-    // (2026-10-29) Descadastrada pelo link da newsletter (ver
-    // ibdmar_newsletter_descadastrar()). Não recebe mais, e só volta a
-    // receber se pedir de novo e confirmar pelo e-mail.
-    $descadastro = get_post_meta($post_id, 'descadastro', true);
-    $enviado_em = (int) get_post_meta($post_id, '_ibdmar_newsletter_token_em', true);
-    // (2026-10-29, revisão) Rascunho com pedido novo esperando a confirmação
-    // (ver ibdmar_assinar_newsletter()).
-    $pedido = get_post_meta($post_id, 'pedido_pendente', true)
-        /* translators: %s: data e hora do e-mail de confirmação */
-        ? ' — ' . sprintf(__('novo pedido de inscrição aguardando confirmação (link enviado em %s)', 'ibdmar'), wp_date('d/m/Y H:i', $enviado_em))
-        : '';
-    if ('draft' === get_post_status($post_id)) {
-        if (is_array($descadastro) && !empty($descadastro['data_gmt'])) {
-            /* translators: %s: data e hora do descadastro */
-            echo esc_html(sprintf(__('Descadastrado em %s', 'ibdmar'), wp_date('d/m/Y H:i', strtotime($descadastro['data_gmt'] . ' UTC'))) . $pedido);
-        } else {
-            echo esc_html(__('Rascunho (não recebe a newsletter)', 'ibdmar') . $pedido);
-        }
-        return;
-    }
-
-    echo esc_html(
-        $enviado_em
-            /* translators: %s: data e hora do último e-mail de confirmação */
-            ? sprintf(__('Aguardando confirmação (link enviado em %s)', 'ibdmar'), wp_date('d/m/Y H:i', $enviado_em))
-            : __('Aguardando confirmação', 'ibdmar')
-    );
+    $situacao = ibdmar_newsletter_situacao($post_id);
+    echo esc_html($situacao['texto']);
 }, 10, 2);
 
 // ============================================================

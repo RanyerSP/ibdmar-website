@@ -38,7 +38,8 @@ Design de referência: Figma (arquivo `IBDMAR`, chave `sI2XI9rIPZIHU8XyJrcQRg`).
 O tema inclui um painel próprio em `/administrativo/` (fora do `wp-admin`
 padrão), com uma tela dedicada por CPT: Notícias, Publicações/Podcast, Eventos
 (com galeria, documentos e colaborações), Rede, Associados, Mensagens de
-Contato, Dashboard, e uma tela única, orientada por configuração
+Contato, Newsletter (só consulta, ver abaixo), Dashboard, e uma tela única,
+orientada por configuração
 (`inc/admin-institucional.php`), para os 8 CPTs institucionais simples
 (Diretoria, Conselho Fiscal, Apoios Permanentes, Memorial, Área de Atuação,
 Benefício Associado, Portaria, Comunicado) — evitando duplicar 8 conjuntos de
@@ -61,13 +62,27 @@ Cada tela segue o mesmo padrão: template de listagem + template de formulário
 + handler via `admin_post_*` (com nonce), usando `get_header('blank')` /
 `get_footer('blank')` como shell e `template-parts/admin/sidebar.php` como
 navegação. O roteamento exige uma Página real do WordPress apontando para o
-template — o template sozinho não cria a URL.
+template — o template sozinho não cria a URL. As telas antigas tiveram a
+página criada à mão no wp-admin; a da Newsletter é criada pela migração
+`painel-newsletter` do pós-deploy (`inc/pos-deploy.php`). Mídia, Usuários e
+Configurações continuam abrindo o `wp-admin`.
 
 ACF usado é o plano gratuito (sem repeater fields); listas repetíveis (fotos
 de galeria, documentos, colaborações) são resolvidas com CPTs companheiros ou
 anexos nativos do WordPress (`post_parent`), não com repeaters.
 
 ## Newsletter: envio de notícia aos inscritos
+
+**Tela Newsletter do painel** (`/administrativo/newsletter/`, desde
+2026-11-03, `page-admin-newsletter.php`): só consulta. Mostra os números da
+lista (confirmados por idioma, aguardando confirmação, descadastrados, última
+newsletter), as inscrições com nome, e-mail, idioma e situação (busca por
+nome ou e-mail e filtro por situação) e cada envio de notícia (início, quem
+enviou, situação, enviados, falhas e pulados; "Enviar de novo" aparece como
+outro envio da mesma notícia). A situação é a mesma da coluna "Confirmação"
+do wp-admin (`ibdmar_newsletter_situacao()`, no mu-plugin). Corrigir ou apagar
+uma inscrição continua sendo no `wp-admin`, pelo link no fim da tela; a
+inscrição, a confirmação e o descadastro são da própria pessoa.
 
 Desde 2026-10-29, a tela de uma notícia **publicada** no painel
 (`/administrativo/noticias/formulario/?post_id=...`, em qualquer idioma) tem

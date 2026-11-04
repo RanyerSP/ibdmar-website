@@ -1240,7 +1240,11 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	);
 }
 
-/** Notícias (originais) que têm envio gravado, do mais recente para o mais antigo. */
+/**
+ * Notícias (originais) que têm envio gravado, do mais recente para o mais
+ * antigo. Usada pelo `wp ibdmar newsletter status` e, desde 2026-11-03, pela
+ * tela Newsletter do painel (page-admin-newsletter.php).
+ */
 function ibdmar_newsletter_envios() {
 	$ibdmar_ids = get_posts(
 		array(
@@ -1249,7 +1253,7 @@ function ibdmar_newsletter_envios() {
 			'posts_per_page' => -1,
 			'fields'         => 'ids',
 			'lang'           => '',
-			'meta_key'       => IBDMAR_NEWSLETTER_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- só no WP-CLI.
+			'meta_key'       => IBDMAR_NEWSLETTER_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- só as poucas notícias que já foram enviadas têm a meta; WP-CLI e tela do painel.
 		)
 	);
 	$ibdmar_envios = array();
