@@ -15,6 +15,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $ibdmar_active = $args['active'] ?? '';
 
+// (2026-11-03) Newsletter ganhou tela própria (page-admin-newsletter.php),
+// numa página que a migração 'painel-newsletter' do pós-deploy cria. Sem ela
+// publicada (site que ainda não passou pelo pós-deploy), o item continua
+// abrindo a lista do wp-admin, em vez de levar a um 404.
+$ibdmar_pagina_newsletter = get_page_by_path( 'administrativo/newsletter' );
+$ibdmar_url_newsletter    = $ibdmar_pagina_newsletter && 'publish' === $ibdmar_pagina_newsletter->post_status
+	? home_url( '/administrativo/newsletter/' )
+	: admin_url( 'edit.php?post_type=assinante_newsletter' );
+
 $ibdmar_admin_nav = array(
 	'dashboard' => array( 'label' => __( 'Dashboard', 'ibdmar' ), 'url' => home_url( '/administrativo/painel/' ) ),
 	'noticias'  => array( 'label' => __( 'Notícias', 'ibdmar' ), 'url' => home_url( '/administrativo/noticias/' ) ),
@@ -25,7 +34,7 @@ $ibdmar_admin_nav = array(
 	'rede'      => array( 'label' => __( 'Rede Internacional', 'ibdmar' ), 'url' => home_url( '/administrativo/rede/' ) ),
 	'institucional' => array( 'label' => __( 'Institucional', 'ibdmar' ), 'url' => home_url( '/administrativo/institucional/' ) ),
 	'mensagens' => array( 'label' => __( 'Mensagens de Contato', 'ibdmar' ), 'url' => home_url( '/administrativo/mensagens/' ) ),
-	'newsletter' => array( 'label' => __( 'Newsletter', 'ibdmar' ), 'url' => admin_url( 'edit.php?post_type=assinante_newsletter' ) ),
+	'newsletter' => array( 'label' => __( 'Newsletter', 'ibdmar' ), 'url' => $ibdmar_url_newsletter ),
 	'midia'     => array( 'label' => __( 'Mídia', 'ibdmar' ), 'url' => admin_url( 'upload.php' ) ),
 	'usuarios'  => array( 'label' => __( 'Usuários', 'ibdmar' ), 'url' => admin_url( 'users.php' ) ),
 	'config'    => array( 'label' => __( 'Configurações', 'ibdmar' ), 'url' => admin_url( 'options-general.php' ) ),
