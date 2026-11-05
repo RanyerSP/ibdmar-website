@@ -219,6 +219,50 @@ de imagem novo não foi nomeado na tabela, quando a frase do campo não diz a
 proporção e o tamanho ideal, ou quando esses dois não batem entre si nem com o
 `min_w`/`min_h` declarado.
 
+## Skills de front-end (`.claude/skills/`)
+
+Seis skills especializadas no front-end do tema, versionadas no repositório —
+quem clona recebe as seis. Cinco conferem o que já existe e uma ajuda a
+escrever:
+
+| Skill | Função |
+|---|---|
+| `fe-tokens` | cor, tipografia, espaçamento e breakpoint conforme `assets/css/tokens.css` — inclui `var()` apontando para token inexistente, que o navegador descarta em silêncio |
+| `fe-acessibilidade` | WCAG AA: `alt`, nome acessível de link e botão, rótulo de campo, hierarquia de título, anel de foco |
+| `fe-traducao` | domínio `ibdmar`, texto escrito direto no template, `msgid` ausente nos `.po`, comentário `translators` |
+| `fe-escape` | `esc_html`/`esc_attr`/`esc_url` conforme o lugar de saída, e sanitização de `$_GET`/`$_POST` |
+| `fe-assets` | CSS/JS enfileirado em `inc/enqueue.php`, versão de cache, as três variantes de cada foto de hero, peso de imagem |
+| `fe-componente` | escrever componente, seção ou template novo no padrão do tema (traz um card modelo comentado em `referencia/`) |
+
+`fe-revisao` roda as cinco conferências de uma vez, mais o mesmo `php -l` do
+job `lint`:
+
+```
+bash .claude/skills/fe-revisao/revisar.sh          # só o que mudou vs origin/main
+bash .claude/skills/fe-revisao/revisar.sh --tudo   # o tema inteiro
+```
+
+Cada verificador também roda sozinho
+(`php .claude/skills/fe-tokens/verificar-tokens.php --diff`), aceita `--diff`,
+`--ajuda` e `--json`, e **não altera nada**: só lê e imprime. Saem com código 1
+quando há `[ERRO]`, então dá para chamá-los no job `lint` se um dia a
+conferência tiver de recusar pull request.
+
+Elas entram **antes** do teste no Local, não no lugar dele: tiram do caminho o
+erro que dá para pegar lendo o código, para a atenção no Local sobrar para o
+que só o navegador mostra. O teste no Local antes do merge continua sendo a
+principal barreira de qualidade do projeto (ver "Deploy para produção").
+
+`bash .claude/testes/autoteste.sh` confere os próprios verificadores: copia
+dois arquivos com falhas conhecidas para o tema, confere que cada um achou o
+que devia e apaga os arquivos no fim. Um verificador que para de funcionar não
+grita — passa a dizer "nenhum achado".
+
+O tema de hoje tem 2 erros conhecidos (`var(--sp-12)` em `administrativo.css` e
+`home.css`, resto da correção de 2026-09-28) e ~69 avisos, anotados como
+baseline em cada `SKILL.md`. Documentação para quem usa:
+`docs/skills-front-end.md`.
+
 ## Contas de demonstração (gravação e conferência à mão)
 
 `ROTEIRO-GRAVACAO.md` é o roteiro para gravar o site funcionalidade por
