@@ -253,6 +253,28 @@ function ibdmar_enqueue_assets() {
 		true
 	);
 
+	// (2026-11-05) Lupa da galeria — só na página de um congresso, que é a
+	// única tela com a grade de fotos. Ver assets/js/galeria.js.
+	if ( is_singular( 'evento' ) ) {
+		wp_enqueue_script(
+			'ibdmar-galeria',
+			get_template_directory_uri() . '/assets/js/galeria.js',
+			array(),
+			ibdmar_asset_version( '/assets/js/galeria.js' ),
+			true
+		);
+		wp_localize_script(
+			'ibdmar-galeria',
+			'ibdmarGaleria',
+			array(
+				'galeria'  => __( 'Galeria de fotos', 'ibdmar' ),
+				'fechar'   => __( 'Fechar', 'ibdmar' ),
+				'anterior' => __( 'Foto anterior', 'ibdmar' ),
+				'proxima'  => __( 'Próxima foto', 'ibdmar' ),
+			)
+		);
+	}
+
 	// (2026-11-01) Máscaras de CPF e telefone — só nas duas telas que têm
 	// esses campos. Ver assets/js/form-mascaras.js.
 	if ( is_page_template( array( 'page-cadastro.php', 'page-minha-area.php' ) ) ) {

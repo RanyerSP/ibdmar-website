@@ -1024,6 +1024,25 @@ a.ibdmar-admin__lang:focus-visible {
 	width: calc(50% - var(--sp-8) / 2);
 }
 
+/* (2026-11-05) Campo de várias imagens — hoje só a galeria do congresso.
+   A tira de prévias larga a coluna estreita de --ibdmar-media-max e ocupa a
+   caixa inteira, com as miniaturas numa grade que se ajusta à largura: com
+   15 fotos de uma vez, a coluna de 260px empilhava 8 fileiras de ~126px e
+   conferir o que ia subir virava rolagem. Ver template-parts/admin/campo-midia.php. */
+.ibdmar-media__frames--varias {
+	width: 100%;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	align-items: start;
+}
+
+/* Dentro da grade, quem manda na largura é a coluna: o 50% do .is-multi
+   (pensado para a coluna estreita) colocaria duas miniaturas por célula. */
+.ibdmar-media__frames--varias .ibdmar-media__frame,
+.ibdmar-media__frames--varias .ibdmar-media__frame.is-multi {
+	width: 100%;
+}
+
 .ibdmar-media__img {
 	width: 100%;
 	height: 100%;

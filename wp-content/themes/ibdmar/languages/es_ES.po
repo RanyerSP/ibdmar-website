@@ -298,9 +298,6 @@ msgstr ""
 msgid "Nenhum livro cadastrado ainda."
 msgstr "Aún no hay libros registrados."
 
-msgid "Ver galeria e anais"
-msgstr "Ver galería y actas"
-
 msgid "Nenhum congresso cadastrado ainda."
 msgstr "Aún no hay congresos registrados."
 
@@ -1442,3 +1439,23 @@ msgstr ""
 #: page-cadastro.php:252
 msgid "Só os 11 números do CPF — os pontos e o traço aparecem sozinhos."
 msgstr "Solo los 11 números del CPF — los puntos y el guion aparecen solos."
+
+#: single-evento.php:258
+msgid "Ampliar a foto: %s"
+msgstr "Ampliar la foto: %s"
+
+#: single-evento.php:262
+msgid "Ampliar a foto %1$d de %2$d"
+msgstr "Ampliar la foto %1$d de %2$d"
+
+#: inc/enqueue.php:272
+msgid "Fechar"
+msgstr "Cerrar"
+
+#: inc/enqueue.php:273
+msgid "Foto anterior"
+msgstr "Foto anterior"
+
+#: inc/enqueue.php:274
+msgid "Próxima foto"
+msgstr "Foto siguiente"

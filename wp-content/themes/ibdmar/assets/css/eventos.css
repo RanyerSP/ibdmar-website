@@ -66,7 +66,12 @@
 
 /* .ibdmar-photo-grid__img é a moldura de imagem inteira (inc/moldura.php),
    não mais o <img> com object-fit:cover. 3:2 pelo padrão de imagem do site
-   (era 180px fixos, ~266x180). */
+   (era 180px fixos, ~266x180).
+
+   (2026-11-05) Desde a lupa, cada foto vem dentro de um <a>, que passou a
+   ser o item da grade — as três larguras valem para os dois seletores, para
+   não haver duas contas de coluna que possam divergir. */
+.ibdmar-photo-grid__link,
 .ibdmar-photo-grid__img {
 	width: calc((100% - 4 * var(--sp-16)) / 5);
 	height: auto;
@@ -169,6 +174,7 @@
 }
 
 @media (max-width: 1279px) {
+	.ibdmar-photo-grid__link,
 	.ibdmar-photo-grid__img {
 		width: calc((100% - 2 * var(--sp-16)) / 3);
 	}
@@ -183,6 +189,7 @@
 		width: 100%;
 	}
 
+	.ibdmar-photo-grid__link,
 	.ibdmar-photo-grid__img {
 		width: calc((100% - var(--sp-16)) / 2);
 	}
@@ -268,5 +275,165 @@
 	.ibdmar-evento-dados__item--acao .ibdmar-btn {
 		width: 100%;
 		justify-content: center;
+	}
+}
+
+/* =========================================================================
+   Lupa da galeria do congresso — 2026-11-05
+   =========================================================================
+   Ver assets/js/galeria.js: cada foto da grade é um link e o clique abre a
+   imagem por cima da página, num <dialog>. */
+
+/* A foto da grade vira alvo de clique. A largura vem das regras da grade,
+   lá em cima; aqui só o que o link acrescenta. */
+.ibdmar-photo-grid__link {
+	display: block;
+	border-radius: 10px;
+	cursor: zoom-in;
+}
+
+/* A moldura, dentro do link, larga a largura de coluna e preenche o pai. */
+.ibdmar-photo-grid__link .ibdmar-photo-grid__img {
+	width: 100%;
+}
+
+.ibdmar-photo-grid__link:hover .ibdmar-photo-grid__img,
+.ibdmar-photo-grid__link:focus-visible .ibdmar-photo-grid__img {
+	outline: 2px solid var(--color-secondary);
+	outline-offset: 2px;
+}
+
+/* A página de trás não rola enquanto a lupa está aberta. */
+body.ibdmar-lupa-aberta {
+	overflow: hidden;
+}
+
+.ibdmar-lupa {
+	width: 100vw;
+	max-width: 100vw;
+	height: 100dvh;
+	max-height: 100dvh;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	overflow: hidden;
+}
+
+.ibdmar-lupa::backdrop {
+	background: rgba(16, 40, 61, 0.92);
+}
+
+.ibdmar-lupa__painel {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--sp-16);
+	width: 100%;
+	height: 100%;
+	padding: var(--sp-48) var(--sp-24);
+}
+
+.ibdmar-lupa__figura {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--sp-12);
+	margin: 0;
+	min-height: 0;
+}
+
+/* A foto cresce até onde couber na tela, sem nunca passar do tamanho real do
+   arquivo — mesma regra da moldura pública: imagem pequena fica nítida e
+   menor, em vez de esticada. */
+.ibdmar-lupa__img {
+	display: block;
+	max-width: 100%;
+	max-height: calc(100dvh - 200px);
+	width: auto;
+	height: auto;
+	border-radius: 8px;
+	background: var(--color-background-subtle);
+}
+
+.ibdmar-lupa__legenda {
+	max-width: 70ch;
+	text-align: center;
+	font: var(--text-body-default);
+	color: var(--color-text-inverse);
+}
+
+.ibdmar-lupa__contador {
+	margin: 0;
+	font: var(--text-caption);
+	color: rgba(255, 255, 255, 0.8);
+}
+
+.ibdmar-lupa__btn {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	/* 48px: o alvo de toque mínimo confortável, e o bastante para o sinal
+	   não sumir sobre uma foto clara. */
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(16, 40, 61, 0.65);
+	color: var(--color-text-inverse);
+	font-size: 2rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.ibdmar-lupa__btn:hover,
+.ibdmar-lupa__btn:focus-visible {
+	background: var(--color-secondary);
+}
+
+/* Branco: o anel de foco padrão do tema (#3d8a8a) quase some no fundo
+   escuro da lupa. Mesma troca do rodapé e das seções escuras da Home. */
+.ibdmar-lupa :focus-visible {
+	outline: 2px solid var(--color-text-inverse);
+	outline-offset: 2px;
+}
+
+.ibdmar-lupa__btn--fechar {
+	top: var(--sp-16);
+	right: var(--sp-16);
+}
+
+.ibdmar-lupa__btn--anterior {
+	left: var(--sp-16);
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.ibdmar-lupa__btn--proxima {
+	right: var(--sp-16);
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+@media (max-width: 767px) {
+	.ibdmar-lupa__painel {
+		padding: var(--sp-32) var(--sp-8);
+	}
+
+	/* As setas descem para o rodapé da tela: nas laterais elas cobriam a
+	   foto, que no celular ocupa quase toda a largura. */
+	.ibdmar-lupa__btn--anterior,
+	.ibdmar-lupa__btn--proxima {
+		top: auto;
+		bottom: var(--sp-16);
+		transform: none;
+	}
+
+	.ibdmar-lupa__img {
+		max-height: calc(100dvh - 240px);
 	}
 }

@@ -272,9 +272,23 @@ get_header( 'blank' );
 					<input type="hidden" name="evento_id" value="<?php echo esc_attr( $ibdmar_post_id ); ?>">
 					<?php wp_nonce_field( 'ibdmar_admin_evento_doc_upload_' . $ibdmar_post_id, 'ibdmar_admin_evento_doc_nonce' ); ?>
 
+					<?php
+					// (2026-11-05, pedido do Ranyer) O exemplo era "Anais do
+					// congresso". "Anais" é o termo acadêmico certo para os
+					// trabalhos publicados, mas soa pesado no site e é o
+					// título que todo mundo acabava copiando do exemplo —
+					// inclusive para documentos que não eram anais. O exemplo
+					// agora é "Programação do congresso", que todo congresso
+					// tem; a dica abaixo lembra que o título é livre.
+					//
+					// Isto troca só o exemplo. Documento já cadastrado com o
+					// título antigo continua como está: o título é conteúdo,
+					// e quem renomeia é a equipe, na lista aqui embaixo.
+					?>
 					<div class="ibdmar-admin__field">
 						<label for="ibdmar-doc-titulo"><?php esc_html_e( 'Título do documento', 'ibdmar' ); ?></label>
-						<input type="text" id="ibdmar-doc-titulo" name="doc_titulo" placeholder="<?php esc_attr_e( 'Ex.: Anais do congresso', 'ibdmar' ); ?>">
+						<input type="text" id="ibdmar-doc-titulo" name="doc_titulo" placeholder="<?php esc_attr_e( 'Ex.: Programação do congresso', 'ibdmar' ); ?>" aria-describedby="ibdmar-doc-titulo-dica">
+						<p class="ibdmar-admin__field-hint" id="ibdmar-doc-titulo-dica"><?php esc_html_e( 'É o nome que aparece na página do congresso. Escreva como a pessoa que vai baixar reconheceria o arquivo.', 'ibdmar' ); ?></p>
 					</div>
 
 					<div class="ibdmar-admin__field">
