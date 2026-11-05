@@ -102,7 +102,14 @@ $ibdmar_m_tem_img = (bool) $ibdmar_m_img;
 	<?php endif; ?>
 
 	<div class="ibdmar-media__box" data-ibdmar-dropzone>
-		<div class="ibdmar-media__frames" data-ibdmar-frames>
+		<?php
+		// (2026-11-05) Campo de várias imagens (hoje só a galeria do
+		// congresso): a tira de prévias ocupa a largura toda da caixa, em
+		// vez da coluna estreita de --ibdmar-media-max. Com 15 fotos
+		// escolhidas de uma vez, a coluna de 260px empilhava 8 fileiras de
+		// miniaturas de ~126px, e conferir o que ia subir virava rolagem.
+		?>
+		<div class="ibdmar-media__frames<?php echo $ibdmar_m['multiple'] ? ' ibdmar-media__frames--varias' : ''; ?>" data-ibdmar-frames>
 			<div class="ibdmar-media__frame ibdmar-media__frame--<?php echo esc_attr( $ibdmar_m['shape'] ); ?>" data-fit="<?php echo esc_attr( $ibdmar_m['fit'] ); ?>">
 				<?php if ( $ibdmar_m_tem_img && 'inteira' === $ibdmar_m['fit'] ) : ?>
 					<?php // Mesma marcação da moldura pública; o JS aplica o teto de ampliação na escala da prévia. ?>

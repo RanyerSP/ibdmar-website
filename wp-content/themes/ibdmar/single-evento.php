@@ -251,9 +251,50 @@ while ( have_posts() ) :
 		<section class="ibdmar-page-section">
 			<div class="ibdmar-container">
 				<h2 class="ibdmar-page-section__title" style="text-align:left;"><?php esc_html_e( 'Galeria de fotos', 'ibdmar' ); ?></h2>
+				<?php
+				/*
+				 * (2026-11-05, pedido do Ranyer) Cada foto virou um link que
+				 * abre a imagem ampliada. Na grade elas ficam com ~1/5 da
+				 * largura — bom para dar a ideia do conjunto, pequeno demais
+				 * para ver alguma coisa, e o clique não fazia nada.
+				 *
+				 * É um <a> para o arquivo da imagem, não um <button>: sem
+				 * JavaScript o clique abre a foto em tamanho real, que é um
+				 * destino honesto. Com JavaScript, assets/js/galeria.js
+				 * intercepta o clique e abre a lupa por cima da página.
+				 *
+				 * O nome acessível fica no link (aria-label), e a imagem de
+				 * dentro vai com alt vazio: senão o leitor de tela anunciaria
+				 * a mesma coisa duas vezes.
+				 */
+				$ibdmar_total_fotos = count( $ibdmar_galeria );
+				?>
 				<div class="ibdmar-photo-grid">
-					<?php foreach ( $ibdmar_galeria as $ibdmar_foto ) : ?>
-						<?php echo ibdmar_moldura( $ibdmar_foto->ID, array( 'class' => 'ibdmar-photo-grid__img', 'sizes' => '(min-width: 1280px) 266px, (min-width: 768px) 33vw, 50vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php foreach ( array_values( $ibdmar_galeria ) as $ibdmar_i => $ibdmar_foto ) : ?>
+						<?php
+						$ibdmar_foto_cheia   = wp_get_attachment_image_src( $ibdmar_foto->ID, 'full' );
+						$ibdmar_foto_url     = $ibdmar_foto_cheia ? $ibdmar_foto_cheia[0] : wp_get_attachment_url( $ibdmar_foto->ID );
+						$ibdmar_foto_alt     = trim( (string) get_post_meta( $ibdmar_foto->ID, '_wp_attachment_image_alt', true ) );
+						$ibdmar_foto_legenda = trim( (string) wp_get_attachment_caption( $ibdmar_foto->ID ) );
+						$ibdmar_foto_nome    = $ibdmar_foto_alt ? $ibdmar_foto_alt : $ibdmar_foto_legenda;
+						$ibdmar_foto_rotulo  = $ibdmar_foto_nome
+							/* translators: %s: texto alternativo ou legenda da foto. */
+							? sprintf( __( 'Ampliar a foto: %s', 'ibdmar' ), $ibdmar_foto_nome )
+							: sprintf(
+								/* translators: 1: posição da foto na galeria, 2: total de fotos. */
+								__( 'Ampliar a foto %1$d de %2$d', 'ibdmar' ),
+								$ibdmar_i + 1,
+								$ibdmar_total_fotos
+							);
+						?>
+						<a class="ibdmar-photo-grid__link"
+							href="<?php echo esc_url( $ibdmar_foto_url ); ?>"
+							data-ibdmar-galeria
+							data-legenda="<?php echo esc_attr( $ibdmar_foto_legenda ); ?>"
+							data-nome="<?php echo esc_attr( $ibdmar_foto_nome ); ?>"
+							aria-label="<?php echo esc_attr( $ibdmar_foto_rotulo ); ?>">
+							<?php echo ibdmar_moldura( $ibdmar_foto->ID, array( 'class' => 'ibdmar-photo-grid__img', 'sizes' => '(min-width: 1280px) 266px, (min-width: 768px) 33vw, 50vw', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</a>
 					<?php endforeach; ?>
 				</div>
 			</div>

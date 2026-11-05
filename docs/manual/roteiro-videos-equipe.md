@@ -310,7 +310,7 @@ O maior da série. Deixe claro desde o começo que são **duas etapas**.
 | 7 | **[fazer]** **Salvar**. **[mostrar]** As três listas novas que apareceram. **[dizer]** "Pronto, agora o congresso existe e podemos encher." |
 | 8 | **[fazer]** **Galeria de fotos** → **Enviar fotos**. Selecionar **4 de uma vez**. **[dizer]** "Dá para mandar várias juntas. Mesma proporção da capa: 3 por 2." |
 | 9 | **[mostrar]** As fotos na lista, e o **Excluir** de uma delas. |
-| 10 | **[fazer]** **Documentos do evento** → **Adicionar documento**: um título e o PDF. **[dizer]** "Programação, chamada de trabalhos, anais." |
+| 10 | **[fazer]** **Documentos do evento** → **Adicionar documento**: um título e o PDF. **[dizer]** "Programação, chamada de trabalhos, certificados." |
 | 11 | **[fazer]** **Colaborações Temporárias** → **Adicionar colaboração**: nome do parceiro e a logo em PNG. |
 | 12 | **[dizer]** "Atenção a esta diferença: o parceiro que você cadastra aqui aparece **só na página deste congresso**. Quem apoia o Instituto o ano todo vai em Institucional, nos Apoios Permanentes, e aparece na página do Instituto." |
 | 13 | **[fazer]** Abrir o congresso no site e mostrar tudo no lugar: capa, galeria, documentos, parceiros. |

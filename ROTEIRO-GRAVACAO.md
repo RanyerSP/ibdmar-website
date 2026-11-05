@@ -136,7 +136,7 @@ Legenda: **[mostrar]** = o que aparece na tela · **[dizer]** = a narração ·
 | 7 | **[mostrar]** **Publicações → Vídeos** (`/videos/`): o acervo do canal no YouTube, com as miniaturas. Clicar num vídeo e deixar abrir no YouTube. **[por quê]** As miniaturas são cópias guardadas no próprio site — nenhuma imagem vem de um servidor do Google antes do aceite de cookies. |
 | 8 | **[mostrar]** **Publicações → Revista LACJLOS**. **[dizer]** "Esse é um link externo, para o periódico." |
 | 9 | **[mostrar]** Menu **Eventos → Congressos**: a lista de congressos. |
-| 10 | **[mostrar]** Abrir um congresso: a faixa com **quando** e **onde** (e o botão de inscrição, se houver), o **texto do evento**, a **galeria de fotos** (clicar numa foto), os **documentos do evento** (abrir um) e as **Colaborações Temporárias**. |
+| 10 | **[mostrar]** Abrir um congresso: a faixa com **quando** e **onde** (e o botão de inscrição, se houver), o **texto do evento**, a **galeria de fotos** (clicar numa foto: ela abre ampliada, e as setas passam para a seguinte), os **documentos do evento** (abrir um) e as **Colaborações Temporárias**. |
 | 11 | **[mostrar]** Abrir `/rede/` direto no endereço. **[dizer]** "A Rede Internacional: as instituições parceiras de fora. A página está pronta; o link no menu entra quando o Instituto decidir publicá-la." |
 
 ---
