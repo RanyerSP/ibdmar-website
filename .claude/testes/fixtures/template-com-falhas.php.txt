@@ -1,0 +1,38 @@
+<?php
+/**
+ * FIXTURE DO AUTOTESTE — template com falhas plantadas de propósito.
+ *
+ * Não é código do tema e não deve ser corrigido. O autoteste
+ * (.claude/testes/autoteste.sh) copia este arquivo para dentro do tema como
+ * zz-autoteste-fe.php, roda os verificadores, confere que cada um achou o que
+ * devia e apaga a cópia. A extensão é .txt justamente para ele não ser lido
+ * como código do tema enquanto está aqui.
+ *
+ * Falhas plantadas, e quem deve pegar cada uma:
+ *   fe-escape          $_GET sem sanitização; echo sem escape; esc_attr num
+ *                      href; _e() cru dentro de atributo
+ *   fe-acessibilidade  <img> sem alt; link só com ícone sem nome acessível;
+ *                      aria-hidden em botão focável; salto de h2 para h4;
+ *                      campo sem rótulo
+ *   fe-traducao        domínio de texto errado; texto escrito direto no HTML
+ *
+ * Ao acrescentar uma falha aqui, acrescente a conferência correspondente no
+ * autoteste.sh — senão ela não é verificada.
+ */
+
+$termo = $_GET['busca'];
+$nome = get_field( 'nome' );
+?>
+<div class="caixa-sem-prefixo">
+	<img src="<?php echo $foto; ?>">
+	<a href="<?php echo esc_attr( $url ); ?>" title="<?php _e( 'Abrir', 'ibdmar' ); ?>">
+		<?php echo ibdmar_icon( 'arrow-right' ); ?>
+	</a>
+	<p><?php echo $nome; ?></p>
+	<p>Texto solto em português no template</p>
+	<h2>Titulo</h2>
+	<h4>Pulou um nivel</h4>
+	<button aria-hidden="true">x</button>
+	<input type="text" id="campo-sem-rotulo">
+	<span><?php esc_html_e( 'Texto inexistente nos catalogos', 'nome-errado' ); ?></span>
+</div>

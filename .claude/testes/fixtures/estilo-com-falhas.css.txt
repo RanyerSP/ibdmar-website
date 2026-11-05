@@ -1,0 +1,32 @@
+/*
+ * FIXTURE DO AUTOTESTE — CSS com falhas plantadas de propósito.
+ *
+ * Não é código do tema e não deve ser corrigido. O autoteste
+ * (.claude/testes/autoteste.sh) copia este arquivo para dentro do tema como
+ * assets/css/zz-autoteste-fe.css, roda os verificadores, confere que cada um
+ * achou o que devia e apaga a cópia. A extensão é .txt justamente para ele
+ * não ser lido como CSS do tema enquanto está aqui.
+ *
+ * Falhas plantadas, e quem deve pegar cada uma:
+ *   fe-tokens          cor em hex fora de tokens.css; var(--sp-99) inexistente;
+ *                      margin de 13px (fora da escala 4/8/16/24/32/48);
+ *                      font-size solto; breakpoint de 999px; gap de 7px
+ *   fe-acessibilidade  outline: none sem indicador de foco substituto
+ *
+ * Ao acrescentar uma falha aqui, acrescente a conferência correspondente no
+ * autoteste.sh — senão ela não é verificada.
+ */
+
+.teste {
+	color: #ff0000;
+	padding: var(--sp-99);
+	margin: 13px;
+	font-size: 15px;
+	outline: none;
+}
+
+@media (max-width: 999px) {
+	.teste {
+		gap: 7px;
+	}
+}

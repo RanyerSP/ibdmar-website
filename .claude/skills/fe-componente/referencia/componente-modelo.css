@@ -1,0 +1,133 @@
+/*
+ * MODELO DE CSS DE COMPONENTE — copie o bloco e troque os nomes.
+ *
+ * Não é um arquivo do tema: é referência da skill fe-componente. O destino
+ * real é o CSS de página que já carrega nas telas onde o componente aparece
+ * (ver inc/enqueue.php) — e não um arquivo novo, a não ser que o componente
+ * seja de uma tela nova.
+ *
+ * Cada marca ⬛ aponta uma exigência do projeto. Apague os ⬛ depois de copiar;
+ * o comentário que explica DECISÃO fica.
+ */
+
+/* ⬛ BEM com prefixo ibdmar-, como todo o tema:
+ *      bloco      .ibdmar-modelo
+ *      elemento   .ibdmar-modelo__title      (dois sublinhados)
+ *      variação   .ibdmar-modelo--destaque   (dois hifens)
+ *      estado     .is-active                 (o tema usa is-* para estado)
+ *
+ * Sem o prefixo, a classe colide com o CSS do WordPress e com plugin.
+ */
+
+/* ⬛ O CONTÊINER de uma lista é um bloco à parte do item. Assim o item pode
+ * ser reusado em outra grade — é o que permite .ibdmar-card-noticia aparecer
+ * na Home, na listagem de Notícias e nas "relacionadas". */
+.ibdmar-modelos {
+	display: grid;
+	/* ⬛ Grade de 3 colunas no desktop. 1440px úteis ÷ 3 ≈ 464px por coluna —
+	 * é essa medida que precisa aparecer no `sizes` do ibdmar_moldura() do
+	 * PHP, senão o navegador baixa o arquivo errado. */
+	grid-template-columns: repeat(3, 1fr);
+	/* ⬛ Espaçamento só pela escala [IDM-15]: --sp-4/8/16/24/32/48.
+	 * Valor fora da escala desalinha o ritmo do resto da página — e
+	 * var(--sp-12) NÃO EXISTE: vira zero em silêncio. */
+	gap: var(--sp-24);
+}
+
+.ibdmar-modelo {
+	display: flex;
+	flex-direction: column;
+	/* ⬛ Cor sempre por token (assets/css/tokens.css, amostrado do Figma).
+	 * Hex escrito direto não acompanha correção de token — e dois já foram
+	 * escurecidos por contraste. */
+	background: var(--color-surface-primary);
+	border: 1px solid var(--color-border-default);
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.ibdmar-modelo__body {
+	padding: var(--sp-16);
+}
+
+.ibdmar-modelo__date {
+	/* ⬛ Tipografia pela escala: font: var(--text-*) traz família, peso,
+	 * tamanho e entrelinha de uma vez, e já encolhe no celular pela media
+	 * query do fim de tokens.css. font-size solto não encolhe. */
+	font: var(--text-caption);
+	/* ⬛ --color-text-tertiary vive no limite do WCAG AA: 4,90:1 no branco e
+	 * 4,55:1 no #f4f7f9. Sobre qualquer fundo NOVO, refaça a conta antes. */
+	color: var(--color-text-tertiary);
+	margin: 0 0 var(--sp-4);
+}
+
+.ibdmar-modelo__title {
+	font: var(--text-h5);
+	color: var(--color-text-heading);
+	margin: 0 0 var(--sp-8);
+}
+
+/* ⬛ O título pode sair como <h2> ou <h3> (parâmetro heading_level do PHP).
+ * Por isso a fonte é definida pela CLASSE, não pelo seletor h2/h3: o nível
+ * muda para o leitor de tela e o visual fica igual. */
+
+.ibdmar-modelo__excerpt {
+	font: var(--text-body-default);
+	color: var(--color-text-secondary);
+	margin: 0 0 var(--sp-16);
+}
+
+.ibdmar-modelo__arrow {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	/* ⬛ ALVO DE TOQUE: 44x44px. Um link de ícone com 20px de SVG e sem
+	 * dimensão própria fica com ~20x20 — abaixo do mínimo, e no celular a
+	 * pessoa erra o clique. Padding conta como área; font-size não. */
+	width: 44px;
+	height: 44px;
+	color: var(--color-interactive-link);
+	border-radius: 999px;
+	text-decoration: none;
+}
+
+.ibdmar-modelo__arrow:hover {
+	color: var(--color-interactive-link-hover);
+	background: var(--color-background-subtle);
+}
+
+/* ⬛ NÃO apague o anel de foco. base.css já define o padrão para a, button,
+ * input, textarea e select:
+ *     outline: 2px solid var(--color-interactive-focus);
+ *     outline-offset: 2px;
+ * Escreva um :focus-visible aqui só se precisar de um anel DIFERENTE — e
+ * então garanta 3:1 de contraste com o fundo em que ele aparece. Sobre o azul
+ * escuro do rodapé, o --color-interactive-focus muda de leitura. */
+
+/* ⬛ BREAKPOINTS: só 768px (tablet) e 1280px (desktop); nos max-width, 767 e
+ * 1279. CSS não aceita var() dentro de @media — o valor é literal mesmo, e os
+ * tokens --bp-* servem só de referência. */
+
+@media (max-width: 1279px) {
+	.ibdmar-modelos {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
+@media (max-width: 767px) {
+	.ibdmar-modelos {
+		grid-template-columns: 1fr;
+		gap: var(--sp-16);
+	}
+}
+
+/* ⬛ MOVIMENTO respeita a escolha de quem visita. Só precisa disso o que
+ * MOVE, escala ou gira — transição de cor ou opacidade não precisa.
+ * home.css e header.css têm o bloco pronto. */
+@media (prefers-reduced-motion: reduce) {
+	.ibdmar-modelo,
+	.ibdmar-modelo__arrow {
+		transition: none;
+		animation: none;
+	}
+}
