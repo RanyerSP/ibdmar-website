@@ -76,7 +76,7 @@ get_header( 'blank' );
 		<h1 class="ibdmar-admin-login__title"><?php esc_html_e( 'Acessar o painel', 'ibdmar' ); ?></h1>
 
 		<?php if ( $ibdmar_login_erro ) : ?>
-			<p class="ibdmar-admin-login__error"><?php echo esc_html( $ibdmar_login_erro ); ?></p>
+			<p class="ibdmar-admin-login__error" role="alert"><?php echo esc_html( $ibdmar_login_erro ); ?></p>
 		<?php endif; ?>
 
 		<form method="post" action="">
@@ -86,7 +86,7 @@ get_header( 'blank' );
 			<?php endif; ?>
 			<div class="ibdmar-admin-login__field">
 				<label for="ibdmar-admin-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-				<input type="text" id="ibdmar-admin-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com" required autofocus>
+				<input type="text" id="ibdmar-admin-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="<?php echo esc_attr_x( 'seu@email.com', 'placeholder de e-mail', 'ibdmar' ); ?>" required<?php echo $ibdmar_login_erro ? '' : ' autofocus'; ?>>
 			</div>
 			<div class="ibdmar-admin-login__field">
 				<label for="ibdmar-admin-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>

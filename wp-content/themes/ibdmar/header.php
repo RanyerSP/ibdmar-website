@@ -53,6 +53,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 			$ibdmar_meta_description = $ibdmar_meta_candidata;
 		}
 	}
+	/**
+	 * 2026-12-22: páginas montadas pelo modelo (editor vazio), eventos e o
+	 * arquivo de eventos: texto de abertura de cada uma, em vez da descrição
+	 * genérica (ibdmar_meta_descricao_modelo(), inc/setup.php).
+	 */
+	if ( ! isset( $ibdmar_meta_candidata ) || '' === $ibdmar_meta_candidata ) {
+		$ibdmar_meta_modelo = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( ibdmar_meta_descricao_modelo( $ibdmar_meta_post instanceof WP_Post ? $ibdmar_meta_post : null ) ) ) );
+		if ( '' !== $ibdmar_meta_modelo ) {
+			$ibdmar_meta_description = $ibdmar_meta_modelo;
+		}
+	}
 	$ibdmar_meta_description = wp_trim_words( $ibdmar_meta_description, 30, '…' );
 
 	/**
@@ -220,6 +231,42 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php wp_body_open(); ?>
 <a class="screen-reader-text" href="#ibdmar-content"><?php esc_html_e( 'Pular para o conteúdo', 'ibdmar' ); ?></a>
 
+<?php
+/**
+ * Banner de cookies (LGPD) — Figma node 45:2 "[IDM-49] LGPD Cookie Banner".
+ * Fixo no rodapé da viewport (assets/css/cookie-consent.css), some depois que
+ * o visitante decide (cookie de 1 ano) — assets/js/cookie-consent.js.
+ *
+ * 2026-12-22 (revisão do site):
+ * - Fica no começo do <body>, logo depois do "Pular para o conteúdo", e não
+ *   mais no fim do rodapé: o visual não muda (é fixo), mas os dois botões
+ *   passam a ser os primeiros da tabulação, em vez de virem depois de ~60
+ *   links da página.
+ * - O texto dizia "Ao continuar, você concorda", o contrário do que o site
+ *   faz: nada de terceiros carrega antes do clique em "Aceitar". Agora diz o
+ *   que acontece e tem link para a política.
+ * - O botão "Preferências" não abria preferência nenhuma, só gravava a
+ *   recusa; passou a se chamar "Somente essenciais".
+ */
+?>
+<div id="ibdmar-cookie-banner" class="ibdmar-cookie-banner" role="region" aria-label="<?php esc_attr_e( 'Aviso de cookies', 'ibdmar' ); ?>" hidden>
+	<div class="ibdmar-cookie-banner__inner">
+		<p class="ibdmar-cookie-banner__text">
+			<?php
+			printf(
+				/* translators: %s: link to the privacy policy */
+				esc_html__( 'Usamos cookies essenciais para o site funcionar. Serviços de terceiros, como mapas, só são carregados se você aceitar. Saiba mais na %s.', 'ibdmar' ),
+				'<a href="' . esc_url( ibdmar_nav_translated_url( 'politica-de-privacidade', '/politica-de-privacidade/' ) ) . '">' . esc_html__( 'Política de Privacidade', 'ibdmar' ) . '</a>'
+			);
+			?>
+		</p>
+		<div class="ibdmar-cookie-banner__actions">
+			<button type="button" id="ibdmar-cookie-preferences" class="ibdmar-btn ibdmar-btn--outline"><?php esc_html_e( 'Somente essenciais', 'ibdmar' ); ?></button>
+			<button type="button" id="ibdmar-cookie-accept" class="ibdmar-btn ibdmar-btn--primary"><?php esc_html_e( 'Aceitar', 'ibdmar' ); ?></button>
+		</div>
+	</div>
+</div>
+
 <header class="ibdmar-header" role="banner">
 
 	<div class="ibdmar-header__utility">
@@ -249,6 +296,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 									href="<?php echo esc_url( $ibdmar_lang['url'] ); ?>"
 									class="<?php echo esc_attr( $ibdmar_lang_class ); ?>"
 									<?php echo ! empty( $ibdmar_lang['current_lang'] ) ? 'aria-current="true"' : ''; ?>
+									<?php
+									// Nome de cada idioma escrito no próprio idioma ("English",
+									// "Français"): lang e hreflang dizem isso ao leitor de tela e
+									// ao navegador (WCAG 3.1.2; 2026-12-22). O locale do Polylang
+									// pode vir com "_" (pt_BR); em HTML é com "-".
+									$ibdmar_lang_tag = str_replace( '_', '-', (string) ( $ibdmar_lang['locale'] ?? $ibdmar_lang['slug'] ?? '' ) );
+									if ( '' !== $ibdmar_lang_tag ) {
+										printf( 'lang="%1$s" hreflang="%1$s"', esc_attr( $ibdmar_lang_tag ) );
+									}
+									?>
 								><?php echo esc_html( $ibdmar_lang['name'] ); ?></a>
 							<?php endforeach; ?>
 						<?php endif; ?>
@@ -475,6 +532,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 										href="<?php echo esc_url( $ibdmar_mobile_lang['url'] ); ?>"
 										class="<?php echo esc_attr( $ibdmar_mobile_lang_class ); ?>"
 										<?php echo ! empty( $ibdmar_mobile_lang['current_lang'] ) ? 'aria-current="true"' : ''; ?>
+										<?php
+										// lang/hreflang: ver o seletor do topo, acima.
+										$ibdmar_mobile_lang_tag = str_replace( '_', '-', (string) ( $ibdmar_mobile_lang['locale'] ?? $ibdmar_mobile_lang['slug'] ?? '' ) );
+										if ( '' !== $ibdmar_mobile_lang_tag ) {
+											printf( 'lang="%1$s" hreflang="%1$s"', esc_attr( $ibdmar_mobile_lang_tag ) );
+										}
+										?>
 									><?php echo esc_html( $ibdmar_mobile_lang['name'] ); ?></a>
 								<?php endforeach; ?>
 							<?php endif; ?>

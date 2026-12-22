@@ -79,7 +79,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</div>
 						<label class="ibdmar-footer__consent">
 							<input type="checkbox" name="privacidade" required>
-							<?php esc_html_e( 'Li e aceito a Política de Privacidade', 'ibdmar' ); ?>
+							<span>
+							<?php
+							printf(
+								/* translators: %s: link to the privacy policy */
+								esc_html__( 'Li e aceito a %s', 'ibdmar' ),
+								// Mesma página cuja versão vai para o registro do aceite
+								// da newsletter (mu-plugin, ibdmar_registrar_aceite): a do
+								// idioma da visita, ou a portuguesa se não houver tradução.
+								'<a href="' . esc_url( ibdmar_aceite_url( 'politica-de-privacidade' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Política de Privacidade', 'ibdmar' ) . '</a>'
+							);
+							?>
+							</span>
 						</label>
 						<button type="submit" class="ibdmar-btn ibdmar-btn--secondary">
 							<?php esc_html_e( 'Assinar', 'ibdmar' ); ?>
@@ -154,26 +165,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 
 	</footer>
-
-	<?php
-	/**
-	 * Banner de cookies (LGPD) — Figma node 45:2 "[IDM-49] LGPD Cookie Banner",
-	 * texto/botões fiéis ao Figma. Fixo no rodapé da viewport, some depois que
-	 * o visitante decide (cookie de 1 ano) — inc/cookie-consent.php +
-	 * assets/js/cookie-consent.js.
-	 */
-	?>
-	<div id="ibdmar-cookie-banner" class="ibdmar-cookie-banner" hidden>
-		<div class="ibdmar-cookie-banner__inner">
-			<p class="ibdmar-cookie-banner__text">
-				<?php esc_html_e( 'Usamos cookies para melhorar sua experiência. Ao continuar, você concorda com nossa Política de Privacidade (LGPD).', 'ibdmar' ); ?>
-			</p>
-			<div class="ibdmar-cookie-banner__actions">
-				<button type="button" id="ibdmar-cookie-preferences" class="ibdmar-btn ibdmar-btn--outline"><?php esc_html_e( 'Preferências', 'ibdmar' ); ?></button>
-				<button type="button" id="ibdmar-cookie-accept" class="ibdmar-btn ibdmar-btn--primary"><?php esc_html_e( 'Aceitar', 'ibdmar' ); ?></button>
-			</div>
-		</div>
-	</div>
 
 <?php wp_footer(); ?>
 </body>

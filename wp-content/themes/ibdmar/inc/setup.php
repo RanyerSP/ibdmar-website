@@ -122,9 +122,7 @@ function ibdmar_canonical_paginacao_noticias( $url, $post ) {
 	if ( ! is_page( $post->ID ) ) {
 		return $url;
 	}
-	$e_noticias = 'page-noticias.php' === get_page_template_slug( $post )
-		|| ( '' === get_page_template_slug( $post ) && 'noticias' === $post->post_name );
-	if ( ! $e_noticias ) {
+	if ( ! ibdmar_e_pagina_noticias( $post ) ) {
 		return $url;
 	}
 	$paged = (int) get_query_var( 'paged' );
@@ -135,6 +133,213 @@ function ibdmar_canonical_paginacao_noticias( $url, $post ) {
 	$partes = explode( '?', $url, 2 );
 	$url    = user_trailingslashit( trailingslashit( $partes[0] ) . 'page/' . $paged, 'paged' );
 	return isset( $partes[1] ) ? $url . '?' . $partes[1] : $url;
+}
+
+/**
+ * A página da listagem de notícias: o modelo page-noticias.php (inclui as
+ * traduções do Polylang, que têm slug próprio) ou, por garantia, a página de
+ * slug 'noticias' sem modelo, que a hierarquia do WP também abre com ele.
+ */
+function ibdmar_e_pagina_noticias( $post ) {
+	return $post instanceof WP_Post
+		&& 'page' === $post->post_type
+		&& ( 'page-noticias.php' === get_page_template_slug( $post )
+			|| ( '' === get_page_template_slug( $post ) && 'noticias' === $post->post_name ) );
+}
+
+/** Categoria escolhida nos chips da listagem de notícias ('' = todas). */
+function ibdmar_noticias_categoria_ativa() {
+	return isset( $_GET['categoria_noticia'] ) ? sanitize_title( wp_unslash( $_GET['categoria_noticia'] ) ) : '';
+}
+
+/** Página da listagem pedida: /page/N/ ou, nos links antigos, ?pagina=N. */
+function ibdmar_noticias_pagina_atual() {
+	$paged = (int) get_query_var( 'paged' );
+	if ( ! $paged && isset( $_GET['pagina'] ) ) {
+		$paged = absint( $_GET['pagina'] );
+	}
+	return max( 1, $paged );
+}
+
+/**
+ * A consulta da listagem de notícias (6 por página, filtro por categoria),
+ * feita uma vez por requisição: ibdmar_noticias_pagina_inexistente() a usa
+ * antes de escolher o modelo, e page-noticias.php reaproveita o resultado.
+ */
+function ibdmar_noticias_query() {
+	static $query = null;
+
+	if ( null === $query ) {
+		$args = array(
+			'post_type'           => 'noticia',
+			'posts_per_page'      => 6,
+			'paged'               => ibdmar_noticias_pagina_atual(),
+			'post_status'         => 'publish',
+			'ignore_sticky_posts' => true,
+		);
+
+		$categoria = ibdmar_noticias_categoria_ativa();
+		if ( $categoria ) {
+			$args['tax_query'] = array(
+				array(
+					'taxonomy' => 'categoria_noticia',
+					'field'    => 'slug',
+					'terms'    => $categoria,
+				),
+			);
+		}
+
+		$query = new WP_Query( $args );
+	}
+
+	return $query;
+}
+
+/**
+ * Página da listagem além da última (2026-12-22, revisão do site):
+ * /noticias/page/99/ respondia 200 com "Nenhuma notícia encontrada nesta
+ * categoria", e cada número inventado virava uma página "válida" e fina para
+ * os buscadores. Agora dá 404. A página 1 continua 200 mesmo vazia (categoria
+ * ainda sem notícia, idioma sem tradução).
+ *
+ * Em template_redirect, antes de o WP escolher o modelo: com o set_404() ele
+ * já abre o 404.php.
+ */
+add_action( 'template_redirect', 'ibdmar_noticias_pagina_inexistente', 1 );
+function ibdmar_noticias_pagina_inexistente() {
+	if ( ! is_page() || ! ibdmar_e_pagina_noticias( get_queried_object() ) ) {
+		return;
+	}
+
+	$pagina = ibdmar_noticias_pagina_atual();
+	if ( $pagina < 2 || $pagina <= (int) ibdmar_noticias_query()->max_num_pages ) {
+		return;
+	}
+
+	global $wp_query;
+	$wp_query->set_404();
+	status_header( 404 );
+	nocache_headers();
+}
+
+/**
+ * Data de publicação de notícia/post por extenso, no formato do idioma
+ * (2026-12-22, revisão do site).
+ *
+ * get_the_date() usa o date_format do site, um só para todos os idiomas: em
+ * homolog é 'F j, Y' e saía "outubro 1, 2026" em português, espanhol e
+ * francês. O formato aqui é traduzível, como o dos eventos (single-evento.php):
+ * em pt "1 de outubro de 2026", en "October 1, 2026", fr "1 octobre 2026".
+ *
+ * @param int|WP_Post|null $post Post; o atual se vazio.
+ * @return string Data já no idioma; vazio se o post não existir.
+ */
+function ibdmar_data_publicacao( $post = null ) {
+	$ibdmar_ts = get_post_timestamp( $post );
+	if ( ! $ibdmar_ts ) {
+		return '';
+	}
+	/* translators: formato da data de publicação de notícia, nas letras de date() do PHP ('\' antes de cada letra literal). Ex. em pt: 1 de outubro de 2026. */
+	return wp_date( _x( 'j \d\e F \d\e Y', 'formato de data de notícia', 'ibdmar' ), $ibdmar_ts );
+}
+
+/**
+ * Descrição (meta description e og:description) das páginas montadas pelo
+ * modelo, sem texto no editor (2026-12-22, revisão do site).
+ *
+ * O header.php usa excerpt → ACF 'resumo' → texto do editor. Instituto, Rede,
+ * Estatuto, Livros, Podcast, Vídeos, Parceiros, Associados e os eventos têm o
+ * editor vazio (o texto vem de campos ACF ou do próprio modelo) e saíam todos
+ * com a descrição genérica do instituto. Aqui sai o texto de abertura de cada
+ * uma; as frases do modelo são as mesmas da página, já traduzidas nos .po.
+ * Evento: título · período · local, que dispensam tradução.
+ *
+ * @param WP_Post|null $post Conteúdo consultado; null fora de conteúdo único.
+ * @return string Texto sem HTML; '' para cair na descrição genérica.
+ */
+function ibdmar_meta_descricao_modelo( $post ) {
+	$ibdmar_acf = function_exists( 'get_field' );
+
+	if ( is_post_type_archive( 'evento' ) ) {
+		return __( 'Congressos e eventos do IBDMAR sobre o Direito do Mar: programação, documentos e fotos de cada edição.', 'ibdmar' );
+	}
+	if ( ! $post instanceof WP_Post ) {
+		return '';
+	}
+
+	if ( 'evento' === $post->post_type ) {
+		$ibdmar_partes = array( get_the_title( $post ) );
+		if ( $ibdmar_acf && function_exists( 'ibdmar_evento_periodo' ) ) {
+			$ibdmar_partes[] = ibdmar_evento_periodo( (string) get_field( 'data_inicio', $post->ID ), (string) get_field( 'data_fim', $post->ID ) );
+		}
+		if ( $ibdmar_acf ) {
+			$ibdmar_partes[] = (string) get_field( 'local', $post->ID );
+		}
+		return implode( ' · ', array_filter( array_map( 'trim', $ibdmar_partes ) ) );
+	}
+
+	if ( 'page' !== $post->post_type ) {
+		return '';
+	}
+
+	// Texto de abertura vindo de campo ACF da própria página.
+	$ibdmar_campos = array(
+		'page-instituto.php' => 'quem_somos_texto',
+		'page-rede.php'      => 'sobre_rede_texto',
+		'page-estatuto.php'  => 'estatuto_intro_texto',
+	);
+	// Frase de abertura escrita no modelo (a mesma da página).
+	$ibdmar_frases = array(
+		'page-livros.php'     => __( 'Obras publicadas e apoiadas pelo IBDMAR sobre o Direito do Mar e temas correlatos.', 'ibdmar' ),
+		'page-podcast.php'    => __( 'Conversas sobre o Direito do Mar, os oceanos e a Amazônia Azul com pesquisadores e convidados especiais.', 'ibdmar' ),
+		'page-videos.php'     => __( 'Palestras, debates e aulas abertas do IBDMAR, publicados no canal do Instituto no YouTube.', 'ibdmar' ),
+		'page-parceiros.php'  => __( 'Instituições, empresas e organizações que colaboram com o IBDMAR na produção e difusão do Direito do Mar.', 'ibdmar' ),
+		'page-associados.php' => __( 'Associe-se ao IBDMAR: conheça os benefícios e como fazer parte do instituto.', 'ibdmar' ),
+	);
+
+	$ibdmar_modelo = get_page_template_slug( $post );
+	if ( isset( $ibdmar_campos[ $ibdmar_modelo ] ) && $ibdmar_acf ) {
+		return (string) get_field( $ibdmar_campos[ $ibdmar_modelo ], $post->ID );
+	}
+	return isset( $ibdmar_frases[ $ibdmar_modelo ] ) ? $ibdmar_frases[ $ibdmar_modelo ] : '';
+}
+
+/**
+ * Sem "adivinhar" endereço em 404 (2026-12-22, revisão do site).
+ *
+ * Num 404, o redirect_canonical() do WordPress procura um post cujo slug
+ * COMECE com o fim do endereço e manda para lá com 301. Aqui isso levava
+ * /eventos/ para o benefício de associado "Eventos" (e dali para
+ * /associados/), /memorial/ para a versão francesa de um dos memoriais e
+ * /instit/ para o painel /administrativo/institucional/. Endereço errado
+ * passa a dar 404. Os redirecionamentos que valem estão escritos: links do
+ * Drupal (mu-plugin, ibdmar_redirecionar_links_drupal), CPTs sem página
+ * (inc/post-types.php), slugs trocados (wp_old_slug_redirect, do WP) e o
+ * /eventos/ abaixo.
+ */
+add_filter( 'do_redirect_guess_404_permalink', '__return_false' );
+
+/**
+ * /eventos/ (no plural, como o título da página) → arquivo de eventos, que
+ * fica em /evento/. Também com o prefixo de idioma (/en/eventos/...).
+ * Prioridade 5, como os links do Drupal: antes do redirect_canonical (10).
+ */
+add_action( 'template_redirect', 'ibdmar_redirecionar_eventos_plural', 5 );
+function ibdmar_redirecionar_eventos_plural() {
+	if ( ! is_404() ) {
+		return;
+	}
+
+	$caminho = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH );
+	if ( ! preg_match( '#^/(?:[a-z]{2}/)?eventos/?$#', $caminho ) ) {
+		return;
+	}
+
+	$destino = get_post_type_archive_link( 'evento' );
+	if ( $destino ) {
+		wp_safe_redirect( $destino, 301, 'IBDMAR' );
+		exit;
+	}
 }
 
 /**

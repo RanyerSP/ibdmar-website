@@ -74,28 +74,11 @@ if ( ! is_wp_error( $ibdmar_categorias ) ) {
 		}
 	);
 }
-$ibdmar_active_cat   = isset( $_GET['categoria_noticia'] ) ? sanitize_title( wp_unslash( $_GET['categoria_noticia'] ) ) : '';
-$ibdmar_paged        = max( 1, get_query_var( 'paged' ) ? get_query_var( 'paged' ) : ( isset( $_GET['pagina'] ) ? absint( $_GET['pagina'] ) : 1 ) );
-
-$ibdmar_query_args = array(
-	'post_type'           => 'noticia',
-	'posts_per_page'      => 6,
-	'paged'               => $ibdmar_paged,
-	'post_status'         => 'publish',
-	'ignore_sticky_posts' => true,
-);
-
-if ( $ibdmar_active_cat ) {
-	$ibdmar_query_args['tax_query'] = array(
-		array(
-			'taxonomy' => 'categoria_noticia',
-			'field'    => 'slug',
-			'terms'    => $ibdmar_active_cat,
-		),
-	);
-}
-
-$ibdmar_noticias_query = new WP_Query( $ibdmar_query_args );
+// Consulta e página atual em inc/setup.php: a mesma consulta decide, antes
+// do modelo, se a página pedida existe (ibdmar_noticias_pagina_inexistente).
+$ibdmar_active_cat     = ibdmar_noticias_categoria_ativa();
+$ibdmar_paged          = ibdmar_noticias_pagina_atual();
+$ibdmar_noticias_query = ibdmar_noticias_query();
 ?>
 
 <section class="ibdmar-page-section">

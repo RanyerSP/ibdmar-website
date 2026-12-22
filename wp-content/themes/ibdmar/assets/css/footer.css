@@ -118,6 +118,14 @@
 	cursor: pointer;
 }
 
+/* Link para a Política de Privacidade no aceite da newsletter (2026-12-22):
+   sublinhado, para não depender só da cor. */
+.ibdmar-footer__consent a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
 .ibdmar-footer__consent input {
 	flex-shrink: 0;
 	width: 20px;

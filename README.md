@@ -277,7 +277,11 @@ site inteiro), não erro de lógica — não substitui o teste no Local.
 
 Desde 2026-10-21 o deploy só publica o commit que o lint conferiu: se a
 `main` andou enquanto o run esperava na fila, ele para e o run do commit mais
-novo publica. O deploy manual ("Run workflow") só vale a partir da `main`.
+novo publica. Como o servidor faz `git pull` do topo da `main`, ainda cabe um
+push entre essa conferência e o pull; desde 2026-12-22, depois do pull o job
+confere o commit publicado e falha se não for o dele (o run do commit mais
+novo, logo atrás na fila, confere e publica de novo). O deploy manual ("Run
+workflow") só vale a partir da `main`.
 
 ### Pós-deploy: migrações de uma vez só
 

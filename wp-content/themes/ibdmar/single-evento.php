@@ -266,7 +266,7 @@ while ( have_posts() ) :
 				<h2 class="ibdmar-page-section__title" style="text-align:left;"><?php esc_html_e( 'Documentos do evento', 'ibdmar' ); ?></h2>
 				<div class="ibdmar-doc-list">
 					<?php foreach ( $ibdmar_docs as $ibdmar_doc ) : ?>
-						<?php $ibdmar_doc_arquivo = get_field( 'arquivo', $ibdmar_doc->ID ); ?>
+						<?php $ibdmar_doc_arquivo = $ibdmar_tem_acf ? get_field( 'arquivo', $ibdmar_doc->ID ) : null; ?>
 						<?php if ( empty( $ibdmar_doc_arquivo ) ) { continue; } ?>
 						<a href="<?php echo esc_url( $ibdmar_doc_arquivo['url'] ); ?>" class="ibdmar-doc-row" target="_blank" rel="noopener">
 							<?php echo ibdmar_icon( 'file', array( 'size' => 22 ) ); ?>

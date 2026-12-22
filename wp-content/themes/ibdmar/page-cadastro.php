@@ -214,7 +214,7 @@ get_template_part(
 			<p class="ibdmar-login-card__subtitle"><?php esc_html_e( 'Seu cadastro fica em análise até a equipe do IBDMAR confirmar.', 'ibdmar' ); ?></p>
 
 			<?php if ( $ibdmar_cadastro_erro ) : ?>
-				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_cadastro_erro ); ?></p>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error" role="alert"><?php echo esc_html( $ibdmar_cadastro_erro ); ?></p>
 			<?php endif; ?>
 
 			<form class="ibdmar-login-card__form" method="post" action="">
@@ -240,15 +240,15 @@ get_template_part(
 				?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-nome"><?php esc_html_e( 'Nome completo', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-cadastro-nome" name="nome" value="<?php echo esc_attr( $ibdmar_nome_digitado ); ?>" autocomplete="name" required autofocus>
+					<input type="text" id="ibdmar-cadastro-nome" name="nome" value="<?php echo esc_attr( $ibdmar_nome_digitado ); ?>" autocomplete="name" required<?php echo $ibdmar_cadastro_erro ? '' : ' autofocus'; ?>>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-					<input type="email" id="ibdmar-cadastro-email" name="email" value="<?php echo esc_attr( $ibdmar_email_digitado ); ?>" autocomplete="email" placeholder="seu@email.com" required>
+					<input type="email" id="ibdmar-cadastro-email" name="email" value="<?php echo esc_attr( $ibdmar_email_digitado ); ?>" autocomplete="email" placeholder="<?php echo esc_attr_x( 'seu@email.com', 'placeholder de e-mail', 'ibdmar' ); ?>" required>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-cadastro-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
-					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone_digitado ); ?>" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone" aria-describedby="ibdmar-cadastro-telefone-dica">
+					<input type="tel" id="ibdmar-cadastro-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone_digitado ); ?>" autocomplete="tel" inputmode="tel" maxlength="30" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone" aria-describedby="ibdmar-cadastro-telefone-dica">
 					<p class="ibdmar-campo-dica" id="ibdmar-cadastro-telefone-dica"><?php esc_html_e( 'Só números: DDD e telefone. De fora do Brasil, comece com "+" e o código do país.', 'ibdmar' ); ?></p>
 				</div>
 				<fieldset class="ibdmar-cadastro-nacionalidade">

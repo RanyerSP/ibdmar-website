@@ -127,11 +127,11 @@ get_template_part(
 			<?php endif; ?>
 
 			<?php if ( $ibdmar_verif_falhou ) : ?>
-				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php esc_html_e( 'Link de confirmação inválido, vencido ou já usado. Para criar sua senha, use "Esqueci minha senha" com o e-mail do cadastro.', 'ibdmar' ); ?></p>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error" role="alert"><?php esc_html_e( 'Link de confirmação inválido, vencido ou já usado. Para criar sua senha, use "Esqueci minha senha" com o e-mail do cadastro.', 'ibdmar' ); ?></p>
 			<?php endif; ?>
 
 			<?php if ( $ibdmar_login_erro ) : ?>
-				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_login_erro ); ?></p>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error" role="alert"><?php echo esc_html( $ibdmar_login_erro ); ?></p>
 			<?php endif; ?>
 
 			<form class="ibdmar-login-card__form" method="post" action="">
@@ -147,7 +147,7 @@ get_template_part(
 				?>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-login-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-					<input type="text" id="ibdmar-login-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com" required autofocus>
+					<input type="text" id="ibdmar-login-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="<?php echo esc_attr_x( 'seu@email.com', 'placeholder de e-mail', 'ibdmar' ); ?>" required<?php echo ( $ibdmar_login_erro || $ibdmar_verif_falhou ) ? '' : ' autofocus'; ?>>
 				</div>
 				<div class="ibdmar-footer__field">
 					<label for="ibdmar-login-senha"><?php esc_html_e( 'Senha', 'ibdmar' ); ?></label>
