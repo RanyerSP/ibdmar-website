@@ -41,6 +41,31 @@
 	flex: 1 1 320px;
 }
 
+/* Link para a Política de Privacidade dentro do texto: mesma cor do texto
+   (claro sobre o azul do banner), diferenciado pelo sublinhado. */
+.ibdmar-cookie-banner__text a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.ibdmar-cookie-banner__text a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* Enquanto o banner está visível (classe e variável postas pelo
+   cookie-consent.js), o fim da página e a rolagem até um elemento focado
+   reservam a altura dele: o banner fixo não cobre mais os últimos links do
+   rodapé nem o foco do teclado (WCAG 2.4.11). */
+html.ibdmar-cookie-banner-visivel {
+	scroll-padding-bottom: var(--ibdmar-cookie-banner-altura, 0px);
+}
+
+html.ibdmar-cookie-banner-visivel body {
+	padding-bottom: var(--ibdmar-cookie-banner-altura, 0px);
+}
+
 .ibdmar-cookie-banner__actions {
 	display: flex;
 	gap: var(--sp-16);

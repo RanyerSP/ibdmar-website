@@ -132,7 +132,7 @@ get_template_part(
 			<?php else : ?>
 
 				<?php if ( $ibdmar_erro ) : ?>
-					<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_erro ); ?></p>
+					<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error" role="alert"><?php echo esc_html( $ibdmar_erro ); ?></p>
 				<?php endif; ?>
 
 				<?php if ( $ibdmar_key_invalida ) : ?>
@@ -197,7 +197,7 @@ get_template_part(
 						<div class="ibdmar-footer__field">
 							<label for="ibdmar-nova-senha"><?php echo $ibdmar_confirmado ? esc_html__( 'Senha', 'ibdmar' ) : esc_html__( 'Nova senha', 'ibdmar' ); ?></label>
 							<input type="password" id="ibdmar-nova-senha" name="senha"
-								autocomplete="new-password" placeholder="********" required autofocus
+								autocomplete="new-password" placeholder="********" required<?php echo $ibdmar_erro ? '' : ' autofocus'; ?>
 								minlength="8"
 								pattern="<?php echo esc_attr( $ibdmar_senha_pattern ); ?>"
 								aria-describedby="ibdmar-nova-senha-dica"

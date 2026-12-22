@@ -20,6 +20,12 @@
  * número brasileiro. Começou com "+" → modo internacional: só dígitos depois
  * do "+", até 15 (máximo do E.164), sem máscara nenhuma. É a mesma regra que
  * ibdmar_telefone_valido() (inc/privacidade.php) aplica no servidor.
+ *
+ * O maxlength dos campos de telefone é 30 (o mesmo limite do servidor), não o
+ * tamanho do número formatado: o navegador corta o texto colado ou
+ * autopreenchido ANTES de a máscara rodar, e "+55 (31) 99999-9999" perdia os
+ * últimos dígitos em silêncio com maxlength 16. Quem limita os dígitos é a
+ * máscara (15 com "+", 11 sem).
  */
 ( function () {
 	'use strict';
@@ -53,7 +59,11 @@
 		var internacional = texto.trim().charAt( 0 ) === '+';
 		var d = digitos( texto );
 
-		if ( internacional ) {
+		// 12 ou 13 dígitos começando com 55 só podem ser número brasileiro com
+		// o código do país e sem o "+" (autopreenchimento e cópia de contato
+		// costumam vir assim). Cortar em 11 trocaria o DDD pelo 55; tratar
+		// como internacional mantém o número inteiro.
+		if ( internacional || ( d.length >= 12 && d.slice( 0, 2 ) === '55' ) ) {
 			return '+' + d.slice( 0, 15 );
 		}
 

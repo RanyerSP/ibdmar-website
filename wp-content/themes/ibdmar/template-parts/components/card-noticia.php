@@ -52,7 +52,7 @@ $ibdmar_card_heading = ( isset( $args['heading_level'] ) && 2 === (int) $args['h
 		<?php endif; ?>
 	</a>
 	<div class="ibdmar-card-noticia__body">
-		<p class="ibdmar-card-noticia__date"><?php echo esc_html( get_the_date( '', $ibdmar_card_post ) ); ?></p>
+		<p class="ibdmar-card-noticia__date"><?php echo esc_html( ibdmar_data_publicacao( $ibdmar_card_post ) ); ?></p>
 		<<?php echo $ibdmar_card_heading; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 'h2' ou 'h3', fixo acima. ?> class="ibdmar-card-noticia__title">
 			<a href="<?php echo esc_url( get_permalink( $ibdmar_card_post ) ); ?>"><?php echo esc_html( get_the_title( $ibdmar_card_post ) ); ?></a>
 		</<?php echo $ibdmar_card_heading; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>

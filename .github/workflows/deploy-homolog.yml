@@ -128,6 +128,27 @@ jobs:
             -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
             u779460663@185.245.180.192 "bash ~/deploy-homolog.sh"
 
+      # A conferência do topo acima não fecha a corrida: entre ela e o git
+      # pull do servidor ainda cabe um push. O deploy-homolog.sh fica no
+      # servidor, fora do repositório, e não recebe o commit; então aqui se
+      # confere o que ele publicou. Se não for o commit deste run, o job
+      # falha (e não roda o pós-deploy): o run do commit mais novo, na fila
+      # logo atrás, faz o lint e publica de novo. Se o lint dele falhar, o
+      # homolog fica com um commit não conferido até a correção (2026-12-22).
+      - name: Conferir o commit publicado
+        if: steps.topo.outputs.publicar == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          publicado=$(ssh -p 65002 -i ~/.ssh/id_ed25519 \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            u779460663@185.245.180.192 'git -C ~/repo-ibdmar-website rev-parse HEAD')
+          if [ "$publicado" != "$GITHUB_SHA" ]; then
+            echo "::error::O servidor publicou ${publicado:0:7}, não ${GITHUB_SHA:0:7}: a main andou durante o deploy. O run do commit mais novo confere e publica de novo."
+            exit 1
+          fi
+          echo "Publicado: ${publicado:0:7}"
+
       # Pós-deploy (2026-10-27): as migrações de uma vez só do tema
       # (wp ibdmar pos-deploy, em inc/pos-deploy.php) rodam no servidor logo
       # depois de publicar: termos das traduções, miniaturas dos vídeos,

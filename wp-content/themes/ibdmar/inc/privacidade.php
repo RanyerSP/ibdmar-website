@@ -647,8 +647,10 @@ function ibdmar_registrar_apagadores( $apagadores ) {
  *     pedido. A equipe decide caso a caso se exclui o resto à mão.
  *
  * Se o jurídico entender que o cadastro inteiro deve sair, é só trocar o
- * trecho marcado abaixo por wp_delete_post( $post->ID, true ). O comprovante
- * sai junto (ver a seção 5 de inc/comprovante.php).
+ * trecho marcado em ibdmar_privacidade_anonimizar_associado() (logo abaixo)
+ * por wp_delete_post( $post_id, true ). O comprovante sai junto (ver a seção
+ * 5 de inc/comprovante.php). A mesma regra vale para a conta excluída direto
+ * em Usuários (ibdmar_privacidade_conta_excluida()).
  */
 function ibdmar_apagar_associado( $email, $pagina = 1 ) {
 	$ibdmar_resposta = array(
@@ -665,13 +667,9 @@ function ibdmar_apagar_associado( $email, $pagina = 1 ) {
 	}
 
 	foreach ( ibdmar_privacidade_posts_associado( $ibdmar_user->ID ) as $ibdmar_post ) {
-		// --- trecho a trocar se o cadastro inteiro puder sair (ver docblock) ---
-		if ( function_exists( 'update_field' ) ) {
-			update_field( 'cpf', '', $ibdmar_post->ID );
-			update_field( 'telefone', '', $ibdmar_post->ID );
+		if ( ibdmar_privacidade_anonimizar_associado( $ibdmar_post->ID ) ) {
 			$ibdmar_resposta['items_removed'] = true;
 		}
-		// --- fim do trecho ---
 
 		$ibdmar_resposta['items_retained'] = true;
 		$ibdmar_resposta['messages'][]     = sprintf(
@@ -692,6 +690,48 @@ function ibdmar_apagar_associado( $email, $pagina = 1 ) {
 	}
 
 	return $ibdmar_resposta;
+}
+
+/**
+ * A regra do apagador para um cadastro de associado (ver o docblock de
+ * ibdmar_apagar_associado()): sai o que identifica a pessoa, fica o histórico
+ * contábil. Num lugar só para o apagador e a exclusão de conta não divergirem.
+ *
+ * @return bool Se apagou alguma coisa.
+ */
+function ibdmar_privacidade_anonimizar_associado( $post_id ) {
+	// --- trecho a trocar se o cadastro inteiro puder sair (ver docblock de ibdmar_apagar_associado) ---
+	if ( ! function_exists( 'update_field' ) ) {
+		return false;
+	}
+
+	update_field( 'cpf', '', $post_id );
+	update_field( 'telefone', '', $post_id );
+
+	return true;
+	// --- fim do trecho ---
+}
+
+/**
+ * Conta excluída direto em Usuários (2026-12-22, revisão do site).
+ *
+ * O cadastro de associado não tem autor (é criado no cadastro público, sem
+ * ninguém logado) e não guarda e-mail: o único vínculo com a pessoa é a meta
+ * usuario_vinculado. Quando um Administrador exclui a conta sem passar antes
+ * por Ferramentas > Privacidade > Apagar dados pessoais, o WordPress não mexe
+ * no cadastro, e o CPF e o telefone ficavam guardados sem dono; um pedido
+ * posterior pelo e-mail voltava "sem dados", embora eles existissem.
+ *
+ * Aqui, um instante antes de a conta sumir (delete_user roda antes da
+ * exclusão), o cadastro recebe a mesma regra do apagador. O histórico de
+ * associação continua no painel de associados para a equipe decidir, como no
+ * pedido pelo e-mail.
+ */
+add_action( 'delete_user', 'ibdmar_privacidade_conta_excluida' );
+function ibdmar_privacidade_conta_excluida( $user_id ) {
+	foreach ( ibdmar_privacidade_posts_associado( (int) $user_id ) as $ibdmar_post ) {
+		ibdmar_privacidade_anonimizar_associado( $ibdmar_post->ID );
+	}
 }
 
 /** Mensagens do Fale Conosco: saem inteiras, não há o que reter. */

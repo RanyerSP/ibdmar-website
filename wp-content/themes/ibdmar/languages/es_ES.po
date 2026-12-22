@@ -108,18 +108,8 @@ msgstr "Nombre completo"
 msgid "E-mail"
 msgstr "Correo electrónico"
 
-msgid "Li e aceito a Política de Privacidade"
-msgstr "He leído y acepto la Política de Privacidad"
-
 msgid "Assinar"
 msgstr "Suscribirse"
-
-msgid ""
-"Instituto Brasileiro de Direito do Mar — associação técnico-científica "
-"fundada em 2015."
-msgstr ""
-"Instituto Brasileño de Derecho del Mar — asociación técnico-científica "
-"fundada en 2015."
 
 msgid ""
 "Instituto Brasileiro de Direito do Mar — (endereço institucional a "
@@ -200,13 +190,6 @@ msgstr "Instituciones que sostienen continuamente las actividades del IBDMAR."
 msgid "Documentos Oficiais"
 msgstr "Documentos Oficiales"
 
-msgid ""
-"Acesse o estatuto do IBDMAR e todas as portarias e comunicados oficiais em "
-"uma página dedicada."
-msgstr ""
-"Acceda al estatuto del IBDMAR y a todas las resoluciones y comunicados "
-"oficiales en una página dedicada."
-
 msgid "Acessar página"
 msgstr "Ir a la página"
 
@@ -243,11 +226,6 @@ msgstr "Visor del Estatuto Social"
 msgid "Arquivo do Estatuto ainda não enviado."
 msgstr "El archivo del Estatuto aún no ha sido cargado."
 
-msgid ""
-"Banco de documentos oficiais do IBDMAR. Clique para visualizar ou baixar."
-msgstr ""
-"Banco de documentos oficiales del IBDMAR. Haga clic para ver o descargar."
-
 msgid "Baixar arquivo"
 msgstr "Descargar archivo"
 
@@ -256,13 +234,6 @@ msgstr "Sobre el IBDMAR"
 
 msgid "Conheça o Instituto"
 msgstr "Conozca el Instituto"
-
-msgid ""
-"Volte para a página do Instituto: quem somos, história, missão, diretoria e "
-"membros."
-msgstr ""
-"Vuelva a la página del Instituto: quiénes somos, historia, misión, "
-"directorio y miembros."
 
 msgid "← Ir para o Instituto"
 msgstr "← Ir al Instituto"
@@ -288,13 +259,6 @@ msgstr "Socios y patrocinadores de este congreso."
 msgid "Comprar"
 msgstr "Comprar"
 
-msgid ""
-"Obras publicadas e apoiadas pelo IBDMAR sobre o Direito do Mar e temas "
-"correlatos."
-msgstr ""
-"Obras publicadas y apoyadas por el IBDMAR sobre el Derecho del Mar y temas "
-"relacionados."
-
 msgid "Nenhum livro cadastrado ainda."
 msgstr "Aún no hay libros registrados."
 
@@ -303,13 +267,6 @@ msgstr "Ver galería y actas"
 
 msgid "Nenhum congresso cadastrado ainda."
 msgstr "Aún no hay congresos registrados."
-
-msgid ""
-"Conversas sobre o Direito do Mar, os oceanos e a Amazônia Azul com "
-"pesquisadores e convidados especiais."
-msgstr ""
-"Conversaciones sobre el Derecho del Mar, los océanos y la Amazonia Azul con "
-"investigadores e invitados especiales."
 
 msgid "Nenhum episódio publicado ainda."
 msgstr "Aún no hay episodios publicados."
@@ -355,16 +312,6 @@ msgstr "Derecho del Mar · Investigación · Diplomacia"
 
 msgid "Pelos oceanos do Brasil e do mundo, conhecimento que navega."
 msgstr "Por los océanos de Brasil y del mundo, conocimiento que navega."
-
-msgid ""
-"Há mais de duas décadas, o IBDMAR produz e divulga pesquisas, congrega "
-"especialistas e promove o diálogo institucional sobre o Direito do Mar — "
-"pilar da soberania, da sustentabilidade e da cooperação internacional."
-msgstr ""
-"Desde hace más de dos décadas, el IBDMAR produce y difunde investigaciones, "
-"reúne a especialistas y promueve el diálogo institucional sobre el Derecho "
-"del Mar — pilar de la soberanía, la sostenibilidad y la cooperación "
-"internacional."
 
 msgid "Abertura do Congresso IBDMar 2024"
 msgstr "Apertura del Congreso IBDMar 2024"
@@ -475,23 +422,11 @@ msgstr "Este correo electrónico ya está inscrito."
 msgid "Não foi possível concluir a inscrição. Tente novamente."
 msgstr "No fue posible completar la inscripción. Inténtalo de nuevo."
 
-msgid ""
-"Não foi possível enviar sua mensagem. Confira os campos e tente novamente."
-msgstr ""
-"No fue posible enviar tu mensaje. Revisa los campos e inténtalo de nuevo."
-
 msgid "Mensagem enviada com sucesso. Em breve entraremos em contato."
 msgstr "Mensaje enviado con éxito. Pronto nos pondremos en contacto."
 
 msgid "Parceiros"
 msgstr "Socios"
-
-msgid ""
-"Instituições, empresas e organizações que colaboram com o IBDMAR na produção"
-" e difusão do Direito do Mar."
-msgstr ""
-"Instituciones, empresas y organizaciones que colaboran con el IBDMAR en la "
-"producción y difusión del Derecho del Mar."
 
 msgid "Nenhum parceiro cadastrado ainda."
 msgstr "Ningún socio registrado todavía."
@@ -501,13 +436,6 @@ msgstr "Alianzas"
 
 msgid "Conheça nossos Parceiros"
 msgstr "Conozca a Nuestros Socios"
-
-msgid ""
-"Veja as instituições, empresas e organizações que colaboram com o IBDMAR na "
-"produção e difusão do Direito do Mar."
-msgstr ""
-"Vea las instituciones, empresas y organizaciones que colaboran con el IBDMAR"
-" en la producción y difusión del Derecho del Mar."
 
 msgid "Ver parceiros"
 msgstr "Ver socios"
@@ -541,15 +469,6 @@ msgstr "Revista LACJLOS"
 
 msgid "Equipe"
 msgstr "Equipo"
-
-msgid ""
-"O IBDMAR (BILOS) produz pesquisa e promove diálogo institucional sobre o "
-"Direito do Mar, unindo soberania, sustentabilidade e cooperação "
-"internacional."
-msgstr ""
-"El IBDMAR (BILOS) produce investigación y promueve el diálogo institucional "
-"sobre el Derecho del Mar, uniendo soberanía, sostenibilidad y cooperación "
-"internacional."
 
 msgid "Abrir no Google Maps"
 msgstr "Abrir en Google Maps"
@@ -800,14 +719,6 @@ msgstr "Aún no hay episodios."
 #: footer.php:99
 msgid "Instituto Brasileiro de Direito do Mar — associação técnico-científica fundada em 2015."
 msgstr "Instituto Brasileño de Derecho del Mar — asociación técnico-científica fundada en 2015."
-
-#: footer.php:166
-msgid "Usamos cookies para melhorar sua experiência. Ao continuar, você concorda com nossa Política de Privacidade (LGPD)."
-msgstr "Usamos cookies para mejorar su experiencia. Al continuar, acepta nuestra Política de Privacidad (LGPD)."
-
-#: footer.php:169
-msgid "Preferências"
-msgstr "Preferencias"
 
 #: footer.php:170
 msgid "Aceitar"
@@ -1442,3 +1353,45 @@ msgstr ""
 #: page-cadastro.php:252
 msgid "Só os 11 números do CPF — os pontos e o traço aparecem sozinhos."
 msgstr "Solo los 11 números del CPF — los puntos y el guion aparecen solos."
+
+#: footer.php
+msgid "Li e aceito a %s"
+msgstr "He leído y acepto la %s"
+
+#: header.php
+msgid "Aviso de cookies"
+msgstr "Aviso de cookies"
+
+#: header.php
+msgid "Usamos cookies essenciais para o site funcionar. Serviços de terceiros, como mapas, só são carregados se você aceitar. Saiba mais na %s."
+msgstr "Usamos cookies esenciales para que el sitio funcione. Los servicios de terceros, como los mapas, solo se cargan si usted acepta. Más información en nuestra %s."
+
+#: header.php
+msgid "Somente essenciais"
+msgstr "Solo esenciales"
+
+#: inc/auth-security.php
+msgid "Alguém pediu a redefinição de senha da sua conta em %1$s.\n\nSe foi você, clique no link abaixo para escolher uma senha nova:\n\n%2$s\n\nSe você não pediu isso, ignore este e-mail — sua senha continua a mesma."
+msgstr "Alguien solicitó el restablecimiento de la contraseña de su cuenta en %1$s.\n\nSi fue usted, haga clic en el enlace de abajo para elegir una contraseña nueva:\n\n%2$s\n\nSi usted no lo solicitó, ignore este correo — su contraseña sigue siendo la misma."
+
+#: inc/privacidade.php
+msgid "Situação"
+msgstr "Situación"
+
+#: inc/setup.php
+msgctxt "formato de data de notícia"
+msgid "j \\d\\e F \\d\\e Y"
+msgstr "j \\d\\e F \\d\\e Y"
+
+#: inc/setup.php
+msgid "Congressos e eventos do IBDMAR sobre o Direito do Mar: programação, documentos e fotos de cada edição."
+msgstr "Congresos y eventos del IBDMAR sobre el Derecho del Mar: programa, documentos y fotos de cada edición."
+
+#: inc/setup.php
+msgid "Associe-se ao IBDMAR: conheça os benefícios e como fazer parte do instituto."
+msgstr "Asóciese al IBDMAR: conozca los beneficios y cómo formar parte del instituto."
+
+#: page-login.php
+msgctxt "placeholder de e-mail"
+msgid "seu@email.com"
+msgstr "nombre@ejemplo.com"

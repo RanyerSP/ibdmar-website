@@ -87,7 +87,7 @@ get_template_part(
 			<?php endif; ?>
 
 			<?php if ( $ibdmar_erro ) : ?>
-				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php echo esc_html( $ibdmar_erro ); ?></p>
+				<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error" role="alert"><?php echo esc_html( $ibdmar_erro ); ?></p>
 			<?php endif; ?>
 
 			<?php if ( ! $ibdmar_enviado ) : ?>
@@ -95,7 +95,7 @@ get_template_part(
 					<?php wp_nonce_field( 'ibdmar_esqueci_senha', 'ibdmar_esqueci_nonce' ); ?>
 					<div class="ibdmar-footer__field">
 						<label for="ibdmar-esqueci-email"><?php esc_html_e( 'E-mail', 'ibdmar' ); ?></label>
-						<input type="text" id="ibdmar-esqueci-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com" required autofocus>
+						<input type="text" id="ibdmar-esqueci-email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="<?php echo esc_attr_x( 'seu@email.com', 'placeholder de e-mail', 'ibdmar' ); ?>" required<?php echo $ibdmar_erro ? '' : ' autofocus'; ?>>
 					</div>
 					<button type="submit" class="ibdmar-btn ibdmar-btn--primary ibdmar-login-card__submit"><?php esc_html_e( 'Enviar link', 'ibdmar' ); ?></button>
 				</form>

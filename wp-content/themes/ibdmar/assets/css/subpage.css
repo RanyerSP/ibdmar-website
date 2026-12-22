@@ -980,13 +980,16 @@
 	font: var(--text-caption);
 }
 
+/* Sublinhado sempre (2026-12-22): o link fica no meio do texto ("Não tem
+   conta? Cadastre-se") e só a cor o distinguia (WCAG 1.4.1). */
 .ibdmar-login-card__signup a {
 	color: var(--color-interactive-link);
-	text-decoration: none;
+	text-decoration: underline;
+	text-underline-offset: 2px;
 }
 
 .ibdmar-login-card__signup a:hover {
-	text-decoration: underline;
+	text-decoration-thickness: 2px;
 }
 
 @media (max-width: 767px) {

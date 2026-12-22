@@ -120,7 +120,7 @@ get_header( 'blank' );
 
 					<div class="ibdmar-admin__field">
 						<label for="ibdmar-telefone"><?php esc_html_e( 'Telefone', 'ibdmar' ); ?></label>
-						<input type="tel" id="ibdmar-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone ); ?>" inputmode="tel" maxlength="16" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone">
+						<input type="tel" id="ibdmar-telefone" name="telefone" value="<?php echo esc_attr( $ibdmar_telefone ); ?>" inputmode="tel" maxlength="30" placeholder="(31) 99999-9999" data-ibdmar-mascara="telefone">
 					</div>
 
 					<div class="ibdmar-admin__field">

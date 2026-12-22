@@ -513,11 +513,17 @@ function ibdmar_reach_tag_fora( $tag, $handle ) {
 	return ( IBDMAR_REACH_HANDLE === $handle && ! is_admin() ) ? '' : $tag;
 }
 
-add_filter( 'wp_resource_hints', 'ibdmar_reach_sem_dns_prefetch', 10, 2 );
+// Prioridade 99: roda depois de plugins que acrescentam as próprias dicas
+// na prioridade padrão (o Site Kit do Google, ativo no servidor, põe a do
+// googletagmanager.com em toda página).
+add_filter( 'wp_resource_hints', 'ibdmar_reach_sem_dns_prefetch', 99, 2 );
 
 /**
- * Sem o dns-prefetch/preconnect do domínio do Reach: o navegador consultaria
- * o domínio da Hostinger antes do aceite, mesmo sem baixar o script.
+ * Sem o dns-prefetch/preconnect de domínios de terceiros que só podem ser
+ * contatados depois do aceite: o navegador consultaria o domínio antes da
+ * escolha no banner de cookies, mesmo sem baixar script nenhum. Vale para o
+ * Reach da Hostinger e, desde 2026-12-22, para o Google Tag Manager/Analytics
+ * (dica do Site Kit vista em todas as páginas do homolog antes do aceite).
  *
  * @param array  $urls          Endereços do tipo de dica.
  * @param string $relation_type dns-prefetch, preconnect...
@@ -532,7 +538,12 @@ function ibdmar_reach_sem_dns_prefetch( $urls, $relation_type ) {
 			$urls,
 			function ( $url ) {
 				$href = is_array( $url ) ? (string) ( $url['href'] ?? '' ) : (string) $url;
-				return false === strpos( $href, 'cdn-reach.hostinger.com' );
+				foreach ( array( 'cdn-reach.hostinger.com', 'googletagmanager.com', 'google-analytics.com' ) as $dominio ) {
+					if ( false !== stripos( $href, $dominio ) ) {
+						return false;
+					}
+				}
+				return true;
 			}
 		)
 	);

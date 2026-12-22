@@ -2,11 +2,16 @@
  * Banner de cookies (LGPD) — Figma node 45:2. Mostra o banner na primeira
  * visita (sem cookie de decisão salvo), esconde depois que o visitante
  * decide e lembra a escolha por 1 ano. "Aceitar" grava consentimento
- * completo; "Preferências" grava só o essencial (sem trackers/analytics
- * não-essenciais) — o Figma não desenhou um modal de preferências
- * detalhado, então essa é a interpretação funcional mais simples e honesta
- * dos 2 botões do design. O link "Preferências de cookies" no rodapé
- * reabre o banner a qualquer momento pra trocar a escolha.
+ * completo; "Somente essenciais" (id ibdmar-cookie-preferences, que se
+ * chamava "Preferências" até 2026-12-22 sem abrir preferência nenhuma) grava
+ * só o essencial (sem trackers/analytics não-essenciais) — o Figma não
+ * desenhou um modal de preferências detalhado. O link "Preferências de
+ * cookies" no rodapé reabre o banner a qualquer momento pra trocar a escolha.
+ *
+ * Enquanto o banner está na tela, o fim da página ganha um respiro com a
+ * altura dele (padding-bottom no <body> e scroll-padding-bottom no <html>):
+ * sem isso, o banner fixo cobria os últimos links do rodapé, e quem navega
+ * pelo teclado não via onde estava o foco (WCAG 2.4.11).
  */
 ( function () {
 	'use strict';
@@ -27,7 +32,7 @@
 
 	/*
 	 * 2026-10-27: scripts de terceiros que só carregam com o aceite completo
-	 * ("Aceitar"), nunca com "Preferências" (só o essencial) nem antes da
+	 * ("Aceitar"), nunca com "Somente essenciais" nem antes da
 	 * escolha — hoje, o embed do Hostinger Reach. O PHP tira a tag da página
 	 * e deixa aqui a lista (window.ibdmarScriptsAposAceite, ver
 	 * ibdmar_reach_so_com_aceite() em inc/enqueue.php); decidir no servidor
@@ -64,14 +69,31 @@
 		var preferencesBtn = document.getElementById( 'ibdmar-cookie-preferences' );
 		var reopenLink      = document.getElementById( 'ibdmar-cookie-preferences-link' );
 
+		var raiz = document.documentElement;
+
+		function reservarEspaco() {
+			var altura = banner.hidden ? 0 : Math.ceil( banner.getBoundingClientRect().height );
+			raiz.style.setProperty( '--ibdmar-cookie-banner-altura', altura + 'px' );
+			raiz.classList.toggle( 'ibdmar-cookie-banner-visivel', altura > 0 );
+		}
+
 		function showBanner() {
 			banner.hidden = false;
+			reservarEspaco();
 		}
 
 		function hideBanner( choice ) {
 			setCookie( COOKIE_NAME, choice, COOKIE_DAYS );
 			banner.hidden = true;
+			reservarEspaco();
 		}
+
+		// A altura muda com a largura da tela (o texto quebra em mais linhas).
+		window.addEventListener( 'resize', function () {
+			if ( ! banner.hidden ) {
+				reservarEspaco();
+			}
+		} );
 
 		if ( ! getCookie( COOKIE_NAME ) ) {
 			showBanner();

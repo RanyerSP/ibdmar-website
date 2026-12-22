@@ -105,18 +105,8 @@ msgstr "Full name"
 msgid "E-mail"
 msgstr "Email"
 
-msgid "Li e aceito a Política de Privacidade"
-msgstr "I have read and accept the Privacy Policy"
-
 msgid "Assinar"
 msgstr "Subscribe"
-
-msgid ""
-"Instituto Brasileiro de Direito do Mar — associação técnico-científica "
-"fundada em 2015."
-msgstr ""
-"Brazilian Institute for the Law of the Sea — a technical-scientific "
-"association founded in 2015."
 
 msgid ""
 "Instituto Brasileiro de Direito do Mar — (endereço institucional a "
@@ -197,13 +187,6 @@ msgstr "Institutions that continuously support IBDMAR's activities."
 msgid "Documentos Oficiais"
 msgstr "Official Documents"
 
-msgid ""
-"Acesse o estatuto do IBDMAR e todas as portarias e comunicados oficiais em "
-"uma página dedicada."
-msgstr ""
-"Access the IBDMAR bylaws and all official regulations and notices on a "
-"dedicated page."
-
 msgid "Acessar página"
 msgstr "Go to page"
 
@@ -240,10 +223,6 @@ msgstr "Bylaws viewer"
 msgid "Arquivo do Estatuto ainda não enviado."
 msgstr "Bylaws file not uploaded yet."
 
-msgid ""
-"Banco de documentos oficiais do IBDMAR. Clique para visualizar ou baixar."
-msgstr "IBDMAR's official document archive. Click to view or download."
-
 msgid "Baixar arquivo"
 msgstr "Download file"
 
@@ -252,13 +231,6 @@ msgstr "About IBDMAR"
 
 msgid "Conheça o Instituto"
 msgstr "Get to Know the Institute"
-
-msgid ""
-"Volte para a página do Instituto: quem somos, história, missão, diretoria e "
-"membros."
-msgstr ""
-"Go back to the Institute page: who we are, history, mission, board and "
-"members."
 
 msgid "← Ir para o Instituto"
 msgstr "← Go to the Institute"
@@ -284,13 +256,6 @@ msgstr "Partners and supporters of this conference."
 msgid "Comprar"
 msgstr "Buy"
 
-msgid ""
-"Obras publicadas e apoiadas pelo IBDMAR sobre o Direito do Mar e temas "
-"correlatos."
-msgstr ""
-"Works published and supported by IBDMAR on the Law of the Sea and related "
-"topics."
-
 msgid "Nenhum livro cadastrado ainda."
 msgstr "No books registered yet."
 
@@ -299,13 +264,6 @@ msgstr "View gallery and proceedings"
 
 msgid "Nenhum congresso cadastrado ainda."
 msgstr "No conferences registered yet."
-
-msgid ""
-"Conversas sobre o Direito do Mar, os oceanos e a Amazônia Azul com "
-"pesquisadores e convidados especiais."
-msgstr ""
-"Conversations about the Law of the Sea, the oceans and the Blue Amazon with "
-"researchers and special guests."
 
 msgid "Nenhum episódio publicado ainda."
 msgstr "No episodes published yet."
@@ -351,15 +309,6 @@ msgstr "Law of the Sea · Research · Diplomacy"
 
 msgid "Pelos oceanos do Brasil e do mundo, conhecimento que navega."
 msgstr "Across the oceans of Brazil and the world, knowledge that sails on."
-
-msgid ""
-"Há mais de duas décadas, o IBDMAR produz e divulga pesquisas, congrega "
-"especialistas e promove o diálogo institucional sobre o Direito do Mar — "
-"pilar da soberania, da sustentabilidade e da cooperação internacional."
-msgstr ""
-"For over two decades, IBDMAR has produced and shared research, brought "
-"together specialists and fostered institutional dialogue on the Law of the "
-"Sea — a pillar of sovereignty, sustainability and international cooperation."
 
 msgid "Abertura do Congresso IBDMar 2024"
 msgstr "Opening of the IBDMar 2024 Conference"
@@ -473,23 +422,11 @@ msgstr "This email is already subscribed."
 msgid "Não foi possível concluir a inscrição. Tente novamente."
 msgstr "Could not complete the subscription. Please try again."
 
-msgid ""
-"Não foi possível enviar sua mensagem. Confira os campos e tente novamente."
-msgstr ""
-"Your message could not be sent. Please check the fields and try again."
-
 msgid "Mensagem enviada com sucesso. Em breve entraremos em contato."
 msgstr "Message sent successfully. We'll be in touch soon."
 
 msgid "Parceiros"
 msgstr "Partners"
-
-msgid ""
-"Instituições, empresas e organizações que colaboram com o IBDMAR na produção"
-" e difusão do Direito do Mar."
-msgstr ""
-"Institutions, companies and organizations that collaborate with IBDMAR in "
-"the production and dissemination of the Law of the Sea."
 
 msgid "Nenhum parceiro cadastrado ainda."
 msgstr "No partners registered yet."
@@ -499,13 +436,6 @@ msgstr "Partnerships"
 
 msgid "Conheça nossos Parceiros"
 msgstr "Meet Our Partners"
-
-msgid ""
-"Veja as instituições, empresas e organizações que colaboram com o IBDMAR na "
-"produção e difusão do Direito do Mar."
-msgstr ""
-"See the institutions, companies and organizations that collaborate with "
-"IBDMAR in the production and dissemination of the Law of the Sea."
 
 msgid "Ver parceiros"
 msgstr "View partners"
@@ -539,15 +469,6 @@ msgstr "LACJLOS Journal"
 
 msgid "Equipe"
 msgstr "Staff"
-
-msgid ""
-"O IBDMAR (BILOS) produz pesquisa e promove diálogo institucional sobre o "
-"Direito do Mar, unindo soberania, sustentabilidade e cooperação "
-"internacional."
-msgstr ""
-"IBDMAR (BILOS) produces research and fosters institutional dialogue on the "
-"Law of the Sea, bringing together sovereignty, sustainability and "
-"international cooperation."
 
 msgid "Abrir no Google Maps"
 msgstr "Open in Google Maps"
@@ -798,14 +719,6 @@ msgstr "No episodes yet."
 #: footer.php:99
 msgid "Instituto Brasileiro de Direito do Mar — associação técnico-científica fundada em 2015."
 msgstr "Brazilian Institute for the Law of the Sea — a technical and scientific association founded in 2015."
-
-#: footer.php:166
-msgid "Usamos cookies para melhorar sua experiência. Ao continuar, você concorda com nossa Política de Privacidade (LGPD)."
-msgstr "We use cookies to improve your experience. By continuing, you agree to our Privacy Policy (LGPD)."
-
-#: footer.php:169
-msgid "Preferências"
-msgstr "Preferences"
 
 #: footer.php:170
 msgid "Aceitar"
@@ -1442,3 +1355,45 @@ msgid "Só os 11 números do CPF — os pontos e o traço aparecem sozinhos."
 msgstr ""
 "Just the 11 digits of the CPF — the dots and the dash appear on their "
 "own."
+
+#: footer.php
+msgid "Li e aceito a %s"
+msgstr "I have read and accept the %s"
+
+#: header.php
+msgid "Aviso de cookies"
+msgstr "Cookie notice"
+
+#: header.php
+msgid "Usamos cookies essenciais para o site funcionar. Serviços de terceiros, como mapas, só são carregados se você aceitar. Saiba mais na %s."
+msgstr "We use essential cookies to make the site work. Third-party services, such as maps, are only loaded if you accept. Learn more in our %s."
+
+#: header.php
+msgid "Somente essenciais"
+msgstr "Essential only"
+
+#: inc/auth-security.php
+msgid "Alguém pediu a redefinição de senha da sua conta em %1$s.\n\nSe foi você, clique no link abaixo para escolher uma senha nova:\n\n%2$s\n\nSe você não pediu isso, ignore este e-mail — sua senha continua a mesma."
+msgstr "Someone requested a password reset for your account at %1$s.\n\nIf this was you, click the link below to choose a new password:\n\n%2$s\n\nIf you did not request this, ignore this email — your password stays the same."
+
+#: inc/privacidade.php
+msgid "Situação"
+msgstr "Status"
+
+#: inc/setup.php
+msgctxt "formato de data de notícia"
+msgid "j \\d\\e F \\d\\e Y"
+msgstr "F j, Y"
+
+#: inc/setup.php
+msgid "Congressos e eventos do IBDMAR sobre o Direito do Mar: programação, documentos e fotos de cada edição."
+msgstr "IBDMAR conferences and events on the Law of the Sea: programme, documents and photos from each edition."
+
+#: inc/setup.php
+msgid "Associe-se ao IBDMAR: conheça os benefícios e como fazer parte do instituto."
+msgstr "Become an IBDMAR member: learn about the benefits and how to join the institute."
+
+#: page-login.php
+msgctxt "placeholder de e-mail"
+msgid "seu@email.com"
+msgstr "you@example.com"

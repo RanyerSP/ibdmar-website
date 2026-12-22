@@ -184,7 +184,7 @@ if ( ! empty( $ibdmar_diretoria ) || ! empty( $ibdmar_conselho ) ) :
 				<?php if ( isset( $_GET['contato'] ) && 'sucesso' === $_GET['contato'] ) : ?>
 					<p class="ibdmar-contact-form__status ibdmar-contact-form__status--success"><?php esc_html_e( 'Mensagem enviada com sucesso. Em breve entraremos em contato.', 'ibdmar' ); ?></p>
 				<?php elseif ( isset( $_GET['contato'] ) && 'erro' === $_GET['contato'] ) : ?>
-					<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error"><?php esc_html_e( 'Não foi possível enviar sua mensagem. Confira os campos e tente novamente.', 'ibdmar' ); ?></p>
+					<p class="ibdmar-contact-form__status ibdmar-contact-form__status--error" role="alert"><?php esc_html_e( 'Não foi possível enviar sua mensagem. Confira os campos e tente novamente.', 'ibdmar' ); ?></p>
 				<?php endif; ?>
 				<input type="hidden" name="action" value="ibdmar_contato">
 				<?php wp_nonce_field( 'ibdmar_contato', 'ibdmar_contato_nonce' ); ?>

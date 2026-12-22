@@ -92,7 +92,7 @@ while ( have_posts() ) :
 						printf(
 							/* translators: 1: data de publicação, 2: tempo estimado de leitura */
 							esc_html__( 'Publicado em %1$s · %2$d min de leitura', 'ibdmar' ),
-							esc_html( get_the_date() ),
+							esc_html( ibdmar_data_publicacao() ),
 							(int) $ibdmar_reading_time
 						);
 						?>
